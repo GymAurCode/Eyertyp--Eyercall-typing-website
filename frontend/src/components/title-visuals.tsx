@@ -59,11 +59,6 @@ export function TitleBadge({
         <Icon size={size === "md" ? 12 : size === "xs" ? 9 : 10} aria-hidden="true" />
       )}
       <span className="title-badge__label">{title.name}</span>
-      {title.is_synthetic && (
-        <span className="title-badge__synthetic" aria-label="Synthetic seeded title">
-          Seeded
-        </span>
-      )}
     </span>
   );
 }

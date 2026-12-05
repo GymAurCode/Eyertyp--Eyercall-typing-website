@@ -36,10 +36,10 @@ password and identity are never changed. The command then creates 30
 deterministic synthetic results, leaderboard entries, and ownership/audit rows
 for the existing Season 1 Global Champion title. Results are marked
 `is_synthetic=true` with batch ID
-`competitive-seed-1umermughal-v1`; leaderboard entries and the seeded title
-carry a visible **Seeded QA** label. Synthetic attempts do not update personal
-bests, personal statistics, or title-rank snapshots. The title is not equipped
-automatically.
+`competitive-seed-1umermughal-v1` so integrity checks can still identify the
+rows, but the public leaderboard and title badge do not display a seeded label.
+Synthetic attempts do not update personal bests, personal statistics, or
+title-rank snapshots. The title is not equipped automatically.
 
 The script never deletes or changes an existing account/password. If the
 username or email belongs to an unrelated account, the provided credentials

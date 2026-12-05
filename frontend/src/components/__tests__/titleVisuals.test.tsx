@@ -52,7 +52,7 @@ describe("inline equipped titles", () => {
     expect(container.querySelector(".title-badge")).toBeNull();
   });
 
-  it("labels seeded synthetic title ownership", () => {
+  it("does not expose synthetic ownership in the public title badge", () => {
     const { container } = render(
       <PlayerNameWithTitle
         username="1umermughal"
@@ -61,13 +61,11 @@ describe("inline equipped titles", () => {
       />,
     );
 
-    expect(container.querySelector(".title-badge__synthetic")).toHaveTextContent(
-      "Seeded",
+    expect(container.querySelector(".title-badge")).toHaveTextContent(
+      "S1 Global No. 1",
     );
-    expect(container.querySelector(".title-badge__synthetic")).toHaveAttribute(
-      "aria-label",
-      "Synthetic seeded title",
-    );
+    expect(container.querySelector(".title-badge__synthetic")).toBeNull();
+    expect(container).not.toHaveTextContent("Seeded");
   });
 
   it("gives the two seasonal prestige titles their profile aura", () => {
