@@ -83,6 +83,10 @@ def test_seed_is_synthetic_idempotent_and_title_is_equipable(client, db, season_
     assert report["counts"] == {"10 Words": 10, "30 Seconds": 10, "1 Minute": 10}
     assert db.query(User).filter(User.username == "1umermughal").count() == 1
     assert db.query(TypingResult).filter(TypingResult.synthetic_batch_id == SEED_BATCH_ID).count() == 30
+    assert db.query(TypingResult).filter(
+        TypingResult.synthetic_batch_id == SEED_BATCH_ID,
+        TypingResult.client_started_at.isnot(None),
+    ).count() == 0
     assert db.query(TypingSession).filter(TypingSession.user_id == report["user_id"]).count() == 30
     assert db.query(LeaderboardEntry).filter(LeaderboardEntry.user_id == report["user_id"]).count() == 30
     assert db.query(PersonalBest).filter(PersonalBest.user_id == report["user_id"]).count() == 0

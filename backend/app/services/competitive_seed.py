@@ -576,7 +576,7 @@ def seed_competitive_user(
                 result_status="valid",
                 is_perfect=metrics["accuracy"] >= 99.99 and metrics["incorrect_chars"] == 0,
                 is_personal_best=False,
-                client_started_at=int(started_at.timestamp() * 1000),
+                client_started_at=None,
                 client_elapsed_ms=planned.elapsed_ms,
                 fingerprint=planned.fingerprint,
                 is_synthetic=True,
