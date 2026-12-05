@@ -38,7 +38,18 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> List[str]:
-        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        """Normalize the comma-separated allowlist into exact browser origins.
+
+        Railway variables are easy to paste with a trailing slash or quotes.
+        Browsers never send those characters in an Origin header, so normalize
+        them here rather than silently rejecting every preflight request.
+        """
+        origins: List[str] = []
+        for raw in self.CORS_ORIGINS.split(","):
+            origin = raw.strip().strip('"').strip("'").rstrip("/").lower()
+            if origin:
+                origins.append(origin)
+        return origins
 
     @property
     def is_production(self) -> bool:

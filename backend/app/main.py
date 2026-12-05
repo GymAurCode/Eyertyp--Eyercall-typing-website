@@ -93,7 +93,11 @@ async def lifespan(app: FastAPI):
     finally:
         session.close()
 
-    logger.info("Application started (env=%s)", settings.ENVIRONMENT)
+    logging.getLogger("uvicorn.error").info(
+        "Application started (env=%s, cors=%s)",
+        settings.ENVIRONMENT,
+        settings.cors_origin_list,
+    )
     yield
 
 
