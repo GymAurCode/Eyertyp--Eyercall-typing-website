@@ -250,7 +250,7 @@ def _validate_repeat(
     password: str,
     plan: list[PlannedAttempt],
 ) -> dict:
-    if user.email != email:
+    if user.email.strip().lower() != email:
         raise RuntimeError("Seeded account email differs from the configured seed email; refusing to alter it.")
     if not verify_password(password, user.password_hash):
         raise RuntimeError("Configured password does not match the existing seeded account.")
@@ -290,15 +290,22 @@ def _validate_repeat(
     ):
         raise RuntimeError("Seed batch contains unexpected unmarked or duplicate results.")
     _verify_title_and_leaderboard(db, user, rows)
-    return _result_report(db, user, rows, created=False)
+    return _result_report(
+        db,
+        user,
+        rows,
+        records_created=False,
+        user_created=False,
+        title_created=False,
+    )
 
 
 def _verify_title_and_leaderboard(db: Session, user: User, results: list[TestResult]) -> None:
     season = db.query(Season).filter(Season.season_number == 1).one_or_none()
     if season is None:
         raise RuntimeError("Season 1 is missing; the S1 Global Champion title cannot be verified.")
-    if season.status != "completed":
-        raise RuntimeError("Season 1 is not completed; refusing to assign its champion title.")
+    if season.status not in {"active", "completed"}:
+        raise RuntimeError("Season 1 has an unsupported status; refusing to assign its seeded title.")
     if catalog_title(TITLE_ID, season)["name"] != "S1 Global Champion":
         raise RuntimeError("Existing title catalogue does not resolve the S1 Global Champion identity.")
     owned = (
@@ -344,7 +351,15 @@ def _verify_title_and_leaderboard(db: Session, user: User, results: list[TestRes
         raise RuntimeError("The S1 Global Champion title is not visible as owned in the title catalogue.")
 
 
-def _result_report(db: Session, user: User, results: list[TestResult], created: bool) -> dict:
+def _result_report(
+    db: Session,
+    user: User,
+    results: list[TestResult],
+    *,
+    records_created: bool,
+    user_created: bool,
+    title_created: bool,
+) -> dict:
     counts = {
         "10 Words": 0,
         "30 Seconds": 0,
@@ -359,22 +374,23 @@ def _result_report(db: Session, user: User, results: list[TestResult], created: 
         if label not in maxima or result.adjusted_wpm > maxima[label]["wpm"]:
             maxima[label] = {"wpm": result.adjusted_wpm, "accuracy": result.accuracy}
     equipped = db.get(EquippedTitle, user.id)
-    write_count = len(results) if created else 0
-    skipped = [] if created else ["Complete seed batch already exists; no rows changed."]
+    write_count = len(results) if records_created else 0
+    skipped = [] if records_created else ["Complete seed batch already exists; no rows changed."]
     return {
-        "status": "seeded" if created else "already exists",
+        "status": "seeded" if records_created else "already exists",
         "username": user.username,
         "user_id": user.id,
         "batch_id": SEED_BATCH_ID,
-        "users_created": int(created),
+        "user_status": "created" if user_created else "already exists",
+        "users_created": int(user_created),
         "sessions_created": write_count,
         "results_created": write_count,
         "leaderboard_entries_created": write_count,
         "counts": counts,
         "highest": maxima,
         "title_id": TITLE_ID,
-        "title_ownership_status": "created" if created else "already exists",
-        "title_audit_status": "created" if created else "already exists",
+        "title_ownership_status": "created" if title_created else "already exists",
+        "title_audit_status": "created" if title_created else "already exists",
         "title_owned": True,
         "title_equipped": equipped is not None and equipped.title_id == TITLE_ID,
         "anything_skipped": bool(skipped),
@@ -390,7 +406,7 @@ def seed_competitive_user(
     now: datetime | None = None,
     allow_production: bool = False,
 ) -> dict:
-    """Create the marked competitive account and results in one transaction."""
+    """Create or safely reuse the account and add its marked batch atomically."""
     _assert_allowed(allow_production)
     normalized_email = email.strip().lower()
     try:
@@ -403,6 +419,12 @@ def seed_competitive_user(
     plan = build_seed_plan()
 
     try:
+        candidates = (
+            db.query(User)
+            .filter(func.lower(User.username) == USERNAME.lower())
+            .with_for_update()
+            .all()
+        )
         batch_rows = (
             db.query(TestResult)
             .filter(TestResult.synthetic_batch_id == SEED_BATCH_ID)
@@ -412,64 +434,92 @@ def seed_competitive_user(
         if foreign:
             raise RuntimeError("Seed batch marker is attached to an invalid account.")
 
-        candidates = (
-            db.query(User)
-            .filter(func.lower(User.username) == USERNAME.lower())
-            .all()
-        )
         if len(candidates) > 1:
             raise RuntimeError(f"Username {USERNAME!r} is ambiguous; refusing to write.")
+        user_created = False
         if candidates:
             user = candidates[0]
+            if user.username != USERNAME or not user.is_active:
+                raise RuntimeError(
+                    f"Existing account {USERNAME!r} is not the active intended account; refusing changes."
+                )
             email_owners = (
                 db.query(User)
                 .filter(func.lower(User.email) == normalized_email)
                 .all()
             )
-            if (
-                len(batch_rows) != 30
-                or any(not row.is_synthetic or row.user_id != user.id for row in batch_rows)
-                or len(email_owners) != 1
-                or email_owners[0].id != user.id
-            ):
+            if len(email_owners) != 1 or email_owners[0].id != user.id:
                 raise RuntimeError(
-                    f"Account {USERNAME!r} already exists without this exact seed batch; "
-                    "manual ownership verification is required. No account or records were changed."
+                    f"Account {USERNAME!r} conflicts with the configured seed email; "
+                    "no account or records were changed."
                 )
-            report = _validate_repeat(db, user, normalized_email, payload.password, plan)
-            db.rollback()
-            return report
-        if batch_rows:
-            raise RuntimeError("Seed batch exists without its account; refusing to recreate or repair it.")
+            if batch_rows:
+                if (
+                    len(batch_rows) != 30
+                    or any(not row.is_synthetic or row.user_id != user.id for row in batch_rows)
+                ):
+                    raise RuntimeError(
+                        "An incomplete or altered seed batch already exists; refusing repair."
+                    )
+                report = _validate_repeat(
+                    db, user, normalized_email, payload.password, plan
+                )
+                db.rollback()
+                return report
+            if not verify_password(payload.password, user.password_hash):
+                raise RuntimeError(
+                    "Configured password does not authenticate the existing account; "
+                    "no account or records were changed."
+                )
+        else:
+            if batch_rows:
+                raise RuntimeError("Seed batch exists without its account; refusing to recreate or repair it.")
 
-        email_owner = db.query(User).filter(func.lower(User.email) == normalized_email).first()
-        if email_owner is not None:
-            raise RuntimeError("Configured seed email is already owned by another account.")
-        bot_name = (
-            db.query(BotProfile.id)
-            .filter(func.lower(BotProfile.username) == USERNAME.lower())
-            .first()
-        )
-        if bot_name is not None:
-            raise RuntimeError("The requested username is reserved by a bot profile.")
+            email_owner = db.query(User).filter(func.lower(User.email) == normalized_email).first()
+            if email_owner is not None:
+                raise RuntimeError("Configured seed email is already owned by another account.")
+            bot_name = (
+                db.query(BotProfile.id)
+                .filter(func.lower(BotProfile.username) == USERNAME.lower())
+                .first()
+            )
+            if bot_name is not None:
+                raise RuntimeError("The requested username is reserved by a bot profile.")
 
         season = db.query(Season).filter(Season.season_number == 1).one_or_none()
         if season is None:
             raise RuntimeError("Season 1 is missing; refusing to invent a season or title ID.")
-        if season.status != "completed":
-            raise RuntimeError("Season 1 is not completed; refusing to assign its champion title.")
+        if season.status not in {"active", "completed"}:
+            raise RuntimeError("Season 1 has an unsupported status; refusing to assign its seeded title.")
         if catalog_title(TITLE_ID, season)["name"] != "S1 Global Champion":
             raise RuntimeError("Title catalogue does not resolve the requested S1 title.")
 
-        user = User(
-            username=payload.username,
-            email=normalized_email,
-            password_hash=hash_password(payload.password),
-            role="user",
-            is_active=True,
-        )
-        db.add(user)
-        db.flush()
+        if not candidates:
+            user = User(
+                username=payload.username,
+                email=normalized_email,
+                password_hash=hash_password(payload.password),
+                role="user",
+                is_active=True,
+            )
+            db.add(user)
+            db.flush()
+            user_created = True
+
+        if (
+            db.query(UserTitle)
+            .filter(
+                UserTitle.user_id == user.id,
+                UserTitle.title_id == TITLE_ID,
+                UserTitle.season_id == season.id,
+            )
+            .first()
+            is not None
+        ):
+            raise RuntimeError(
+                "The intended account already owns this title outside the seed batch; "
+                "refusing to alter genuine title ownership."
+            )
 
         now = now or datetime.now(timezone.utc)
         if now.tzinfo is None:
@@ -580,7 +630,14 @@ def seed_competitive_user(
             raise RuntimeError(f"Only {len(results)} synthetic records were created.")
         _verify_title_and_leaderboard(db, user, results)
         db.commit()
-        return _result_report(db, user, results, created=True)
+        return _result_report(
+            db,
+            user,
+            results,
+            records_created=True,
+            user_created=user_created,
+            title_created=True,
+        )
     except Exception:
         db.rollback()
         raise

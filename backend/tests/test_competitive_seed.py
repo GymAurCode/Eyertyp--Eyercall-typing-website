@@ -69,6 +69,8 @@ def test_seed_plan_calculates_targets_with_the_replay_engine():
 
 
 def test_seed_is_synthetic_idempotent_and_title_is_equipable(client, db, season_one):
+    season_one.status = "active"
+    db.commit()
     report = seed_competitive_user(
         db,
         email="seeded@example.com",
@@ -76,6 +78,7 @@ def test_seed_is_synthetic_idempotent_and_title_is_equipable(client, db, season_
         now=datetime(2026, 12, 5, tzinfo=timezone.utc),
     )
     assert report["status"] == "seeded"
+    assert report["user_status"] == "created"
     assert report["results_created"] == 30
     assert report["counts"] == {"10 Words": 10, "30 Seconds": 10, "1 Minute": 10}
     assert db.query(User).filter(User.username == "1umermughal").count() == 1
@@ -157,7 +160,7 @@ def test_seed_is_synthetic_idempotent_and_title_is_equipable(client, db, season_
     ).count() == 1
 
 
-def test_seed_refuses_unmarked_existing_account_without_mutation(db, season_one):
+def test_seed_refuses_unrelated_existing_account_without_mutation(db, season_one):
     existing = User(
         username="1umermughal",
         email="existing@example.com",
@@ -168,13 +171,56 @@ def test_seed_refuses_unmarked_existing_account_without_mutation(db, season_one)
     db.commit()
     user_id = existing.id
 
-    with pytest.raises(RuntimeError, match="manual ownership verification"):
+    with pytest.raises(RuntimeError, match="conflicts with the configured seed email"):
         seed_competitive_user(db, email="seeded@example.com", password="secure-test-password")
 
     assert db.query(User).filter(User.username == "1umermughal").count() == 1
     assert db.get(User, user_id).email == "existing@example.com"
     assert db.query(TypingResult).filter(TypingResult.synthetic_batch_id == SEED_BATCH_ID).count() == 0
     assert db.query(UserTitle).filter(UserTitle.user_id == user_id).count() == 0
+
+
+def test_seed_adds_batch_to_verified_existing_account_without_changing_credentials(
+    db, season_one
+):
+    season_one.status = "active"
+    db.commit()
+    password_hash = hash_password("secure-test-password")
+    existing = User(
+        username="1umermughal",
+        email="seeded@example.com",
+        password_hash=password_hash,
+        role="user",
+        is_active=True,
+    )
+    db.add(existing)
+    db.commit()
+    user_id = existing.id
+
+    report = seed_competitive_user(
+        db, email="seeded@example.com", password="secure-test-password"
+    )
+
+    assert report["status"] == "seeded"
+    assert report["user_status"] == "already exists"
+    assert report["users_created"] == 0
+    assert report["sessions_created"] == 30
+    assert report["results_created"] == 30
+    assert db.query(User).filter(User.username == "1umermughal").count() == 1
+    assert db.get(User, user_id).password_hash == password_hash
+    assert db.query(TypingSession).filter(TypingSession.user_id == user_id).count() == 30
+    assert db.query(TypingResult).filter(
+        TypingResult.user_id == user_id,
+        TypingResult.synthetic_batch_id == SEED_BATCH_ID,
+    ).count() == 30
+
+    repeated = seed_competitive_user(
+        db, email="seeded@example.com", password="secure-test-password"
+    )
+    assert repeated["status"] == "already exists"
+    assert repeated["user_status"] == "already exists"
+    assert repeated["sessions_created"] == 0
+    assert db.query(TypingSession).filter(TypingSession.user_id == user_id).count() == 30
 
 
 def test_seed_refuses_production_environment_without_writes(monkeypatch, db, season_one):

@@ -18,11 +18,11 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[1]
 
 
-def _run_python(args: list[str], database: Path) -> subprocess.CompletedProcess[str]:
+def _run_python_raw(args: list[str], database: Path) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["DATABASE_URL"] = f"sqlite:///{database.as_posix()}"
     env["ENVIRONMENT"] = "test"
-    result = subprocess.run(
+    return subprocess.run(
         [sys.executable, *args],
         cwd=BACKEND,
         env=env,
@@ -30,6 +30,10 @@ def _run_python(args: list[str], database: Path) -> subprocess.CompletedProcess[
         capture_output=True,
         check=False,
     )
+
+
+def _run_python(args: list[str], database: Path) -> subprocess.CompletedProcess[str]:
+    result = _run_python_raw(args, database)
     assert result.returncode == 0, result.stdout + result.stderr
     return result
 
@@ -84,6 +88,114 @@ def test_ai_migration_repairs_a_startup_created_bot_table(tmp_path: Path):
             "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'leaderboard_entries'"
         ).fetchone()[0]
         assert "ck_leaderboard_entries_participant" in table_sql
+
+
+def test_upgrade_adopts_complete_create_all_schema_without_replaying_ddl(
+    tmp_path: Path,
+):
+    database = tmp_path / "prebaked.db"
+
+    # init_db() creates every current table but no alembic_version row. This is
+    # the state that made the initial migration fail with "already exists".
+    _run_python(["-c", "from app.database import init_db; init_db()"], database)
+    with sqlite3.connect(database) as connection:
+        connection.execute("INSERT INTO season_coordinator (id) VALUES (1)")
+        connection.commit()
+    _run_python(["-m", "alembic", "upgrade", "head"], database)
+
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
+            "e5f6a7b8c9d0",
+        )
+        assert connection.execute(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'users'"
+        ).fetchone() == (1,)
+
+
+def test_upgrade_refuses_to_skip_missing_season_coordinator_data_migration(
+    tmp_path: Path,
+):
+    database = tmp_path / "missing_coordinator.db"
+    _run_python(["-c", "from app.database import init_db; init_db()"], database)
+
+    result = _run_python_raw(["-m", "alembic", "upgrade", "head"], database)
+
+    assert result.returncode != 0
+    assert "missing the required season coordinator singleton" in (
+        result.stdout + result.stderr
+    )
+    with sqlite3.connect(database) as connection:
+        assert connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'alembic_version'"
+        ).fetchone() is None
+
+
+def test_upgrade_adopts_pre_e5_schema_then_applies_e5_without_losing_bot_data(
+    tmp_path: Path,
+):
+    database = tmp_path / "pre_e5_unversioned.db"
+    _run_python(["-m", "alembic", "upgrade", "d4e5f6a7b8c9"], database)
+    _run_python(
+        ["-c", "from app.database import init_db; init_db()"],
+        database,
+    )
+    _run_python(
+        [
+            "-c",
+            (
+                "from app.database import SessionLocal\n"
+                "from app.models import BotProfile\n"
+                "db = SessionLocal()\n"
+                "db.add(BotProfile(username='preserve-me', bot_title='Test bot', "
+                "skill_level='beginner', base_wpm=20, base_accuracy=90))\n"
+                "db.commit()\n"
+                "db.close()\n"
+            ),
+        ],
+        database,
+    )
+    with sqlite3.connect(database) as connection:
+        connection.execute("DROP TABLE alembic_version")
+        connection.commit()
+
+    _run_python(["-m", "alembic", "upgrade", "head"], database)
+
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
+            "e5f6a7b8c9d0",
+        )
+        assert connection.execute(
+            "SELECT username FROM bot_profiles WHERE username = 'preserve-me'"
+        ).fetchone() == ("preserve-me",)
+        test_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(test_results)")
+        }
+        assert {"is_synthetic", "synthetic_batch_id"} <= test_columns
+
+
+def test_upgrade_refuses_incomplete_unversioned_schema(tmp_path: Path):
+    database = tmp_path / "incomplete.db"
+    _run_python(["-c", "from app.database import init_db; init_db()"], database)
+    with sqlite3.connect(database) as connection:
+        connection.execute("DROP TABLE learning_courses")
+        connection.commit()
+
+    result = _run_python_raw(["-m", "alembic", "upgrade", "head"], database)
+
+    assert result.returncode != 0
+    assert "unversioned schema that does not match the current models" in (
+        result.stdout + result.stderr
+    )
+    assert "missing table learning_courses" in (result.stdout + result.stderr)
+    with sqlite3.connect(database) as connection:
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+    assert "alembic_version" not in tables
 
 
 def test_ai_migration_downgrade_refuses_without_losing_bot_or_synthetic_data(

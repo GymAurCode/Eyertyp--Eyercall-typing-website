@@ -1,10 +1,14 @@
 import os
 import shutil
 import sys
+import tempfile
+import uuid
+from pathlib import Path
 
 # Ensure backend is importable and force an isolated test database BEFORE app import.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ["DATABASE_URL"] = "sqlite:///./test_app.db"
+_TEST_DATABASE = Path(tempfile.gettempdir()) / f"eyertype-tests-{uuid.uuid4().hex}.db"
+os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DATABASE.as_posix()}"
 os.environ["ENVIRONMENT"] = "test"
 
 import pytest
@@ -28,7 +32,7 @@ def _fresh_database_file():
     engine.dispose()
     for suffix in ("", "-journal", "-wal", "-shm"):
         try:
-            os.remove("test_app.db" + suffix)
+            os.remove(str(_TEST_DATABASE) + suffix)
         except FileNotFoundError:
             pass
 

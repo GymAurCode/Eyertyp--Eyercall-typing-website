@@ -46,7 +46,10 @@ def _preview() -> int:
                 "batch_id": "competitive-seed-1umermughal-v1",
                 "records": plan_report(plan),
                 "deletion_scope": [],
-                "existing_account": "not inspected; apply refuses an unmarked existing account",
+                "existing_account": (
+                    "not inspected; apply requires matching account credentials "
+                    "and never changes an existing password"
+                ),
                 "synthetic": True,
                 "leaderboard_writes": 30,
                 "title": {
