@@ -96,8 +96,8 @@ class TestResult(Base, TimestampMixin):
     fingerprint: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     rejection_reasons: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    # Synthetic QA/seed attempts stay identifiable internally and are excluded
-    # from personal statistics and personal-best calculations.
+    # Synthetic QA attempts are excluded from personal statistics and personal
+    # bests. Competitive seed rows keep a batch marker but count as normal.
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, index=True, nullable=False)
     synthetic_batch_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
 

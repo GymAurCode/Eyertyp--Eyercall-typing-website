@@ -68,7 +68,7 @@ def test_seed_plan_calculates_targets_with_the_replay_engine():
         assert best.metrics["accuracy"] == accuracy
 
 
-def test_seed_is_synthetic_idempotent_and_title_is_equipable(client, db, season_one):
+def test_seed_is_idempotent_and_title_is_equipable(client, db, season_one):
     season_one.status = "active"
     db.commit()
     report = seed_competitive_user(
@@ -89,8 +89,10 @@ def test_seed_is_synthetic_idempotent_and_title_is_equipable(client, db, season_
     ).count() == 0
     assert db.query(TypingSession).filter(TypingSession.user_id == report["user_id"]).count() == 30
     assert db.query(LeaderboardEntry).filter(LeaderboardEntry.user_id == report["user_id"]).count() == 30
-    assert db.query(PersonalBest).filter(PersonalBest.user_id == report["user_id"]).count() == 0
-    assert db.query(TypingStatistic).filter(TypingStatistic.user_id == report["user_id"]).count() == 0
+    assert db.query(PersonalBest).filter(PersonalBest.user_id == report["user_id"]).count() == 3
+    stat = db.query(TypingStatistic).filter(TypingStatistic.user_id == report["user_id"]).one()
+    assert stat.total_tests == 30
+    assert stat.best_wpm == 112.01
     assert db.query(UserTitle).filter(
         UserTitle.user_id == report["user_id"],
         UserTitle.title_id == TITLE_ID,
@@ -132,14 +134,15 @@ def test_seed_is_synthetic_idempotent_and_title_is_equipable(client, db, season_
     assert profile.status_code == 200, profile.text
     assert profile.json()["title"]["name"] == "S1 Global Champion"
     assert profile.json()["title"]["is_synthetic"] is True
-    assert profile.json()["recent_results"] == []
-    assert profile.json()["stats"]["total_tests"] == 0
+    assert len(profile.json()["recent_results"]) == 10
+    assert profile.json()["stats"]["total_tests"] == 30
+    assert profile.json()["stats"]["best_wpm"] == 112.01
     board = client.get("/api/leaderboards/?mode=time&duration_seconds=30&limit=100")
     assert board.status_code == 200, board.text
     seeded_entry = next(item for item in board.json()["items"] if item["username"] == "1umermughal")
     assert seeded_entry["wpm"] == 94.0
     assert seeded_entry["accuracy"] == 92.2
-    assert seeded_entry["is_synthetic"] is True
+    assert seeded_entry["is_synthetic"] is False
     assert seeded_entry["title"]["name"] == "S1 Global Champion"
     assert seeded_entry["title"]["is_synthetic"] is True
     own_board = client.get(
@@ -147,7 +150,7 @@ def test_seed_is_synthetic_idempotent_and_title_is_equipable(client, db, season_
         headers=headers,
     )
     assert own_board.status_code == 200, own_board.text
-    assert own_board.json()["user_best"]["is_synthetic"] is True
+    assert own_board.json()["user_best"]["is_synthetic"] is False
 
     repeated = seed_competitive_user(
         db,
@@ -184,6 +187,7 @@ def test_seed_refresh_replaces_intact_batch_scores(db, season_one):
     assert row is not None
     entry = db.query(LeaderboardEntry).filter(LeaderboardEntry.result_id == row.id).one()
     row.adjusted_wpm = 1.0
+    row.is_synthetic = True
     entry.adjusted_wpm = 1.0
     db.commit()
 
@@ -208,6 +212,10 @@ def test_seed_refresh_replaces_intact_batch_scores(db, season_one):
     )
     assert best.adjusted_wpm == 94.0
     assert best.accuracy == 92.16
+    assert best.is_synthetic is False
+    stat = db.query(TypingStatistic).filter(TypingStatistic.user_id == user_id).one()
+    assert stat.total_tests == 30
+    assert stat.best_wpm == 112.01
     assert db.query(LeaderboardEntry).filter(LeaderboardEntry.result_id == best.id).one().adjusted_wpm == 94.0
     assert db.query(TypingResult).filter(TypingResult.synthetic_batch_id == SEED_BATCH_ID).count() == 30
 

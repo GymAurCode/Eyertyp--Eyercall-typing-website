@@ -15,17 +15,21 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.models import (
     BotProfile,
+    DailyActivity,
     EquippedTitle,
     LeaderboardEntry,
+    PersonalBest,
     Season,
     TestResult,
     TestSession,
     TitleAwardEvent,
+    TypingStatistic,
     User,
     UserTitle,
 )
 from app.schemas.auth import RegisterRequest
 from app.security import hash_password, verify_password
+from app.services import stats as stats_service
 from app.services.replay import KeystrokeEvent, derive_metrics
 from app.services.textgen import generate_word_text, words_needed_for_duration
 from app.services.titles import catalog_title, title_catalog
@@ -259,7 +263,6 @@ def _validate_repeat(
         .filter(
             TestResult.user_id == user.id,
             TestResult.synthetic_batch_id == SEED_BATCH_ID,
-            TestResult.is_synthetic.is_(True),
         )
         .all()
     )
@@ -317,7 +320,7 @@ def _refresh_existing(
         raise RuntimeError("Seeded account email differs from the configured seed email; refusing updates.")
     if not verify_password(password, user.password_hash):
         raise RuntimeError("Configured password does not authenticate the existing seeded account.")
-    if len(rows) != 30 or any(not row.is_synthetic or row.user_id != user.id for row in rows):
+    if len(rows) != 30 or any(row.synthetic_batch_id != SEED_BATCH_ID or row.user_id != user.id for row in rows):
         raise RuntimeError("Existing seed batch is incomplete or altered; refusing score refresh.")
 
     grouped_rows: dict[tuple, list[TestResult]] = {}
@@ -375,6 +378,7 @@ def _refresh_existing(
             stored.result_status = "valid"
             stored.is_perfect = metrics["accuracy"] >= 99.99 and metrics["incorrect_chars"] == 0
             stored.is_personal_best = False
+            stored.is_synthetic = False
             stored.fingerprint = planned.fingerprint
             entry = entries_by_result[stored.id]
             entry.adjusted_wpm = stored.adjusted_wpm
@@ -386,6 +390,7 @@ def _refresh_existing(
 
     if updated != 30:
         raise RuntimeError(f"Only {updated} seed results were refreshed.")
+    _rebuild_personal_aggregates(db, user)
     db.flush()
     _verify_title_and_leaderboard(db, user, rows)
     return _result_report(
@@ -398,6 +403,27 @@ def _refresh_existing(
         records_updated=updated,
         status="refreshed",
     )
+
+
+def _rebuild_personal_aggregates(db: Session, user: User) -> None:
+    """Recalculate cached stats and personal bests from every valid result."""
+    db.query(PersonalBest).filter(PersonalBest.user_id == user.id).delete(synchronize_session=False)
+    db.query(DailyActivity).filter(DailyActivity.user_id == user.id).delete(synchronize_session=False)
+    db.query(TypingStatistic).filter(TypingStatistic.user_id == user.id).delete(synchronize_session=False)
+    db.flush()
+    rows = (
+        db.query(TestResult)
+        .filter(
+            TestResult.user_id == user.id,
+            TestResult.result_status == "valid",
+        )
+        .order_by(TestResult.completed_at.asc(), TestResult.created_at.asc(), TestResult.id.asc())
+        .all()
+    )
+    for row in rows:
+        is_pb, _ = stats_service.update_personal_best(db, user.id, row)
+        row.is_personal_best = is_pb
+        stats_service.update_stats(db, user.id, row)
 
 
 def _verify_title_and_leaderboard(db: Session, user: User, results: list[TestResult]) -> None:
@@ -566,7 +592,10 @@ def seed_competitive_user(
             if batch_rows:
                 if (
                     len(batch_rows) != 30
-                    or any(not row.is_synthetic or row.user_id != user.id for row in batch_rows)
+                    or any(
+                        row.synthetic_batch_id != SEED_BATCH_ID or row.user_id != user.id
+                        for row in batch_rows
+                    )
                 ):
                     raise RuntimeError(
                         "An incomplete or altered seed batch already exists; refusing repair."
@@ -695,7 +724,7 @@ def seed_competitive_user(
                 client_started_at=None,
                 client_elapsed_ms=planned.elapsed_ms,
                 fingerprint=planned.fingerprint,
-                is_synthetic=True,
+                is_synthetic=False,
                 synthetic_batch_id=SEED_BATCH_ID,
             )
             db.add(result)
@@ -741,9 +770,10 @@ def seed_competitive_user(
                 awarded_at=now,
             )
         )
+        _rebuild_personal_aggregates(db, user)
         db.flush()
         if len(results) != 30:
-            raise RuntimeError(f"Only {len(results)} synthetic records were created.")
+            raise RuntimeError(f"Only {len(results)} seed records were created.")
         _verify_title_and_leaderboard(db, user, results)
         db.commit()
         return _result_report(

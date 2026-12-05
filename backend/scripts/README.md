@@ -33,13 +33,12 @@ This is a manually invoked, production-only operation. It creates the
 adds the seed batch to that exact existing account only when the configured
 email matches and the supplied password authenticates it. An existing account's
 password and identity are never changed. The command then creates 30
-deterministic synthetic results, leaderboard entries, and ownership/audit rows
-for the existing Season 1 Global Champion title. Results are marked
-`is_synthetic=true` with batch ID
+deterministic results, leaderboard entries, and ownership/audit rows
+for the existing Season 1 Global Champion title. Results keep batch ID
 `competitive-seed-1umermughal-v1` so integrity checks can still identify the
-rows, but the public leaderboard and title badge do not display a seeded label.
-Synthetic attempts do not update personal bests, personal statistics, or
-title-rank snapshots. The title is not equipped automatically.
+rows, while the public leaderboard and title badge do not display a seeded
+label. The attempts count toward the account's public profile, personal bests,
+and statistics like normal tests. The title is not equipped automatically.
 
 The script never deletes or changes an existing account/password. If the
 username or email belongs to an unrelated account, the provided credentials
@@ -86,6 +85,7 @@ work; connection details and the password are not printed. Railway PostgreSQL
 URLs are normalized to the installed psycopg v3 driver.
 
 If an intact 30-result batch already exists and the score plan has changed,
-rerun the command with `--refresh-existing`. It updates those synthetic rows
-and their leaderboard entries in place, preserves the account, title, timestamps,
-and any organic tests, and refuses if the batch is incomplete or altered.
+rerun the command with `--refresh-existing`. It updates those rows, their
+leaderboard entries, and the account's cached stats/personal bests in place,
+preserves the account, title, timestamps, and any organic tests, and refuses if
+the batch is incomplete or altered.
