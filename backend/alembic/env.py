@@ -47,16 +47,20 @@ def _command_name() -> str | None:
     return getattr(command, "__name__", None)
 
 
-def _type_signature(type_, dialect) -> tuple:
-    signature = (
-        getattr(type_, "_type_affinity", type(type_)),
-        getattr(type_, "length", None),
-        getattr(type_, "precision", None),
-        getattr(type_, "scale", None),
-    )
+def _types_compatible(expected, actual, dialect) -> bool:
+    if getattr(expected, "_type_affinity", None) != getattr(
+        actual, "_type_affinity", None
+    ):
+        return False
+    attributes = ["length", "precision", "scale"]
     if dialect.name == "postgresql":
-        signature += (getattr(type_, "timezone", None),)
-    return signature
+        attributes.append("timezone")
+    return all(
+        getattr(expected, attribute, None) is None
+        or getattr(actual, attribute, None) is None
+        or getattr(expected, attribute, None) == getattr(actual, attribute, None)
+        for attribute in attributes
+    )
 
 
 def _schema_differences(connection) -> list[str]:
@@ -78,8 +82,8 @@ def _schema_differences(connection) -> list[str]:
                 differences.append(f"missing column {table.name}.{column.name}")
             elif bool(column.nullable) != bool(existing.get("nullable", True)):
                 differences.append(f"nullability mismatch on {table.name}.{column.name}")
-            elif _type_signature(column.type, connection.dialect) != _type_signature(
-                existing["type"], connection.dialect
+            elif not _types_compatible(
+                column.type, existing["type"], connection.dialect
             ):
                 differences.append(f"type mismatch on {table.name}.{column.name}")
 
