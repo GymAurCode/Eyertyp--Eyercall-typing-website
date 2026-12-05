@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -8,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_optional_user
 from app.database import get_db
-from app.models import LeaderboardEntry, User, Season
+from app.models import LeaderboardEntry, TestResult, User, Season
 from app.schemas.leaderboard import (
     LeaderboardItem,
     LeaderboardOut,
@@ -27,6 +28,7 @@ from app.services.ranking import (
 from app.services.titles import active_equipped_titles, evaluate_titles
 
 router = APIRouter(prefix="/api/leaderboards", tags=["leaderboards"])
+logger = logging.getLogger("typeforge")
 
 VALID_MODES = {"time", "words", "quote", "custom"}
 TIME_OPTIONS = [15, 30, 60, 120, 300]
@@ -83,9 +85,25 @@ def leaderboard(
 
     now = datetime.now(timezone.utc)
     # At most once per configured window; reads never reroll bot scores.
-    maybe_refresh_bot_scores(db, now)
-    evaluate_titles(db, now)
-    db.commit()
+    #
+    # Bot generation and title snapshots are maintenance work, not a
+    # precondition for reading the board. A failure in either used to abort
+    # the whole request after leaving the session in a failed transaction.
+    # Roll back that work, log the real exception, and serve the persisted
+    # rows that are already in the database. The next board read retries it.
+    try:
+        maybe_refresh_bot_scores(db, now)
+    except Exception:
+        db.rollback()
+        logger.exception("AI opponent score refresh failed; serving persisted leaderboard")
+
+    try:
+        evaluate_titles(db, now)
+    except Exception:
+        db.rollback()
+        logger.exception("Title snapshot refresh failed; serving persisted leaderboard")
+    else:
+        db.commit()
 
     cutoff = _period_cutoff(period)
     if season_id:
@@ -144,6 +162,13 @@ def _config_leaderboard(
     ) if visible_user_ids else []
     user_test_counts = {uid: cnt for uid, cnt in tc_rows}
     title_map = active_equipped_titles(db, visible_user_ids, now)
+    result_ids = [entry.result_id for entry, *_ in deduped if entry.result_id]
+    synthetic_result_ids = {
+        row[0]
+        for row in db.query(TestResult.id)
+        .filter(TestResult.id.in_(result_ids), TestResult.is_synthetic.is_(True))
+        .all()
+    } if result_ids else set()
 
     items: list[LeaderboardItem] = []
     for rank, (entry, user_avatar, current_tier, bot_avatar, bot_title, bot_tests) in enumerate(deduped, start=1):
@@ -162,6 +187,7 @@ def _config_leaderboard(
                 season_id=title_data.get("season_id"),
                 season_number=title_data.get("season_number"),
                 expires_at=title_data.get("expires_at"),
+                is_synthetic=title_data.get("is_synthetic", False),
             )
         prestige_info = None
         if current_tier and not is_bot:
@@ -185,6 +211,7 @@ def _config_leaderboard(
                 title=title_info,
                 is_bot=is_bot,
                 bot_title=bot_title if is_bot else None,
+                is_synthetic=entry.result_id in synthetic_result_ids,
             )
         )
 
@@ -209,6 +236,15 @@ def _config_leaderboard(
                 mode=mode,
                 duration_seconds=duration_seconds,
                 word_count=word_count,
+                is_synthetic=(
+                    db.query(TestResult.id)
+                    .filter(
+                        TestResult.id == user_best_entry.result_id,
+                        TestResult.is_synthetic.is_(True),
+                    )
+                    .first()
+                    is not None
+                ),
             )
             user_rank = rank_for_entry(db, best_entry_subquery(db, base_filters), user_best_entry)
             user_best.rank = user_rank
@@ -262,6 +298,13 @@ def _overall_leaderboard(
     ) if visible_user_ids else []
     user_test_counts = {uid: cnt for uid, cnt in tc_rows}
     title_map = active_equipped_titles(db, visible_user_ids, now)
+    result_ids = [entry.result_id for entry, *_ in deduped if entry.result_id]
+    synthetic_result_ids = {
+        row[0]
+        for row in db.query(TestResult.id)
+        .filter(TestResult.id.in_(result_ids), TestResult.is_synthetic.is_(True))
+        .all()
+    } if result_ids else set()
 
     items: list[LeaderboardItem] = []
     for rank, (entry, user_avatar, current_tier, bot_avatar, bot_title, bot_tests) in enumerate(deduped, start=1):
@@ -280,6 +323,7 @@ def _overall_leaderboard(
                 season_id=title_data.get("season_id"),
                 season_number=title_data.get("season_number"),
                 expires_at=title_data.get("expires_at"),
+                is_synthetic=title_data.get("is_synthetic", False),
             )
         prestige_info = None
         if current_tier and not is_bot:
@@ -303,6 +347,7 @@ def _overall_leaderboard(
                 title=title_info,
                 is_bot=is_bot,
                 bot_title=bot_title if is_bot else None,
+                is_synthetic=entry.result_id in synthetic_result_ids,
             )
         )
 
@@ -327,6 +372,15 @@ def _overall_leaderboard(
                 mode=user_best_entry.mode,
                 duration_seconds=user_best_entry.duration_seconds,
                 word_count=user_best_entry.word_count,
+                is_synthetic=(
+                    db.query(TestResult.id)
+                    .filter(
+                        TestResult.id == user_best_entry.result_id,
+                        TestResult.is_synthetic.is_(True),
+                    )
+                    .first()
+                    is not None
+                ),
             )
             user_rank = rank_for_entry(db, best_entry_subquery(db, base_filters), user_best_entry)
             user_best.rank = user_rank

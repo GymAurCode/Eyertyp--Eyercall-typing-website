@@ -7,6 +7,7 @@ import {
   Check,
   Gamepad2,
   GraduationCap,
+  Home,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -299,12 +300,22 @@ export default function GlassNavbar() {
   return (
     <header ref={headerRef} className="lg-navbar fixed top-[var(--space-3)] left-1/2 -translate-x-1/2 z-[var(--z-navbar)] w-full max-w-[calc(var(--container-max)-var(--space-6))] h-[56px] pointer-events-auto">
       <div className="flex h-full items-center justify-between gap-3 px-4">
-        <Link to="/dashboard" className="lg-navbar-brand">
-          <span className="lg-navbar-brand-mark" aria-hidden="true">
-            <ThemeLogo />
-          </span>
-          <span className="hidden sm:inline">EyerType</span>
-        </Link>
+        <div className="lg-navbar-leading">
+          <Link
+            to="/"
+            className="lg-navbar-home"
+            title="Home"
+            aria-label="Home"
+          >
+            <Home size={15} aria-hidden="true" />
+          </Link>
+          <Link to="/dashboard" className="lg-navbar-brand">
+            <span className="lg-navbar-brand-mark" aria-hidden="true">
+              <ThemeLogo />
+            </span>
+            <span className="hidden sm:inline">EyerType</span>
+          </Link>
+        </div>
 
         <nav className="lg-navbar-links" aria-label="Application">
           {NAV_ITEMS.map((item) => (

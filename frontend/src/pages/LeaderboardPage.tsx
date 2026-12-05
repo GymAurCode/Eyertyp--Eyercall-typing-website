@@ -75,6 +75,18 @@ function BotBadge({ title }: { title?: string | null }) {
   );
 }
 
+function SeededBadge() {
+  return (
+    <span
+      className="lb-seeded-badge"
+      title="Synthetic seeded QA performance"
+      aria-label="Synthetic seeded QA performance"
+    >
+      Seeded QA
+    </span>
+  );
+}
+
 function RankChange({ value }: { value?: number | null }) {
   if (value == null || value === 0) {
     return (
@@ -161,6 +173,7 @@ function PodiumCard({
         <span className="lb-podium-name-row">
           <span className="lb-podium-name">{item?.username ?? "Open slot"}</span>
           {item?.is_bot && <BotBadge title={item.bot_title} />}
+          {item?.is_synthetic && <SeededBadge />}
           {item?.title && <TitleBadge title={item.title} size="xs" />}
         </span>
         {item?.is_bot && item.bot_title && (
@@ -550,6 +563,7 @@ export default function LeaderboardPage() {
                               <div className="flex items-center gap-2">
                                 <span className="text-sm font-medium truncate text-[var(--text)]">{item.username}</span>
                                 {item.is_bot && <BotBadge title={item.bot_title} />}
+                                {item.is_synthetic && <SeededBadge />}
                                 {item.title && <TitleBadge title={item.title} size="xs" />}
                                 {item.prestige && (
                                   <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded" style={{ color: "var(--accent)", backgroundColor: "color-mix(in srgb, var(--accent) 12%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 28%, transparent)" }}>
@@ -615,6 +629,7 @@ export default function LeaderboardPage() {
                     <div className="flex items-baseline gap-2">
                       <span className="stat-value text-base text-[var(--accent)]">#{userRank?.toLocaleString() ?? "—"}</span>
                       <span className="text-sm font-medium text-[var(--text)]">{user.username}</span>
+                      {data.user_best.is_synthetic && <SeededBadge />}
                       {user.title && <TitleBadge title={user.title} size="xs" />}
                     </div>
                   </div>

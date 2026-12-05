@@ -1058,28 +1058,6 @@ select {
   opacity: 0.9;
 }
 
-.public-display {
-  font-weight: 600;
-  letter-spacing: -0.055em;
-}
-
-.public-display-accent {
-  background: linear-gradient(112deg, #ffffff 0%, #b8b8c1 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-:is([data-theme="light"], [data-scheme="light"]) .public-display-accent {
-  background: linear-gradient(112deg, var(--accent-hover) 0%, var(--accent) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-}
-
-.public-display-accent::after {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.04));
-  opacity: 0.7;
-}
 
 .public-lede {
   color: var(--pub-muted);
@@ -1136,10 +1114,6 @@ select {
   line-height: 1.5;
 }
 
-:is([data-theme="light"], [data-scheme="light"]) .public-form-status {
-  border-color: rgba(20, 20, 28, 0.12);
-  background: rgba(20, 20, 28, 0.04);
-}
 
 .public-eyebrow {
   color: var(--pub-muted);
@@ -1158,12 +1132,12 @@ select {
 .public-highlight-icon {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--text);
+  color: var(--pub-ink);
 }
 
 .pub-glass--yellow .public-highlight-icon {
   background: rgba(255, 255, 255, 0.06);
-  color: var(--text);
+  color: var(--pub-ink);
 }
 
 .public-badge {
@@ -1746,8 +1720,7 @@ button.card:hover {
   color: #04110F;
 }
 
-.lg-navbar-link.is-active::after,
-.public-nav-link.is-active::after {
+.lg-navbar-link.is-active::after {
   display: none;
 }
 

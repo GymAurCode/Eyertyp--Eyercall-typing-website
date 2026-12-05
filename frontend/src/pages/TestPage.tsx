@@ -36,6 +36,7 @@ import {
 } from "../components/test/VirtualKeyboard";
 import LayoutKeyboard from "../components/test/LayoutKeyboard";
 import ResultsScreen from "../components/test/ResultsScreen";
+import AdBanner from "../components/ads/AdBanner";
 import { useAdManager } from "../components/ads/AdManager";
 
 let completedTestSequence = 0;
@@ -488,6 +489,14 @@ export default function TestPage() {
                 </div>
               )}
             </div>
+
+            {/* The one horizontal unit in the application, kept inside the
+                test column so it is visible without leaving the first screen. */}
+            <AdBanner
+              placementId="typing_bottom"
+              className="test-bottom-ad"
+              showPlaceholder
+            />
 
             {settings.show_keyboard && typing && engine && (
               isUrdu ? (

@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
   BookOpen,
   Check,
+  ChevronLeft,
   ChevronRight,
   Clock3,
   Gauge,
@@ -28,7 +30,7 @@ interface LearningDashboardProps {
 type LessonStatus = "completed" | "available" | "locked" | "in-progress";
 type PhaseStatus = "completed" | "available" | "locked" | "in-progress";
 
-const PHASE_ICONS: LucideIcon[] = [BookOpen, Gauge];
+const PHASE_ICONS: LucideIcon[] = [BookOpen, Gauge, Trophy];
 
 function exercisesMinutes(lesson: Lesson): number {
   const seconds = lesson.exercises.reduce((total, exercise) => total + exercise.duration, 0);
@@ -53,6 +55,11 @@ export default function LearningDashboard({
   onContinue,
   language = "english",
 }: LearningDashboardProps) {
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedCategory(null);
+  }, [language]);
   const englishStore = useLearningStore();
   const urduStore = useUrduLearningStore();
   const store = language === "urdu" ? urduStore : englishStore;
@@ -114,6 +121,12 @@ export default function LearningDashboard({
   const certificationUnlocked = Boolean(
     courseProgress.phaseProgress[certificationPhaseId]?.completed,
   );
+
+  const selectedPhase = course.phases.find((phase) => phase.id === selectedCategory);
+  const practiceSelected = selectedCategory === "practice";
+  const selectedTitle = practiceSelected
+    ? "Practice & certification"
+    : (selectedPhase?.title ?? "");
 
   return (
     <div
@@ -190,7 +203,7 @@ export default function LearningDashboard({
             <span className="learn-section__kicker">Learning categories</span>
             <h2 id="learn-categories-heading">Choose a track</h2>
           </div>
-          <span className="learn-section__note">{course.phases.length} modules</span>
+          <span className="learn-section__note">3 categories</span>
         </div>
 
         <div className="learn-category-grid">
@@ -199,10 +212,13 @@ export default function LearningDashboard({
             const progress = getPhaseProgress(phase);
             const Icon = PHASE_ICONS[index] ?? BookOpen;
             return (
-              <a
+              <button
                 key={phase.id}
-                href={`#${phase.id}`}
-                className={`learn-category-card is-${status}`}
+                type="button"
+                className={`learn-category-card is-${status}${selectedCategory === phase.id ? " is-selected" : ""}`}
+                aria-pressed={selectedCategory === phase.id}
+                aria-controls="learn-category-content"
+                onClick={() => setSelectedCategory(phase.id)}
               >
                 <span className="learn-category-card__icon">
                   <Icon size={17} aria-hidden="true" />
@@ -220,14 +236,67 @@ export default function LearningDashboard({
                   </span>
                 </span>
                 <ChevronRight size={15} aria-hidden="true" />
-              </a>
+              </button>
             );
           })}
+
+          <button
+            type="button"
+            className={`learn-category-card is-available${practiceSelected ? " is-selected" : ""}`}
+            aria-pressed={practiceSelected}
+            aria-controls="learn-category-content"
+            onClick={() => setSelectedCategory("practice")}
+          >
+            <span className="learn-category-card__icon">
+              <Trophy size={17} aria-hidden="true" />
+            </span>
+            <span className="learn-category-card__body">
+              <span className="learn-category-card__title-row">
+                <strong>Practice & certification</strong>
+                <em>{certificationUnlocked ? "Open" : "Final"}</em>
+              </span>
+              <span className="learn-category-card__description">
+                Apply what you have learned in a timed test, a typing game, or
+                the final assessment.
+              </span>
+              <span className="learn-category-card__meta">
+                Practice & final test
+                <span aria-hidden="true">·</span>
+                {certificationUnlocked ? "Certification available" : "Lessons first"}
+              </span>
+            </span>
+            <ChevronRight size={15} aria-hidden="true" />
+          </button>
         </div>
       </section>
 
-      <div className="learn-modules">
-        {course.phases.map((phase) => {
+      {selectedCategory && (
+        <div id="learn-category-content" className="learn-category-content">
+          <div className="learn-category-toolbar">
+            <nav className="learn-breadcrumb" aria-label="Learning path">
+              <button
+                type="button"
+                className="learn-breadcrumb__root"
+                onClick={() => setSelectedCategory(null)}
+              >
+                All categories
+              </button>
+              <ChevronRight size={13} aria-hidden="true" />
+              <span aria-current="page">{selectedTitle}</span>
+            </nav>
+            <button
+              type="button"
+              className="learn-back-btn"
+              onClick={() => setSelectedCategory(null)}
+            >
+              <ChevronLeft size={14} aria-hidden="true" />
+              Back to categories
+            </button>
+          </div>
+
+          {selectedPhase && (
+            <div className="learn-modules">
+        {course.phases.filter((phase) => phase.id === selectedCategory).map((phase) => {
           const status = getPhaseStatus(phase);
           const progress = getPhaseProgress(phase);
           const headingId = `${phase.id}-heading`;
@@ -310,8 +379,11 @@ export default function LearningDashboard({
             </section>
           );
         })}
-      </div>
+            </div>
+          )}
 
+          {practiceSelected && (
+            <>
       <section className="learn-practice-cta" aria-labelledby="learn-practice-heading">
         <div className="learn-practice-cta__icon">
           <Keyboard size={19} aria-hidden="true" />
@@ -358,6 +430,10 @@ export default function LearningDashboard({
               : "Complete module 2"}
         </span>
       </section>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

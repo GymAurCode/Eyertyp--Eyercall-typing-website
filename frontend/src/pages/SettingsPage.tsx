@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Award,
   Monitor,
@@ -160,6 +160,7 @@ export default function SettingsPage() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // Re-read on mount: another tab or the server may have newer values.
   useEffect(() => {
@@ -174,6 +175,25 @@ export default function SettingsPage() {
   }, [savedAt]);
 
   const markSaved = () => setSavedAt(Date.now());
+
+  const handleTabKeyDown = (event: React.KeyboardEvent, index: number) => {
+    const last = SECTIONS.length - 1;
+    let next: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      next = index === last ? 0 : index + 1;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      next = index === 0 ? last : index - 1;
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = last;
+    }
+
+    if (next === null) return;
+    event.preventDefault();
+    setSection(SECTIONS[next].id);
+    tabRefs.current[next]?.focus();
+  };
 
   const wordListOptions = useMemo(
     () =>
@@ -232,35 +252,43 @@ export default function SettingsPage() {
           </div>
         </header>
 
-        <div className="grid min-w-0 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-          {/* ── Section nav ── */}
-          <nav className="min-w-0" aria-label="Settings sections">
-            <ul className="flex gap-1 overflow-x-auto lg:sticky lg:top-[calc(var(--navbar-height)+16px)] lg:flex-col lg:overflow-visible">
-              {SECTIONS.map((s) => {
-                const active = s.id === section;
-                return (
-                  <li key={s.id} className="shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setSection(s.id)}
-                      aria-current={active ? "page" : undefined}
-                      className={`flex w-full items-center gap-2 rounded-[var(--radius)] px-3 py-2 text-sm transition-colors ${
-                        active
-                          ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
-                          : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
-                      }`}
-                    >
-                      {s.icon}
-                      {s.label}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
+        <div
+          className="settings-tabs"
+          role="tablist"
+          aria-label="Settings sections"
+        >
+          {SECTIONS.map((s, index) => {
+            const active = s.id === section;
+            return (
+              <button
+                key={s.id}
+                ref={(node) => {
+                  tabRefs.current[index] = node;
+                }}
+                type="button"
+                role="tab"
+                id={`settings-tab-${s.id}`}
+                aria-selected={active}
+                aria-controls="settings-panel"
+                tabIndex={active ? 0 : -1}
+                onClick={() => setSection(s.id)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+                className={`settings-tab${active ? " is-active" : ""}`}
+              >
+                {s.icon}
+                <span>{s.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
-          {/* ── Panel ── */}
-          <div className="min-w-0">
+        <div
+          className="settings-panel min-w-0"
+          id="settings-panel"
+          role="tabpanel"
+          aria-labelledby={`settings-tab-${section}`}
+          tabIndex={0}
+        >
             {section === "themes" && (
               <div className="flex flex-col gap-4">
                 <Card>
@@ -721,7 +749,6 @@ export default function SettingsPage() {
                 </Card>
               </div>
             )}
-          </div>
         </div>
       </div>
 

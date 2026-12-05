@@ -168,6 +168,7 @@ export interface TitleVisualInfo {
   owned?: boolean;
   expired?: boolean;
   equipped?: boolean;
+  is_synthetic?: boolean;
 }
 
 export interface LeaderboardItem {
@@ -189,6 +190,7 @@ export interface LeaderboardItem {
   /** AI opponents are real leaderboard participants, not user accounts. */
   is_bot?: boolean;
   bot_title?: string | null;
+  is_synthetic?: boolean;
 }
 
 export interface UserBest {
@@ -198,6 +200,7 @@ export interface UserBest {
   mode: string;
   duration_seconds: number | null;
   word_count: number | null;
+  is_synthetic?: boolean;
 }
 
 export interface LeaderboardResponse {

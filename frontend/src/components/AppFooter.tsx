@@ -1,28 +1,66 @@
 import { Link } from "react-router-dom";
 import ThemeLogo from "./ThemeLogo";
 
-const LINKS = [
-  { to: "/about", label: "About" },
-  { to: "/leaderboard", label: "Leaderboard" },
-  { to: "/dashboard", label: "Dashboard" },
-  { to: "/settings", label: "Settings" },
-];
+const FOOTER_GROUPS = [
+  {
+    heading: "Practice",
+    links: [
+      { to: "/test", label: "Typing test" },
+      { to: "/learn", label: "Learn" },
+      { to: "/dashboard", label: "Dashboard" },
+      { to: "/leaderboard", label: "Leaderboard" },
+    ],
+  },
+  {
+    heading: "Your activity",
+    links: [
+      { to: "/history", label: "History" },
+      { to: "/stats", label: "Statistics" },
+      { to: "/settings", label: "Settings" },
+    ],
+  },
+  {
+    heading: "EyerType",
+    links: [
+      { to: "/about", label: "About" },
+      { to: "/contact", label: "Contact" },
+    ],
+  },
+] as const;
 
 export default function AppFooter() {
   return (
-    <footer className="border-t border-[var(--glass-border)] bg-[var(--surface)] py-6 backdrop-blur-[var(--glass-blur-sm)]">
-      <div className="max-w-[var(--container-max)] mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
-        <div className="flex items-center gap-2">
-          <ThemeLogo alt="" className="h-6 w-6" />
-          <span className="font-medium text-[var(--text)]">EyerType</span>
+    <footer className="app-footer">
+      <div className="app-footer__inner">
+        <div className="app-footer__brand">
+          <Link to="/" className="app-footer__logo" aria-label="EyerType home">
+            <ThemeLogo alt="" />
+            <span>EyerType</span>
+          </Link>
+          <p>Focused typing practice, measured clearly.</p>
         </div>
-        <nav className="flex gap-4 flex-wrap" aria-label="Footer">
-          {LINKS.map((link) => (
-            <Link key={link.to} to={link.to} className="footer-link hover:text-[var(--text)] transition-colors">
-              {link.label}
-            </Link>
+
+        <nav className="app-footer__nav" aria-label="Footer">
+          {FOOTER_GROUPS.map((group) => (
+            <div className="app-footer__group" key={group.heading}>
+              <h2>{group.heading}</h2>
+              <ul>
+                {group.links.map((link) => (
+                  <li key={link.to}>
+                    <Link to={link.to} className="footer-link">
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
         </nav>
+      </div>
+
+      <div className="app-footer__bottom">
+        <span>© 2026 EyerType</span>
+        <span>Built by EyerCall</span>
       </div>
     </footer>
   );

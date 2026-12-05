@@ -1,0 +1,155 @@
+"""Deployment-schema regression tests for the AI opponent migration.
+
+Production can reach this migration with ``bot_profiles`` already present:
+``init_db()`` calls ``Base.metadata.create_all()``, which creates missing tables
+but never alters existing ones.  The migration must complete that half-created
+schema rather than failing on ``CREATE TABLE bot_profiles``.
+"""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+
+
+BACKEND = Path(__file__).resolve().parents[1]
+
+
+def _run_python(args: list[str], database: Path) -> subprocess.CompletedProcess[str]:
+    env = os.environ.copy()
+    env["DATABASE_URL"] = f"sqlite:///{database.as_posix()}"
+    env["ENVIRONMENT"] = "test"
+    result = subprocess.run(
+        [sys.executable, *args],
+        cwd=BACKEND,
+        env=env,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    return result
+
+
+def test_ai_migration_repairs_a_startup_created_bot_table(tmp_path: Path):
+    database = tmp_path / "production_like.db"
+
+    # Reproduce the deployed database: the previous Alembic head is recorded,
+    # then normal API startup creates the new BotProfile table via create_all.
+    _run_python(["-m", "alembic", "upgrade", "d4e5f6a7b8c9"], database)
+    _run_python(
+        ["-c", "from app.database import init_db; init_db()"],
+        database,
+    )
+
+    with sqlite3.connect(database) as connection:
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+        assert "bot_profiles" in tables
+        leaderboard_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(leaderboard_entries)")
+        }
+        assert "bot_id" not in leaderboard_columns
+        test_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(test_results)")
+        }
+        assert "is_synthetic" not in test_columns
+
+    _run_python(["-m", "alembic", "upgrade", "head"], database)
+
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
+            "e5f6a7b8c9d0",
+        )
+        leaderboard_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(leaderboard_entries)")
+        }
+        assert {"user_id", "result_id", "bot_id"} <= leaderboard_columns
+        test_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(test_results)")
+        }
+        assert {"is_synthetic", "synthetic_batch_id"} <= test_columns
+        indexes = {
+            row[1] for row in connection.execute("PRAGMA index_list(leaderboard_entries)")
+        }
+        assert "ix_leaderboard_entries_bot_id" in indexes
+        table_sql = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'leaderboard_entries'"
+        ).fetchone()[0]
+        assert "ck_leaderboard_entries_participant" in table_sql
+
+
+def test_ai_migration_downgrade_refuses_without_losing_bot_or_synthetic_data(
+    tmp_path: Path,
+):
+    database = tmp_path / "downgrade_provenance.db"
+    _run_python(["-m", "alembic", "upgrade", "head"], database)
+    _run_python(
+        [
+            "-c",
+            (
+                "from datetime import datetime, timezone\n"
+                "from app.database import SessionLocal\n"
+                "from app.models import BotProfile, TestResult, TestSession, User\n"
+                "from app.security import hash_password\n"
+                "db = SessionLocal()\n"
+                "now = datetime.now(timezone.utc)\n"
+                "db.add(BotProfile(username='migration-bot', bot_title='Test bot', "
+                "skill_level='beginner', base_wpm=20, base_accuracy=90))\n"
+                "user = User(username='migration-user', email='migration@example.com', "
+                "password_hash=hash_password('not-a-production-password'), role='user')\n"
+                "db.add(user)\n"
+                "db.flush()\n"
+                "session = TestSession(user_id=user.id, mode='time', duration_seconds=30, "
+                "language='en', punctuation=False, numbers=False, stop_on_error=False, "
+                "expected_text='test', text_hash='migration-test', started_at=now, "
+                "status='completed', completed_at=now)\n"
+                "db.add(session)\n"
+                "db.flush()\n"
+                "db.add(TestResult(user_id=user.id, session_id=session.id, mode='time', "
+                "duration_seconds=30, language='en', punctuation=False, numbers=False, "
+                "raw_wpm=1, adjusted_wpm=1, accuracy=100, consistency=100, elapsed_ms=1000, "
+                "started_at=now, completed_at=now, is_synthetic=True, "
+                "synthetic_batch_id='migration-provenance'))\n"
+                "db.commit()\n"
+                "db.close()\n"
+            ),
+        ],
+        database,
+    )
+
+    env = os.environ.copy()
+    env["DATABASE_URL"] = f"sqlite:///{database.as_posix()}"
+    env["ENVIRONMENT"] = "test"
+    downgrade = subprocess.run(
+        [sys.executable, "-m", "alembic", "downgrade", "d4e5f6a7b8c9"],
+        cwd=BACKEND,
+        env=env,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert downgrade.returncode != 0
+    assert "downgrading could delete pre-existing bot_profiles rows" in (
+        downgrade.stdout + downgrade.stderr
+    )
+
+    with sqlite3.connect(database) as connection:
+        assert connection.execute(
+            "SELECT username FROM bot_profiles WHERE username = 'migration-bot'"
+        ).fetchone() == ("migration-bot",)
+        assert connection.execute(
+            "SELECT synthetic_batch_id FROM test_results WHERE synthetic_batch_id = "
+            "'migration-provenance'"
+        ).fetchone() == ("migration-provenance",)
+        test_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(test_results)")
+        }
+        assert {"is_synthetic", "synthetic_batch_id"} <= test_columns

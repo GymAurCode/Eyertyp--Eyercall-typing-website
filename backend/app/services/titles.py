@@ -571,6 +571,21 @@ def active_equipped_titles(db: Session, user_ids: list[str], now: datetime | Non
         )
         .all()
     )
+    synthetic_awards = {
+        (row.user_id, row.title_id, row.season_id or "")
+        for row in (
+            db.query(
+                TitleAwardEvent.user_id,
+                TitleAwardEvent.title_id,
+                TitleAwardEvent.season_id,
+            )
+            .filter(
+                TitleAwardEvent.user_id.in_(user_ids),
+                TitleAwardEvent.reason == "synthetic_seed",
+            )
+            .all()
+        )
+    }
     result: dict[str, dict] = {}
     season_ids = {row.season_id for row in rows if row.season_id}
     seasons = {
@@ -583,6 +598,7 @@ def active_equipped_titles(db: Session, user_ids: list[str], now: datetime | Non
         data = catalog_title(title_id, seasons.get(season_id))
         data["expires_at"] = expires_at.isoformat() if expires_at else None
         data["season_id"] = season_id
+        data["is_synthetic"] = (user_id, title_id, season_id or "") in synthetic_awards
         result[user_id] = data
     return result
 
@@ -605,6 +621,17 @@ def title_catalog(db: Session, user: User | None = None, now: datetime | None = 
         owned_rows = db.query(UserTitle).filter(UserTitle.user_id == user.id).all()
         equipped = db.get(EquippedTitle, user.id)
         equipped_id = equipped.title_id if equipped else None
+    synthetic_awards = {
+        (row.title_id, row.season_id or "")
+        for row in (
+            db.query(TitleAwardEvent.title_id, TitleAwardEvent.season_id)
+            .filter(
+                TitleAwardEvent.user_id == user.id,
+                TitleAwardEvent.reason == "synthetic_seed",
+            )
+            .all()
+        )
+    } if user is not None else set()
     owned = {(row.title_id, row.season_id or ""): row for row in owned_rows}
 
     result: list[dict] = []
@@ -616,6 +643,7 @@ def title_catalog(db: Session, user: User | None = None, now: datetime | None = 
         seen.add(key)
         row = owned.get(key)
         data = dict(entry)
+        data["is_synthetic"] = key in synthetic_awards
         data["owned"] = row is not None
         data["expired"] = bool(row and row.expires_at is not None and row.expires_at <= now)
         data["expires_at"] = row.expires_at.isoformat() if row and row.expires_at else None
@@ -636,6 +664,7 @@ def title_catalog(db: Session, user: User | None = None, now: datetime | None = 
         data = catalog_title(row.title_id, season)
         data.update(
             {
+                "is_synthetic": key in synthetic_awards,
                 "owned": True,
                 "expired": bool(row.expires_at is not None and row.expires_at <= now),
                 "expires_at": row.expires_at.isoformat() if row.expires_at else None,

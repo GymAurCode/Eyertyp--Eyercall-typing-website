@@ -3,6 +3,7 @@ from typing import List
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 
 class Settings(BaseSettings):
@@ -91,6 +92,14 @@ class Settings(BaseSettings):
     @property
     def is_sqlite(self) -> bool:
         return self.DATABASE_URL.startswith("sqlite")
+
+    @property
+    def sqlalchemy_database_url(self) -> str:
+        """Use the installed psycopg v3 driver for all PostgreSQL URL forms."""
+        url = make_url(self.DATABASE_URL)
+        if url.drivername in {"postgres", "postgresql"}:
+            url = url.set(drivername="postgresql+psycopg")
+        return url.render_as_string(hide_password=False)
 
 
 @lru_cache

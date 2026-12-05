@@ -52,6 +52,24 @@ describe("inline equipped titles", () => {
     expect(container.querySelector(".title-badge")).toBeNull();
   });
 
+  it("labels seeded synthetic title ownership", () => {
+    const { container } = render(
+      <PlayerNameWithTitle
+        username="1umermughal"
+        title={{ ...S1_GLOBAL_NO_1, is_synthetic: true }}
+        size="xs"
+      />,
+    );
+
+    expect(container.querySelector(".title-badge__synthetic")).toHaveTextContent(
+      "Seeded",
+    );
+    expect(container.querySelector(".title-badge__synthetic")).toHaveAttribute(
+      "aria-label",
+      "Synthetic seeded title",
+    );
+  });
+
   it("gives the two seasonal prestige titles their profile aura", () => {
     expect(profilePrestigeClass(S1_GLOBAL_NO_1)).toContain(
       "profile-card--prestige--season",

@@ -1,12 +1,7 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import {
-  PageTransition,
-  PublicFooter,
-  PublicLinkButton,
-  PublicThemeToggle,
-} from "../components/public";
+import { PageTransition, PublicFooter, PublicLinkButton } from "../components/public";
 import { adPlacementsFor } from "../config/ads";
 import AdSidebar from "../components/ads/AdSidebar";
 import ThemeLogo from "../components/ThemeLogo";
@@ -50,10 +45,10 @@ export default function PublicLayout() {
       </div>
 
       <header className="public-nav-wrap">
-        <nav className="pub-glass pub-glass--raised public-nav" aria-label="Public navigation">
+        <nav className="public-nav" aria-label="Public navigation">
           <Link to="/" className="public-brand" aria-label="EyerType home">
             <span className="public-brand-mark" aria-hidden="true">
-              <ThemeLogo />
+              <ThemeLogo variant="dark" />
             </span>
             <span className="public-brand-name">EyerType</span>
           </Link>
@@ -65,7 +60,7 @@ export default function PublicLayout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `pub-glass public-nav-link${isActive ? " is-active" : ""}`
+                  `public-nav-link${isActive ? " is-active" : ""}`
                 }
               >
                 {item.label}
@@ -83,7 +78,6 @@ export default function PublicLayout() {
             >
               Open App
             </PublicLinkButton>
-            <PublicThemeToggle />
           </div>
         </nav>
       </header>
@@ -104,7 +98,6 @@ export default function PublicLayout() {
           <PageTransition key={pathname}>
             <Outlet />
           </PageTransition>
-          <PublicFooter />
         </div>
         {rightAd && (
           <AdSidebar
@@ -114,6 +107,10 @@ export default function PublicLayout() {
           />
         )}
       </main>
+
+      {/* The marketing footer is a full-width stage, not a card inside the
+          page column. It remains separate from the application footer. */}
+      <PublicFooter />
     </div>
   );
 }

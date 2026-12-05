@@ -73,23 +73,30 @@
   line-height: 1.35;
 }
 
-/* Full-width horizontal unit under the three-column frame. */
-.study-bottom-ad.ad-band {
+/* The only horizontal unit in the application: compact, inside the test
+   column, and placed before the keyboard so it stays in the first screen. */
+.test-bottom-ad.ad-band {
   display: flex;
   width: 100%;
-  max-width: 1780px;
-  margin: 0 auto;
-  padding: var(--space-4) clamp(8px, 1.5vw, 16px) 0;
+  margin-top: var(--space-2);
+  padding: 0;
 }
 
-.study-bottom-ad .ad-slot--banner {
+.test-bottom-ad .ad-slot--banner {
   inline-size: 100%;
   max-inline-size: 100%;
-  min-block-size: var(--ad-banner-height);
+  min-block-size: 64px;
+  padding: 9px 12px;
   border: 1px solid var(--glass-border);
   border-style: solid;
-  border-radius: 14px;
+  border-radius: 9px;
   background: var(--glass-fill-thin);
+}
+
+.test-bottom-ad .ad-slot-label,
+.test-bottom-ad .ad-slot-message {
+  font-size: 9px;
+  line-height: 1.35;
 }
 
 /* ── Learn dashboard ─────────────────────────────────────────── */
@@ -312,16 +319,27 @@
 
 .learn-category-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .learn-category-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .learn-category-card {
   display: flex;
   align-items: flex-start;
   gap: 9px;
+  width: 100%;
   min-width: 0;
   padding: 10px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
   border: 1px solid var(--glass-border);
   border-radius: 10px;
   background: var(--glass-fill-thin);
@@ -342,6 +360,11 @@
 
 .learn-category-card.is-locked {
   opacity: 0.68;
+}
+
+.learn-category-card.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .learn-category-card__icon {
@@ -412,6 +435,76 @@
   flex: 0 0 auto;
   margin-top: 8px;
   color: var(--text-subtle);
+}
+
+.learn-category-content {
+  margin-top: var(--space-4);
+}
+
+.learn-category-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--border);
+}
+
+.learn-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--text-subtle);
+  font-size: 11px;
+}
+
+.learn-breadcrumb__root {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.learn-breadcrumb__root:hover {
+  color: var(--accent);
+}
+
+.learn-breadcrumb span {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.learn-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.learn-back-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.learn-breadcrumb__root:focus-visible,
+.learn-back-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .learn-modules {
@@ -830,6 +923,18 @@
 
   .study-layout .tutor-sidebar {
     width: 220px;
+  }
+}
+
+/* Tablet portrait keeps the working column readable: the rails are desktop
+   inventory, not a permanent part of the frame. */
+@media (max-width: 1023px) {
+  .study-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .study-ad-rail.ad-rail {
+    display: none;
   }
 }
 

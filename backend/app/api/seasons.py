@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -13,6 +14,7 @@ from app.services.season import get_current_season
 from app.services.titles import evaluate_titles, is_active, title_catalog
 
 router = APIRouter(prefix="/api/seasons", tags=["seasons"])
+logger = logging.getLogger("typeforge")
 
 
 class EquippedTitleUpdate(BaseModel):
@@ -44,7 +46,14 @@ def list_seasons(db: Session = Depends(get_db)):
 @router.get("/titles/me")
 def my_titles(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
-    evaluate_titles(db, now)
+    try:
+        evaluate_titles(db, now)
+    except Exception:
+        # Award calculation is maintenance work. Existing ownership is still
+        # valid and must remain readable; log the real failure and retry on the
+        # next request instead of returning an opaque 500.
+        db.rollback()
+        logger.exception("Title evaluation failed; returning existing owned titles")
     catalog = title_catalog(db, user, now)
     owned = sorted(
         [entry for entry in catalog if entry["owned"]],
@@ -68,6 +77,7 @@ def my_titles(user: User = Depends(get_current_user), db: Session = Depends(get_
             "earned_at": title["earned_at"],
             "expires_at": title["expires_at"],
             "expired": title["expired"],
+            "is_synthetic": title.get("is_synthetic", False),
             "equipped": equipped is not None
             and equipped.title_id == title["title_id"]
             and not title["expired"],

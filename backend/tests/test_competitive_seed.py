@@ -1,0 +1,235 @@
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from app.models import (
+    EquippedTitle,
+    LeaderboardEntry,
+    PersonalBest,
+    Season,
+    TestResult as TypingResult,
+    TestSession as TypingSession,
+    TitleAwardEvent,
+    TypingStatistic,
+    User,
+    UserTitle,
+)
+from app.config import Settings
+from app.security import hash_password
+from app.services.competitive_seed import (
+    SEED_BATCH_ID,
+    TITLE_ID,
+    build_seed_plan,
+    seed_competitive_user,
+)
+
+BACKEND = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def season_one(db):
+    season = Season(
+        season_number=1,
+        start_at=datetime(2025, 1, 1, tzinfo=timezone.utc),
+        end_at=datetime(2025, 2, 1, tzinfo=timezone.utc),
+        status="completed",
+    )
+    db.add(season)
+    db.commit()
+    return season
+
+
+def test_seed_plan_calculates_targets_with_the_replay_engine():
+    plan = build_seed_plan()
+    assert len(plan) == 30
+    assert sum(row.mode == "words" and row.word_count == 10 for row in plan) == 10
+    assert sum(row.mode == "time" and row.duration_seconds == 30 for row in plan) == 10
+    assert sum(row.mode == "time" and row.duration_seconds == 60 for row in plan) == 10
+    expected = [
+        ("words", None, 10, 112.0, 100.0),
+        ("time", 30, None, 98.0, 98.0),
+        ("time", 60, None, 89.0, 98.02),
+    ]
+    for mode, duration, word_count, wpm, accuracy in expected:
+        rows = [
+            row for row in plan
+            if row.mode == mode
+            and row.duration_seconds == duration
+            and row.word_count == word_count
+        ]
+        best = max(rows, key=lambda row: row.metrics["adjusted_wpm"])
+        assert best.metrics["adjusted_wpm"] == wpm
+        assert best.metrics["accuracy"] == accuracy
+
+
+def test_seed_is_synthetic_idempotent_and_title_is_equipable(client, db, season_one):
+    report = seed_competitive_user(
+        db,
+        email="seeded@example.com",
+        password="secure-test-password",
+        now=datetime(2026, 12, 5, tzinfo=timezone.utc),
+    )
+    assert report["status"] == "seeded"
+    assert report["results_created"] == 30
+    assert report["counts"] == {"10 Words": 10, "30 Seconds": 10, "1 Minute": 10}
+    assert db.query(User).filter(User.username == "1umermughal").count() == 1
+    assert db.query(TypingResult).filter(TypingResult.synthetic_batch_id == SEED_BATCH_ID).count() == 30
+    assert db.query(TypingSession).filter(TypingSession.user_id == report["user_id"]).count() == 30
+    assert db.query(LeaderboardEntry).filter(LeaderboardEntry.user_id == report["user_id"]).count() == 30
+    assert db.query(PersonalBest).filter(PersonalBest.user_id == report["user_id"]).count() == 0
+    assert db.query(TypingStatistic).filter(TypingStatistic.user_id == report["user_id"]).count() == 0
+    assert db.query(UserTitle).filter(
+        UserTitle.user_id == report["user_id"],
+        UserTitle.title_id == TITLE_ID,
+        UserTitle.season_id == season_one.id,
+    ).count() == 1
+    assert db.query(TitleAwardEvent).filter(
+        TitleAwardEvent.user_id == report["user_id"],
+        TitleAwardEvent.title_id == TITLE_ID,
+        TitleAwardEvent.season_id == season_one.id,
+    ).count() == 1
+
+    login = client.post(
+        "/api/auth/login",
+        json={"identifier": "1umermughal", "password": "secure-test-password"},
+    )
+    assert login.status_code == 200, login.text
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    titles = client.get("/api/seasons/titles/me", headers=headers)
+    assert titles.status_code == 200, titles.text
+    champion = next(row for row in titles.json()["titles"] if row["title_id"] == TITLE_ID)
+    assert champion["name"] == "S1 Global Champion"
+    assert champion["color"] == "#ffd166"
+    assert champion["animation"] == "gold-shine"
+    assert champion["is_synthetic"] is True
+
+    equipped = client.patch(
+        "/api/seasons/titles/me/equipped",
+        json={"title_id": TITLE_ID},
+        headers=headers,
+    )
+    assert equipped.status_code == 200, equipped.text
+    assert equipped.json()["equipped_title_id"] == TITLE_ID
+    assert db.get(EquippedTitle, report["user_id"]).title_id == TITLE_ID
+    me = client.get("/api/auth/me", headers=headers)
+    assert me.status_code == 200, me.text
+    assert me.json()["title"]["name"] == "S1 Global Champion"
+    assert me.json()["title"]["is_synthetic"] is True
+    profile = client.get("/api/users/1umermughal")
+    assert profile.status_code == 200, profile.text
+    assert profile.json()["title"]["name"] == "S1 Global Champion"
+    assert profile.json()["title"]["is_synthetic"] is True
+    assert profile.json()["recent_results"] == []
+    assert profile.json()["stats"]["total_tests"] == 0
+    board = client.get("/api/leaderboards/?mode=time&duration_seconds=30&limit=100")
+    assert board.status_code == 200, board.text
+    seeded_entry = next(item for item in board.json()["items"] if item["username"] == "1umermughal")
+    assert seeded_entry["wpm"] == 98.0
+    assert seeded_entry["accuracy"] == 98.0
+    assert seeded_entry["is_synthetic"] is True
+    assert seeded_entry["title"]["name"] == "S1 Global Champion"
+    assert seeded_entry["title"]["is_synthetic"] is True
+    own_board = client.get(
+        "/api/leaderboards/?mode=time&duration_seconds=30&limit=100",
+        headers=headers,
+    )
+    assert own_board.status_code == 200, own_board.text
+    assert own_board.json()["user_best"]["is_synthetic"] is True
+
+    repeated = seed_competitive_user(
+        db,
+        email="seeded@example.com",
+        password="secure-test-password",
+        now=datetime(2026, 12, 5, tzinfo=timezone.utc),
+    )
+    assert repeated["status"] == "already exists"
+    assert db.query(TypingResult).filter(TypingResult.synthetic_batch_id == SEED_BATCH_ID).count() == 30
+    assert db.query(UserTitle).filter(
+        UserTitle.user_id == report["user_id"],
+        UserTitle.title_id == TITLE_ID,
+        UserTitle.season_id == season_one.id,
+    ).count() == 1
+
+
+def test_seed_refuses_unmarked_existing_account_without_mutation(db, season_one):
+    existing = User(
+        username="1umermughal",
+        email="existing@example.com",
+        password_hash=hash_password("password123"),
+        role="user",
+    )
+    db.add(existing)
+    db.commit()
+    user_id = existing.id
+
+    with pytest.raises(RuntimeError, match="manual ownership verification"):
+        seed_competitive_user(db, email="seeded@example.com", password="secure-test-password")
+
+    assert db.query(User).filter(User.username == "1umermughal").count() == 1
+    assert db.get(User, user_id).email == "existing@example.com"
+    assert db.query(TypingResult).filter(TypingResult.synthetic_batch_id == SEED_BATCH_ID).count() == 0
+    assert db.query(UserTitle).filter(UserTitle.user_id == user_id).count() == 0
+
+
+def test_seed_refuses_production_environment_without_writes(monkeypatch, db, season_one):
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    with pytest.raises(RuntimeError, match="production requires the explicit operator confirmation"):
+        seed_competitive_user(db, email="seeded@example.com", password="secure-test-password")
+    assert db.query(User).filter(User.username == "1umermughal").count() == 0
+
+    report = seed_competitive_user(
+        db,
+        email="seeded@example.com",
+        password="secure-test-password",
+        allow_production=True,
+    )
+    assert report["status"] == "seeded"
+    assert report["users_created"] == 1
+    assert report["sessions_created"] == 30
+    assert report["results_created"] == 30
+    assert report["leaderboard_entries_created"] == 30
+
+
+def test_railway_postgres_url_uses_psycopg_v3_and_preserves_escaped_password():
+    settings = Settings(
+        DATABASE_URL="postgres://qa:pa%24%40ss@db.example:5432/eyertype"
+    )
+    assert settings.sqlalchemy_database_url == (
+        "postgresql+psycopg://qa:pa%24%40ss@db.example:5432/eyertype"
+    )
+
+
+def test_preview_does_not_connect_and_apply_requires_explicit_confirmation():
+    env = os.environ.copy()
+    env["DATABASE_URL"] = "postgresql://invalid.invalid/preview_must_not_connect"
+    env["ENVIRONMENT"] = "production"
+    script = BACKEND / "scripts" / "seed_competitive_user.py"
+
+    preview = subprocess.run(
+        [sys.executable, str(script), "preview"],
+        cwd=BACKEND,
+        env=env,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert preview.returncode == 0, preview.stdout + preview.stderr
+    assert '"environment": "preview only; database not contacted"' in preview.stdout
+    assert '"test_number": 30' in preview.stdout
+
+    apply_without_confirmation = subprocess.run(
+        [sys.executable, str(script), "apply"],
+        cwd=BACKEND,
+        env=env,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert apply_without_confirmation.returncode == 2
+    assert "--confirm-production" in apply_without_confirmation.stderr

@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import func
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.models import (
     BotProfile,
@@ -138,6 +139,35 @@ def test_bots_rank_with_humans_and_stay_distinguishable(client, db):
     assert human_rows
     assert all(entry.bot_id is None for entry, _ in human_rows)
     assert all(entry.username == "alice" for entry, _ in human_rows)
+
+
+def test_leaderboard_serves_persisted_rows_when_bot_refresh_fails(
+    client, db, monkeypatch, caplog, registered_user, auth_headers
+):
+    caplog.set_level("ERROR", logger="typeforge")
+    ensure_bot_opponents(db)
+    refresh_bot_scores(db, force=True)
+    _submit(client, auth_headers, wpm=120, duration=60)
+
+    def unavailable(*args, **kwargs):
+        raise SQLAlchemyError("simulated bot snapshot failure: SELECT hidden")
+
+    monkeypatch.setattr(
+        "app.api.leaderboards.maybe_refresh_bot_scores",
+        unavailable,
+    )
+    response = client.get(
+        "/api/leaderboards/?mode=time&duration_seconds=60&period=all_time",
+        headers=auth_headers,
+    )
+    assert response.status_code == 200, response.text
+    board = response.json()
+    assert board["items"]
+    assert any(item["is_bot"] for item in board["items"])
+    assert any(item["username"] == "alice" and not item["is_bot"] for item in board["items"])
+    assert board["total_players"] == 27
+    assert "AI opponent score refresh failed" in caplog.text
+    assert "SELECT hidden" not in response.text
 
 
 def test_leaderboard_gets_throttle_bot_refreshes(client, db):

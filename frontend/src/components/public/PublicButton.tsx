@@ -24,7 +24,6 @@ function classesFor(
 ) {
   return [
     "pub-button",
-    "pub-glass",
     `pub-button--${variant}`,
     small ? "pub-button--small" : "",
     className,
@@ -33,7 +32,7 @@ function classesFor(
     .join(" ");
 }
 
-/** The shared public-site button, styled as a translucent glass control. */
+/** The shared public-site button: a flat, high-contrast control. */
 export function PublicButton({
   variant = "primary",
   children,

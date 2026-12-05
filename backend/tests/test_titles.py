@@ -3,9 +3,9 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from app.models import DailyLeaderboardSnapshot, EquippedTitle, TitleAwardEvent, UserTitle
+from app.models import DailyLeaderboardSnapshot, EquippedTitle, Season, TitleAwardEvent, UserTitle
 from app.services.season import ensure_current_season, next_season_end_at
 from app.services.titles import (
     SEASON_STREAK_DAYS,
@@ -306,6 +306,77 @@ def test_equipped_title_is_exposed_and_survives_auth_and_profile_round_trips(
     analytics = client.get("/api/stats/analytics", headers=auth_headers)
     assert analytics.status_code == 200, analytics.text
     assert analytics.json()["profile"]["title"]["title_id"] == "season_global_rank1_1"
+
+
+def test_equip_rejects_unowned_and_expired_titles(client, db, registered_user, auth_headers):
+    user_id = registered_user["user"]["id"]
+    response = client.patch(
+        "/api/seasons/titles/me/equipped",
+        json={"title_id": "mythical"},
+        headers=auth_headers,
+    )
+    assert response.status_code == 403
+
+    now = datetime.now(timezone.utc)
+    db.add(
+        UserTitle(
+            user_id=user_id,
+            title_id="season_global_rank1_1",
+            season_id=None,
+            earned_at=now - timedelta(days=2),
+            expires_at=now - timedelta(days=1),
+        )
+    )
+    db.commit()
+    expired = client.patch(
+        "/api/seasons/titles/me/equipped",
+        json={"title_id": "season_global_rank1_1"},
+        headers=auth_headers,
+    )
+    assert expired.status_code == 403
+    assert db.query(EquippedTitle).filter(EquippedTitle.user_id == user_id).count() == 0
+
+
+def test_titles_endpoint_handles_user_with_no_earned_titles(
+    client, db, registered_user, auth_headers
+):
+    db.query(Season).delete()
+    db.commit()
+    response = client.get("/api/seasons/titles/me", headers=auth_headers)
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["titles"] == []
+    assert payload["equipped_title_id"] is None
+    assert payload["catalog"]
+    assert all(not title["owned"] for title in payload["catalog"])
+
+
+def test_titles_endpoint_still_returns_owned_titles_if_evaluation_fails(
+    client, db, registered_user, auth_headers, monkeypatch
+):
+    user_id = registered_user["user"]["id"]
+    now = datetime.now(timezone.utc)
+    db.add(
+        UserTitle(
+            user_id=user_id,
+            title_id="mythical",
+            season_id=None,
+            earned_at=now,
+            expires_at=None,
+        )
+    )
+    db.commit()
+
+    def unavailable(*args, **kwargs):
+        raise SQLAlchemyError("simulated title snapshot failure: SELECT hidden")
+
+    monkeypatch.setattr("app.api.seasons.evaluate_titles", unavailable)
+    response = client.get("/api/seasons/titles/me", headers=auth_headers)
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert [title["title_id"] for title in payload["titles"]] == ["mythical"]
+    assert payload["catalog"]
+    assert "SELECT hidden" not in response.text
 
 
 def test_global_title_ownership_cannot_duplicate(client, db):

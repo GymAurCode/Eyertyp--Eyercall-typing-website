@@ -25,3 +25,57 @@ The script writes `season_global_rank1_<n>` for the supplied season. Today the
 only supported seasonal rank is the global No. 1, because that is the one
 recognised by the catalogue renderer. Other ranks remain owner-side and
 catalogue-driven.
+
+## One-time competitive seed on Railway production
+
+This is a manually invoked, production-only operation. It creates the
+`1umermughal` account only if the username and configured email are unused,
+then creates 30 deterministic synthetic results, leaderboard entries, and
+ownership/audit rows for the existing Season 1 Global Champion title. Results
+are marked `is_synthetic=true` with batch ID
+`competitive-seed-1umermughal-v1`; leaderboard entries and the seeded title
+carry a visible **Seeded QA** label. Synthetic attempts do not update personal
+bests, personal statistics, or title-rank snapshots. The title is not equipped
+automatically.
+
+The script never deletes or changes an existing account/password. If the
+username or email already belongs to anything other than the exact intact seed
+batch, it refuses to proceed. An intact repeat run is a no-op; incomplete or
+altered data is refused rather than repaired. The command verifies that the
+database is at this deployment's Alembic head before writing.
+
+Before production, deploy the reviewed application and migrations using the
+normal deployment process. In the Railway production backend service, confirm
+that these variables are set through Railway's Variables UI (never put the
+password in a command or source file):
+
+- `ENVIRONMENT=production`
+- `DATABASE_URL` (the existing Railway PostgreSQL connection variable)
+- `COMPETITIVE_SEED_EMAIL`
+- `COMPETITIVE_SEED_PASSWORD` (the intended account password, stored as a secret)
+
+From a terminal linked to the correct Railway project, first inspect the exact
+deterministic plan locally; preview does not contact the database:
+
+```powershell
+cd backend
+..\.venv\Scripts\python.exe scripts\seed_competitive_user.py preview
+```
+
+After confirming the backend service is deployed, migrations are current, the
+variables belong to the production backend service, and the preview is
+approved, execute the one-time remote command below. Replace
+`<backend-service>` with the service's exact Railway name. This version assumes
+the Railway service working/root directory is `backend`; if its working
+directory is the repository root, use `python backend/scripts/seed_competitive_user.py`
+instead. Run this from a terminal linked to the correct Railway project:
+
+```powershell
+railway ssh --service <backend-service> --environment production python scripts/seed_competitive_user.py apply --confirm-production
+```
+
+This command is not part of the service Start Command or a pre-deploy hook.
+`--confirm-production` and `ENVIRONMENT=production` are both required. It
+prints created/already-existing status and counts, title status, and skipped
+work; connection details and the password are not printed. Railway PostgreSQL
+URLs are normalized to the installed psycopg v3 driver.

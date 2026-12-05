@@ -19,3 +19,4 @@ class TitleVisualOut(BaseModel):
     season_id: str | None = None
     season_number: int | None = None
     expires_at: str | None = None
+    is_synthetic: bool = False

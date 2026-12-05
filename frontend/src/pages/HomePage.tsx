@@ -1,49 +1,49 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BarChart3,
-  Gauge,
-  Keyboard,
-  Target,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { LottiePlayer } from "../components/liquid-glass";
 import heroAnimation from "../assets/web-design-lottie.json";
 
-const BENEFITS = [
+const PRACTICE_STEPS = [
   {
-    icon: Keyboard,
-    title: "Learn Typing",
-    description:
-      "Learn proper keyboard techniques. Improve finger placement and develop good typing habits.",
+    title: "Choose a session",
+    text: "Pick time, words, a quote, or your own text. Each option is one click away.",
   },
   {
-    icon: Target,
-    title: "Improve Typing Accuracy",
-    description:
-      "Focus on precision and reduce typing mistakes. Track your accuracy and identify areas for improvement.",
+    title: "Type at your pace",
+    text: "Follow the live speed, accuracy, and timer readouts without leaving the page.",
   },
   {
-    icon: Gauge,
-    title: "Increase Typing Speed",
-    description:
-      "Build typing speed through consistent practice. Improve your WPM (Words Per Minute).",
-  },
-  {
-    icon: BarChart3,
-    title: "Track Your Progress",
-    description:
-      "Monitor your typing performance. Understand your improvements over time.",
+    title: "Read the result",
+    text: "See what changed in your pace and accuracy, then run the next attempt.",
   },
 ] as const;
 
-const JOURNEY_STEPS = [
-  "Start Practicing",
-  "Improve Accuracy",
-  "Build Speed",
-  "Become a Confident Typist",
+const PRACTICE_MODES = [
+  {
+    name: "Time",
+    detail: "15, 30, 60, or 120 seconds, plus a custom duration.",
+  },
+  {
+    name: "Words",
+    detail: "10 to 500 words, or set the exact count you want.",
+  },
+  {
+    name: "Quote",
+    detail: "Short, medium, long, or a mix of all three lengths.",
+  },
+  {
+    name: "Custom",
+    detail: "Paste your own passage, or choose a custom word count.",
+  },
+] as const;
+
+const PROGRESS_METRICS = [
+  { value: "WPM", label: "Words per minute, measured as you type." },
+  { value: "Accuracy", label: "Correct keystrokes against the target text." },
+  { value: "Results", label: "Each finished test, ready to review." },
+  { value: "History", label: "Past runs kept together when you are signed in." },
 ] as const;
 
 const keyboardPoster = (
@@ -57,38 +57,10 @@ const keyboardPoster = (
 export default function HomePage() {
   const [islandOpen, setIslandOpen] = useState(false);
   const [islandOut, setIslandOut] = useState(false);
-  const [journeyVisible, setJourneyVisible] = useState(false);
   const islandRef = useRef<HTMLDivElement>(null);
-  const journeyRef = useRef<HTMLElement>(null);
   const closeTimer = useRef<number | null>(null);
   const finishTimer = useRef<number | null>(null);
   const islandVisible = islandOpen || islandOut;
-
-  useEffect(() => {
-    const journey = journeyRef.current;
-    if (!journey) return;
-
-    if (
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      typeof IntersectionObserver === "undefined"
-    ) {
-      setJourneyVisible(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setJourneyVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.25 },
-    );
-    observer.observe(journey);
-
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(
     () => () => {
@@ -135,162 +107,148 @@ export default function HomePage() {
 
   return (
     <>
-    <div className="public-page public-home">
-      <section className="public-hero">
-        <div className="public-hero-copy">
-          <p className="public-eyebrow">Type · Learn · Improve</p>
-          <h1 className="public-display">
-            Typing practice,
-            <br />
-            <span className="public-display-accent">made simple.</span>
-          </h1>
-          <p className="public-lede">
-            A calm, focused place to build real typing speed and accuracy —
-            one keystroke at a time.
-          </p>
+      <div className="public-page public-home">
+        <section className="public-hero">
+          <div className="public-hero-copy">
+            <h1 className="public-display">
+              Typing practice,
+              <br />
+              <span className="public-display-accent">made simple.</span>
+            </h1>
+            <p className="public-lede">
+              A calm, focused place to build real typing speed and accuracy —
+              one keystroke at a time.
+            </p>
 
-          <div className="public-hero-actions">
-            <Link to="/test" className="pub-glass pub-button pub-button--primary">
-              <span>Start typing</span>
-              <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+            <div className="public-hero-actions">
+              <div
+                className="public-hero-product-actions"
+                aria-label="EyerType products"
+              >
+                <Link
+                  to="/dashboard"
+                  className="pub-button pub-button--primary"
+                >
+                  EyerType
+                </Link>
+                <button
+                  type="button"
+                  className="pub-button pub-button--secondary"
+                  onClick={showComingSoon}
+                >
+                  IELTS
+                </button>
+              </div>
+
+              <Link
+                to="/test"
+                className="pub-button pub-button--primary public-hero-start"
+              >
+                <span>Start typing</span>
+                <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="public-hero-art">
+            <div className="public-hero-animation">
+              <LottiePlayer
+                data={heroAnimation}
+                className="public-hero-lottie"
+                loop
+                autoplay
+                speed={1}
+                style={{ display: "block", width: "100%", height: "100%" }}
+                fallback={keyboardPoster}
+              />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div className="public-home-content">
+        <section
+          className="public-practice-loop"
+          aria-labelledby="public-practice-loop-title"
+        >
+          <div className="public-section-intro">
+            <p className="public-eyebrow">How practice works</p>
+            <h2 className="public-section-title" id="public-practice-loop-title">
+              One loop, repeated until typing feels automatic.
+            </h2>
+            <p className="public-section-lede">
+              Every session follows the same simple structure, so you can spend
+              your attention on the keys instead of the interface.
+            </p>
+          </div>
+
+          <ol className="public-loop-list">
+            {PRACTICE_STEPS.map((step, index) => (
+              <li key={step.title}>
+                <span className="public-loop-number" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section
+          className="public-practice-modes"
+          aria-labelledby="public-practice-modes-title"
+        >
+          <div className="public-modes-copy">
+            <p className="public-eyebrow">Practice modes</p>
+            <h2 className="public-section-title" id="public-practice-modes-title">
+              A session for the way you want to practise.
+            </h2>
+            <p className="public-section-lede">
+              Switch modes without leaving the test. Your choice is remembered
+              the next time you open it.
+            </p>
+            <Link to="/test" className="public-text-link">
+              Open the typing test
+              <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
             </Link>
           </div>
 
-          <ul className="public-hero-pills" aria-label="What you can practise">
-            <li>Speed tests</li>
-            <li>Structured lessons</li>
-            <li>Live progress</li>
+          <dl className="public-mode-list">
+            {PRACTICE_MODES.map((mode) => (
+              <div key={mode.name}>
+                <dt>{mode.name}</dt>
+                <dd>{mode.detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section
+          className="public-progress-section"
+          aria-labelledby="public-progress-title"
+        >
+          <div className="public-progress-intro">
+            <p className="public-eyebrow">Measure what matters</p>
+            <h2 className="public-section-title" id="public-progress-title">
+              Numbers that describe the run you just finished.
+            </h2>
+            <p className="public-section-lede">
+              Speed and accuracy are shown together, because one without the
+              other never tells the full story.
+            </p>
+          </div>
+
+          <ul className="public-metric-row">
+            {PROGRESS_METRICS.map((metric) => (
+              <li key={metric.value}>
+                <strong>{metric.value}</strong>
+                <span>{metric.label}</span>
+              </li>
+            ))}
           </ul>
-        </div>
-
-        <div className="public-hero-art">
-          <div className="public-hero-animation">
-            <LottiePlayer
-              data={heroAnimation}
-              className="public-hero-lottie"
-              loop
-              autoplay
-              speed={1}
-              style={{ display: "block", width: "100%", height: "100%" }}
-              fallback={keyboardPoster}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="public-products" aria-label="EyerType products">
-        <Link
-          to="/dashboard"
-          className="public-product public-product-clickable pub-glass pub-glass--interactive"
-          aria-labelledby="eyertype-product-title"
-          aria-describedby="eyertype-product-description"
-        >
-          <div className="public-product-copy">
-            <span className="public-product-kicker">Typing platform</span>
-            <h2 className="public-product-title" id="eyertype-product-title">
-              EyerType
-            </h2>
-            <p
-              className="public-product-description"
-              id="eyertype-product-description"
-            >
-              Build speed and accuracy with focused tests, lessons, and progress tracking.
-            </p>
-          </div>
-          <span className="public-product-arrow" aria-hidden="true">
-            <ArrowUpRight size={20} strokeWidth={1.8} />
-          </span>
-        </Link>
-
-        <button
-          type="button"
-          className="public-product public-product-clickable public-product--soon pub-glass pub-glass--interactive"
-          aria-labelledby="ielts-product-title"
-          aria-describedby="ielts-product-description"
-          onClick={showComingSoon}
-        >
-          <div className="public-product-copy">
-            <span className="public-product-kicker">Coming soon</span>
-            <h2 className="public-product-title" id="ielts-product-title">
-              IELTS Practice
-            </h2>
-            <p
-              className="public-product-description"
-              id="ielts-product-description"
-            >
-              Prepare with timed writing drills and focused essay practice.
-            </p>
-          </div>
-          <span className="public-product-arrow" aria-hidden="true">
-            <ArrowUpRight size={20} strokeWidth={1.8} />
-          </span>
-        </button>
-      </section>
-    </div>
-
-    <div className="public-home-content">
-      <section className="public-benefits" aria-labelledby="public-benefits-title">
-        <div className="public-section-intro">
-          <p className="public-eyebrow">Practice with purpose</p>
-          <h2 className="public-section-title" id="public-benefits-title">
-            Everything You Need to Become a Better Typist
-          </h2>
-        </div>
-        <div className="public-benefit-grid">
-          {BENEFITS.map((benefit) => (
-            <article
-              className="public-benefit-card"
-              key={benefit.title}
-            >
-              <span className="public-benefit-icon" aria-hidden="true">
-                <benefit.icon size={21} strokeWidth={1.8} />
-              </span>
-              <h3>{benefit.title}</h3>
-              <p>{benefit.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section
-        ref={journeyRef}
-        className={`public-journey${journeyVisible ? " is-visible" : ""}`}
-        aria-labelledby="public-journey-title"
-      >
-        <div className="public-section-intro">
-          <p className="public-eyebrow">A simple path forward</p>
-          <h2 className="public-section-title" id="public-journey-title">
-            Your Typing Journey
-          </h2>
-        </div>
-        <ol className="public-journey-grid">
-          {JOURNEY_STEPS.map((step, index) => (
-            <li className="public-journey-step" key={step}>
-              <span className="public-journey-checkpoint" aria-hidden="true" />
-              <span className="public-journey-number">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <h3>{step}</h3>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="public-home-cta">
-        <div>
-          <p className="public-eyebrow">Your next keystroke starts here</p>
-          <h2>Ready to Take Your Typing Skills Further?</h2>
-          <p>
-            Start practicing today and take another step towards faster, more
-            accurate typing.
-          </p>
-        </div>
-        <Link to="/test" className="pub-glass pub-button pub-button--primary">
-          <span>Start practicing</span>
-          <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
-        </Link>
-      </section>
-    </div>
+        </section>
+      </div>
 
       {createPortal(
         <div

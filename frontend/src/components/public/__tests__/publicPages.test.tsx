@@ -22,7 +22,6 @@ import PublicLayout from "../../../layouts/PublicLayout";
 import HomePage from "../../../pages/HomePage";
 import AboutPage from "../../../pages/AboutPage";
 import ContactPage from "../../../pages/ContactPage";
-import PublicThemeToggle from "../PublicThemeToggle";
 
 function renderPublicRoute(path: string) {
   return render(
@@ -69,30 +68,42 @@ describe("public shell", () => {
       "/dashboard",
     );
     expect(container.querySelectorAll(".public-mesh-layer")).toHaveLength(2);
-    expect(publicNav).toHaveClass("pub-glass");
+    expect(publicNav).toHaveClass("public-nav");
+    expect(publicNav).not.toHaveClass("pub-glass");
     expect(publicNav.querySelector(".public-brand-mark img")).toHaveAttribute(
       "src",
       "/eyertype-assets/illustrations/darkthemelogo.png",
     );
     expect(within(publicNav).getByRole("link", { name: "Home" })).toHaveClass(
-      "pub-glass",
+      "public-nav-link",
     );
-    expect(container.querySelector(".public-footer")).toHaveClass("pub-glass");
+    expect(container.querySelector(".public-footer")).not.toHaveClass("pub-glass");
     expect(
       container.querySelector(".public-footer-logo img"),
     ).toHaveAttribute("src", "/eyertype-assets/illustrations/darkthemelogo.png");
-    const footerNav = screen.getByRole("navigation", {
-      name: "Footer quick links",
+    const practiceNav = screen.getByRole("navigation", {
+      name: "Practice links",
     });
-    expect(within(footerNav).getByRole("link", { name: "Home" })).toHaveAttribute(
+    expect(within(practiceNav).getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+      "href",
+      "/dashboard",
+    );
+    expect(within(practiceNav).getByRole("link", { name: "Typing test" })).toHaveAttribute(
+      "href",
+      "/test",
+    );
+    const exploreNav = screen.getByRole("navigation", {
+      name: "Company links",
+    });
+    expect(within(exploreNav).getByRole("link", { name: "Home" })).toHaveAttribute(
       "href",
       "/",
     );
-    expect(within(footerNav).getByRole("link", { name: "About" })).toHaveAttribute(
+    expect(within(exploreNav).getByRole("link", { name: "About" })).toHaveAttribute(
       "href",
       "/about",
     );
-    expect(within(footerNav).getByRole("link", { name: "Contact" })).toHaveAttribute(
+    expect(within(exploreNav).getByRole("link", { name: "Contact" })).toHaveAttribute(
       "href",
       "/contact",
     );
@@ -101,7 +112,10 @@ describe("public shell", () => {
     );
     expect(
       container.querySelector(".public-main-content")?.lastElementChild,
-    ).toHaveClass("public-footer");
+    ).not.toHaveClass("public-footer");
+    expect(container.querySelector(".public-shell")?.lastElementChild).toHaveClass(
+      "public-footer",
+    );
     const footer = within(screen.getByRole("contentinfo"));
     expect(footer.getByRole("link", { name: "eyercall@gmail.com" })).toHaveAttribute(
       "href",
@@ -111,125 +125,114 @@ describe("public shell", () => {
       "href",
       "https://eyercall.com",
     );
-    expect(
-      footer.getByRole("link", { name: "EyerCall" }),
-    ).toHaveAttribute("href", "https://eyercall.com");
+    expect(footer.getByText("A product by EyerCall")).toBeInTheDocument();
   });
 
-  it("persists a theme change through the shared settings store", () => {
-    render(<PublicThemeToggle />);
+  it("stays on the marketing theme and exposes no application theme control", () => {
+    const { container } = renderPublicRoute("/");
 
-    const toggle = screen.getByRole("button", {
-      name: "Switch to light theme",
+    act(() => {
+      useSettingsStore.setState({
+        settings: { ...DEFAULT_SETTINGS, theme: "light" },
+      });
     });
-    fireEvent.click(toggle);
 
-    expect(useSettingsStore.getState().settings.theme).toBe("light");
-    expect(document.documentElement).toHaveAttribute("data-theme", "light");
-    expect(localStorage.getItem("typeforge.settings")).toContain('"theme":"light"');
+    expect(
+      screen.queryByRole("button", { name: /Switch to (light|dark) theme/i }),
+    ).not.toBeInTheDocument();
+    expect(document.documentElement).not.toHaveAttribute("data-theme", "light");
+    for (const logo of container.querySelectorAll(".public-brand-mark img, .public-footer-logo img")) {
+      expect(logo).toHaveAttribute(
+        "src",
+        "/eyertype-assets/illustrations/darkthemelogo.png",
+      );
+    }
   });
 });
 
 describe("Home", () => {
-  it("draws the journey line when the section enters the viewport", () => {
-    let onIntersection: IntersectionObserverCallback | undefined;
-    vi.stubGlobal(
-      "IntersectionObserver",
-      class {
-        constructor(callback: IntersectionObserverCallback) {
-          onIntersection = callback;
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
-
-    const { container } = renderPublicRoute("/");
-    const journey = container.querySelector(".public-journey");
-    expect(journey).not.toHaveClass("is-visible");
-
-    act(() => {
-      onIntersection?.(
-        [{ isIntersecting: true } as IntersectionObserverEntry],
-        {} as IntersectionObserver,
-      );
-    });
-
-    expect(journey).toHaveClass("is-visible");
-  });
-
-  it("keeps the hero open and retains the glass product cards", () => {
+  it("keeps the simplified hero with two flat product actions", () => {
     const { container } = renderPublicRoute("/");
 
-    const keyboard = screen.getByAltText(/mechanical keyboard/i);
-    expect(keyboard).toHaveAttribute(
-      "src",
-      "/eyertype-assets/illustrations/mechanical-keyboard.png",
-    );
+    expect(
+      screen.getByRole("heading", { level: 1 }),
+    ).toHaveTextContent(/Typing practice,\s*made simple\./);
     expect(container.querySelector(".public-hero-animation")).toBeInTheDocument();
     expect(container.querySelector(".public-hero")).not.toHaveClass("pub-glass");
     expect(container.querySelector(".public-hero-art .pub-glass")).not.toBeInTheDocument();
-    expect(container.querySelector(".public-hero-actions .pub-button")).toHaveClass(
-      "pub-glass",
+    expect(container.querySelector(".hero-promo-box")).not.toBeInTheDocument();
+
+    const productActions = container.querySelector(
+      ".public-hero-product-actions",
     );
-    expect(container.querySelector(".public-keyboard-frame")).not.toBeInTheDocument();
-    const products = container.querySelectorAll(".public-products > .public-product");
-    expect(products).toHaveLength(2);
-    expect(products[0].tagName).toBe("A");
-    expect(products[1].tagName).toBe("BUTTON");
-    expect(products[0]).toHaveClass(
-      "pub-glass",
-      "pub-glass--interactive",
-    );
-    expect(screen.getByRole("link", { name: "EyerType" }))
-      .toHaveAttribute("href", "/dashboard");
-    expect(screen.getByText(/timed writing drills/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Start typing/i })).toHaveAttribute(
-      "href",
-      "/test",
-    );
+    expect(productActions?.children).toHaveLength(2);
+    expect(
+      within(productActions as HTMLElement).getByRole("link", {
+        name: "EyerType",
+      }),
+    ).toHaveAttribute("href", "/dashboard");
+    expect(
+      within(productActions as HTMLElement).getByRole("button", {
+        name: "IELTS",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Start typing/i }),
+    ).toHaveAttribute("href", "/test");
+    expect(container.querySelector(".public-hero-actions .pub-glass")).not.toBeInTheDocument();
+
+    for (const removed of [
+      "Type. Learn. Improve.",
+      "Speed Tests",
+      "Structured Lessons",
+      "Live Progress",
+    ]) {
+      expect(screen.queryByText(removed)).not.toBeInTheDocument();
+    }
+  });
+
+  it("replaces the old promotional sections with practice detail", () => {
+    const { container } = renderPublicRoute("/");
+
     expect(
       screen.getByRole("heading", {
         level: 2,
-        name: "Everything You Need to Become a Better Typist",
+        name: /One loop, repeated until typing feels automatic/i,
       }),
     ).toBeInTheDocument();
-    for (const benefit of [
-      "Learn Typing",
-      "Improve Typing Accuracy",
-      "Increase Typing Speed",
-      "Track Your Progress",
-    ]) {
-      expect(screen.getByRole("heading", { level: 3, name: benefit })).toBeInTheDocument();
-    }
-    for (const step of [
-      "Start Practicing",
-      "Improve Accuracy",
-      "Build Speed",
-      "Become a Confident Typist",
-    ]) {
-      expect(screen.getByRole("heading", { level: 3, name: step })).toBeInTheDocument();
-    }
-    expect(container.querySelectorAll(".public-journey-checkpoint")).toHaveLength(4);
-    expect(container.querySelectorAll(".public-benefit-card.pub-glass")).toHaveLength(0);
-    expect(container.querySelectorAll(".public-journey-step.pub-glass")).toHaveLength(0);
+    expect(container.querySelectorAll(".public-loop-list > li")).toHaveLength(3);
     expect(
       screen.getByRole("heading", {
         level: 2,
-        name: "Ready to Take Your Typing Skills Further?",
+        name: /A session for the way you want to practise/i,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Start practicing/i })).toHaveAttribute(
-      "href",
-      "/test",
-    );
+    expect(container.querySelectorAll(".public-mode-list > div")).toHaveLength(4);
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: /Numbers that describe the run you just finished/i,
+      }),
+    ).toBeInTheDocument();
+    expect(container.querySelectorAll(".public-metric-row > li")).toHaveLength(4);
+
+    for (const removed of [
+      "Practice with Purpose",
+      "A Simple Path Forward",
+      "Everything You Need to Become a Better Typist",
+      "Ready to Take Your Typing Skills Further?",
+    ]) {
+      expect(screen.queryByRole("heading", { name: removed })).not.toBeInTheDocument();
+    }
+    expect(container.querySelector(".public-journey")).not.toBeInTheDocument();
+    expect(container.querySelector(".public-products")).not.toBeInTheDocument();
   });
 
   it("shows a timed coming-soon island instead of opening a modal", () => {
     renderPublicRoute("/");
 
     fireEvent.click(
-      screen.getByRole("button", { name: "IELTS Practice" }),
+      screen.getByRole("button", { name: "IELTS" }),
     );
 
     expect(screen.getByRole("status")).toHaveTextContent("Coming Soon");
@@ -248,8 +251,10 @@ describe("About", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       /About EyerType/i,
     );
-    expect(container.querySelector(".public-about")).toHaveClass("pub-glass");
-    expect(container.querySelector(".public-mission")).toHaveClass("pub-glass");
+    expect(container.querySelector(".public-about-page")).toBeInTheDocument();
+    expect(container.querySelector(".pub-glass")).not.toBeInTheDocument();
+    expect(container.querySelector(".public-about-statement")).toBeInTheDocument();
+    expect(container.querySelector(".public-about-mission")).toBeInTheDocument();
     expect(screen.getByText(/created by eyeclal/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "About EyerCall" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Meet EyerType" })).toBeInTheDocument();
@@ -263,15 +268,8 @@ describe("About", () => {
       screen.getByRole("heading", { name: "Making Digital Skills Better" }),
     ).toBeInTheDocument();
     expect(container.querySelector(".public-art-frame")).not.toBeInTheDocument();
-    expect(
-      container.querySelector(".public-about-art > .public-main-logo"),
-    ).toBeInTheDocument();
-    expect(
-      container.querySelector('[data-about-logo="3d"]'),
-    ).toBeInTheDocument();
-    expect(
-      container.querySelector(".public-main-logo img"),
-    ).not.toBeInTheDocument();
+    expect(container.querySelector(".public-about-art")).not.toBeInTheDocument();
+    expect(container.querySelector("[data-about-logo]")).not.toBeInTheDocument();
     for (const focus of ["Speed", "Accuracy", "Learning"]) {
       expect(screen.getAllByText(focus).length).toBeGreaterThan(0);
     }

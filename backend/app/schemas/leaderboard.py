@@ -24,6 +24,7 @@ class TitleBadgeInfo(BaseModel):
     season_id: str | None = None
     season_number: int | None = None
     expires_at: str | None = None
+    is_synthetic: bool = False
 
 
 class LeaderboardItem(BaseModel):
@@ -39,6 +40,7 @@ class LeaderboardItem(BaseModel):
     # Public bot marker. The internal bot_id is deliberately never exposed.
     is_bot: bool = False
     bot_title: str | None = None
+    is_synthetic: bool = False
 
 
 class UserBest(BaseModel):
@@ -48,6 +50,7 @@ class UserBest(BaseModel):
     mode: str
     duration_seconds: int | None = None
     word_count: int | None = None
+    is_synthetic: bool = False
 
 
 class LeaderboardOut(BaseModel):

@@ -45,6 +45,37 @@ describe("ad placement configuration", () => {
       "leaderboard_interstitial",
     );
   });
+
+  it("keeps the horizontal unit on the typing test only", () => {
+    const bottomPages = AD_PLACEMENTS.filter(
+      (placement) => placement.position === "bottom",
+    ).map((placement) => placement.id);
+
+    expect(bottomPages).toEqual(["typing_bottom"]);
+    for (const path of [
+      "/",
+      "/about",
+      "/contact",
+      "/dashboard",
+      "/learn",
+      "/learn/urdu",
+      "/leaderboard",
+      "/profile/someone",
+      "/settings",
+      "/history",
+      "/stats",
+      "/games",
+    ]) {
+      expect(
+        adPlacementsFor(path).filter((placement) => placement.position === "bottom"),
+      ).toEqual([]);
+    }
+    expect(
+      adPlacementsFor("/test").find(
+        (placement) => placement.position === "bottom",
+      )?.id,
+    ).toBe("typing_bottom");
+  });
 });
 
 describe("AdSlot", () => {
@@ -60,14 +91,14 @@ describe("AdSlot", () => {
 
     render(
       <AdProvider adapter={adapter}>
-        <AdSlot placementId="dashboard_bottom" />
+        <AdSlot placementId="typing_bottom" />
       </AdProvider>,
     );
 
     expect(await screen.findByTestId("creative")).toBeInTheDocument();
     expect(adapter.loadAd).toHaveBeenCalledTimes(1);
     expect(adapter.loadAd).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "dashboard_bottom", providerPlacementId: "" }),
+      expect.objectContaining({ id: "typing_bottom", providerPlacementId: "" }),
     );
   });
 

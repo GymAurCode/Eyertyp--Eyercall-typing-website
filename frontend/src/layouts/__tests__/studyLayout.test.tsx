@@ -31,16 +31,15 @@ describe("study route ownership", () => {
   });
 
   it.each(["/learn", "/learn/urdu", "/test"])(
-    "renders one side frame and one bottom unit for %s",
+    "renders the side frame only for %s",
     (path) => {
       const { container } = renderRoute(path);
 
       expect(container.querySelectorAll(".study-ad-rail")).toHaveLength(2);
       expect(container.querySelectorAll(".study-ad-rail .ad-slot--sidebar")).toHaveLength(2);
-      expect(container.querySelectorAll(".study-bottom-ad")).toHaveLength(1);
-      expect(container.querySelectorAll(".study-bottom-ad .ad-slot--banner")).toHaveLength(1);
-      expect(screen.getAllByText("ADVERTISEMENT")).toHaveLength(3);
-      expect(screen.getAllByText("Reserved ad space")).toHaveLength(3);
+      expect(container.querySelectorAll(".ad-slot--banner")).toHaveLength(0);
+      expect(screen.getAllByText("ADVERTISEMENT")).toHaveLength(2);
+      expect(screen.getAllByText("Reserved ad space")).toHaveLength(2);
     },
   );
 
@@ -51,8 +50,7 @@ describe("study route ownership", () => {
 
     expect(rails).toHaveLength(2);
     expect(rails.every((rail) => rail.classList.contains("study-ad-rail"))).toBe(true);
-    expect(bands).toHaveLength(1);
-    expect(bands[0]).toHaveClass("study-bottom-ad");
+    expect(bands).toHaveLength(0);
     expect(container.querySelector(".app-main")).not.toHaveAttribute("data-ads");
   });
 });
@@ -64,7 +62,7 @@ describe("study frame styles", () => {
     expect(studyCss).toMatch(/grid-template-columns:\s*var\(--study-rail-width\) minmax\(0, 1fr\) var\(--study-rail-width\)/);
     expect(studyCss).toMatch(/@media \(max-width: 767px\)\s*\{[^}]*\.study-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/s);
     expect(studyCss).toMatch(/@media \(max-width: 767px\)[\s\S]*\.study-ad-rail\.ad-rail\s*\{[^}]*display:\s*none/);
-    expect(studyCss).toMatch(/\.study-bottom-ad\.ad-band\s*\{[^}]*display:\s*flex/s);
+    expect(studyCss).toMatch(/\.test-bottom-ad\.ad-band\s*\{[^}]*display:\s*flex/s);
     expect(studyCss).not.toMatch(/position:\s*fixed/);
   });
 });

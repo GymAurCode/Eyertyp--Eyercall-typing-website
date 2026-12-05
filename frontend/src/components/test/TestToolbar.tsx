@@ -6,7 +6,6 @@ import {
   Hash,
   Languages,
   Quote,
-  Type,
   Pencil,
   Gauge,
 } from "lucide-react";
@@ -32,13 +31,8 @@ import {
 } from "../../lib/wordlists";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { QUOTE_LENGTH_LABELS, type QuoteLength } from "../../lib/quotes";
-import {
-  Button,
-  Input,
-  Modal,
-  Segmented,
-  Textarea,
-} from "../ui";
+import { Button, Input, Modal, Textarea } from "../ui";
+import ToolbarDropdown from "./ToolbarDropdown";
 
 export interface TestToolbarProps {
   /** Options are frozen while the user is mid-test. */
@@ -153,31 +147,29 @@ const MODES: Array<{
   label: string;
   icon: typeof Clock;
 }> = [
-  { value: "time", label: "time", icon: Clock },
-  { value: "words", label: "words", icon: Hash },
-  { value: "quote", label: "quote", icon: Quote },
-  { value: "custom", label: "custom", icon: Pencil },
+  { value: "time", label: "Time", icon: Clock },
+  { value: "words", label: "Words", icon: Hash },
+  { value: "quote", label: "Quote", icon: Quote },
+  { value: "custom", label: "Custom", icon: Pencil },
 ];
 
 function ModeSelector({ disabled }: { disabled: boolean }) {
   const mode = useTestConfig((s) => s.mode);
   const setMode = useTestConfig((s) => s.setMode);
+  const current = MODES.find((item) => item.value === mode) ?? MODES[0];
 
   return (
-    <Segmented
+    <ToolbarDropdown
+      label="Mode"
       ariaLabel="Test mode"
-      disabled={disabled}
       value={mode}
-      onChange={setMode}
-      options={MODES.map((m) => ({
-        value: m.value,
-        label: (
-          <>
-            <m.icon size={13} aria-hidden="true" />
-            {m.label}
-          </>
-        ),
+      valueLabel={current.label}
+      disabled={disabled}
+      options={MODES.map((item) => ({
+        value: item.value,
+        label: item.label,
       }))}
+      onSelect={(next) => setMode(next as TestMode)}
     />
   );
 }
@@ -191,29 +183,6 @@ const SLIDE_TRANSITION = {
   transition: { duration: 0.15, ease: "easeOut" as const },
 };
 
-function OptionButton({
-  active,
-  onClick,
-  children,
-  srLabel,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-  srLabel?: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      aria-label={srLabel}
-      onClick={onClick}
-      className="toolbar-option"
-    >
-      {children}
-    </button>
-  );
-}
 
 function TimeOptions({ disabled }: { disabled: boolean }) {
   const timePreset = useTestConfig((s) => s.timePreset);
@@ -224,23 +193,31 @@ function TimeOptions({ disabled }: { disabled: boolean }) {
 
   return (
     <>
-      {TIME_PRESETS.map((t) => (
-        <OptionButton
-          key={t}
-          active={timePreset === t}
-          onClick={() => setTimePreset(t)}
-          srLabel={`${t} second test`}
-        >
-          {t}s
-        </OptionButton>
-      ))}
-      <OptionButton
-        active={timePreset === CUSTOM}
-        onClick={() => !disabled && setOpen(true)}
-        srLabel="Custom duration"
-      >
-        {label ?? "custom"}
-      </OptionButton>
+      <ToolbarDropdown
+        label="Duration"
+        ariaLabel="Test duration"
+        value={String(timePreset)}
+        valueLabel={timePreset === CUSTOM ? (label ?? "Custom") : `${timePreset}s`}
+        disabled={disabled}
+        options={[
+          ...TIME_PRESETS.map((seconds) => ({
+            value: String(seconds),
+            label: `${seconds} seconds`,
+          })),
+          {
+            value: CUSTOM,
+            label: "Custom duration",
+            description: "Enter an exact number of seconds",
+          },
+        ]}
+        onSelect={(next) => {
+          if (next === CUSTOM) {
+            if (!disabled) setOpen(true);
+            return;
+          }
+          setTimePreset(Number(next));
+        }}
+      />
 
       <NumberDialog
         open={open}
@@ -271,23 +248,31 @@ function WordOptions({ disabled }: { disabled: boolean }) {
 
   return (
     <>
-      {WORD_PRESETS.map((w: number) => (
-        <OptionButton
-          key={w}
-          active={wordPreset === w}
-          onClick={() => setWordPreset(w)}
-          srLabel={`${w} word test`}
-        >
-          {w}
-        </OptionButton>
-      ))}
-      <OptionButton
-        active={wordPreset === CUSTOM}
-        onClick={() => !disabled && setOpen(true)}
-        srLabel="Custom word count"
-      >
-        {label ?? "custom"}
-      </OptionButton>
+      <ToolbarDropdown
+        label="Words"
+        ariaLabel="Test length in words"
+        value={String(wordPreset)}
+        valueLabel={wordPreset === CUSTOM ? (label ?? "Custom") : `${wordPreset}`}
+        disabled={disabled}
+        options={[
+          ...WORD_PRESETS.map((count) => ({
+            value: String(count),
+            label: `${count} words`,
+          })),
+          {
+            value: CUSTOM,
+            label: "Custom word count",
+            description: "Enter an exact number of words",
+          },
+        ]}
+        onSelect={(next) => {
+          if (next === CUSTOM) {
+            if (!disabled) setOpen(true);
+            return;
+          }
+          setWordPreset(Number(next));
+        }}
+      />
 
       <NumberDialog
         open={open}
@@ -316,18 +301,17 @@ function QuoteOptions() {
   const setQuoteLength = useTestConfig((s) => s.setQuoteLength);
 
   return (
-    <>
-      {QUOTE_LENGTHS.map((l) => (
-        <OptionButton
-          key={l}
-          active={quoteLength === l}
-          onClick={() => setQuoteLength(l)}
-          srLabel={`${l} quotes`}
-        >
-          {QUOTE_LENGTH_LABELS[l]}
-        </OptionButton>
-      ))}
-    </>
+    <ToolbarDropdown
+      label="Length"
+      ariaLabel="Quote length"
+      value={quoteLength}
+      valueLabel={QUOTE_LENGTH_LABELS[quoteLength]}
+      options={QUOTE_LENGTHS.map((length) => ({
+        value: length,
+        label: QUOTE_LENGTH_LABELS[length],
+      }))}
+      onSelect={(next) => setQuoteLength(next as QuoteLength)}
+    />
   );
 }
 
@@ -343,21 +327,30 @@ function CustomOptions({ disabled }: { disabled: boolean }) {
 
   return (
     <>
-      <OptionButton
-        active={useCustomText}
-        onClick={() => !disabled && setTextOpen(true)}
-        srLabel="Use your own text"
-      >
-        <Type size={13} aria-hidden="true" />
-        custom text
-      </OptionButton>
-      <OptionButton
-        active={!useCustomText}
-        onClick={() => !disabled && setWordsOpen(true)}
-        srLabel="Custom word count"
-      >
-        {wordLabel ?? "custom words"}
-      </OptionButton>
+      <ToolbarDropdown
+        label="Input"
+        ariaLabel="Custom test input"
+        value={useCustomText ? "text" : "words"}
+        valueLabel={useCustomText ? "Own text" : (wordLabel ?? "Custom words")}
+        disabled={disabled}
+        options={[
+          {
+            value: "text",
+            label: "Use your own text",
+            description: "Paste or type a passage to practise",
+          },
+          {
+            value: "words",
+            label: "Custom word count",
+            description: "Choose how many random words to type",
+          },
+        ]}
+        onSelect={(next) => {
+          if (disabled) return;
+          if (next === "text") setTextOpen(true);
+          else setWordsOpen(true);
+        }}
+      />
 
       <TextDialog
         open={textOpen}
