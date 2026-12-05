@@ -1,0 +1,24 @@
+{
+  "quotes": [
+    { "text": "The quick brown fox jumps over the lazy dog near the river bank.", "author": "traditional" },
+    { "text": "Simplicity is the ultimate sophistication.", "author": "Leonardo da Vinci" },
+    { "text": "It always seems impossible until it is done.", "author": "Nelson Mandela" },
+    { "text": "Do not go where the path may lead, go instead where there is no path and leave a trail.", "author": "Ralph Waldo Emerson" },
+    { "text": "The only way to do great work is to love what you do.", "author": "Steve Jobs" },
+    { "text": "Success is not final, failure is not fatal: it is the courage to continue that counts.", "author": "Winston Churchill" },
+    { "text": "In the middle of difficulty lies opportunity.", "author": "Albert Einstein" },
+    { "text": "The journey of a thousand miles begins with a single step.", "author": "Lao Tzu" },
+    { "text": "What we achieve inwardly will change outer reality.", "author": "Plutarch" },
+    { "text": "Well done is better than well said.", "author": "Benjamin Franklin" },
+    { "text": "The best way to predict the future is to invent it.", "author": "Alan Kay" },
+    { "text": "Happiness is not something ready made. It comes from your own actions.", "author": "Dalai Lama" },
+    { "text": "A person who never made a mistake never tried anything new.", "author": "Albert Einstein" },
+    { "text": "The secret of getting ahead is getting started.", "author": "Mark Twain" },
+    { "text": "Life is what happens when you are busy making other plans.", "author": "John Lennon" },
+    { "text": "The only limit to our realization of tomorrow is our doubts of today.", "author": "Franklin D. Roosevelt" },
+    { "text": "Everything you have ever wanted is on the other side of fear.", "author": "George Addair" },
+    { "text": "Perseverance is not a long race; it is many short races one after the other.", "author": "Walter Elliot" },
+    { "text": "Quality is not an act, it is a habit.", "author": "Aristotle" },
+    { "text": "The mind is everything. What you think you become.", "author": "Buddha" }
+  ]
+}

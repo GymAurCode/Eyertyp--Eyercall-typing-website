@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" role="img" aria-label="A stick figure swordsman cutting down incoming enemies">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0710"/>
+      <stop offset="0.55" stop-color="#160f1c"/>
+      <stop offset="1" stop-color="#1f1220"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c1220"/>
+      <stop offset="1" stop-color="#070509"/>
+    </linearGradient>
+    <linearGradient id="slash" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5eead4" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#5eead4" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ccfbf1" stop-opacity="0.9"/>
+    </linearGradient>
+    <radialGradient id="teal" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2dd4bf" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pink" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff5fa0" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#ff5fa0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vig" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#04030a" stop-opacity="0.55"/>
+      <stop offset="0.36" stop-color="#04030a" stop-opacity="0"/>
+      <stop offset="0.72" stop-color="#04030a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#04030a" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="450" fill="url(#bg)"/>
+
+  <!-- Distant ridge line. -->
+  <path d="M0 300 L96 244 L188 286 L268 232 L352 282 L438 250 L520 292 L604 240 L692 288 L768 250 L800 274 V300 Z" fill="#120c18"/>
+
+  <ellipse cx="250" cy="320" rx="300" ry="150" fill="url(#teal)"/>
+  <ellipse cx="640" cy="300" rx="320" ry="150" fill="url(#pink)"/>
+
+  <rect y="298" width="800" height="152" fill="url(#ground)"/>
+  <rect y="298" width="800" height="2" fill="#ff5fa0" opacity="0.22"/>
+
+  <!-- Ground rules, widening toward the viewer. -->
+  <g stroke="#e8e9ea" opacity="0.06">
+    <path d="M0 322 H800" stroke-width="1"/>
+    <path d="M0 352 H800" stroke-width="1.5"/>
+    <path d="M0 394 H800" stroke-width="2"/>
+    <path d="M0 444 H800" stroke-width="3"/>
+  </g>
+
+  <!-- Enemies, nearest first so the file order matches the stacking. -->
+  <g transform="translate(714 248) scale(1.4)" fill="none" stroke="#ff5fa0" stroke-width="2.5" stroke-linecap="round" opacity="0.5">
+    <circle cx="20" cy="8" r="7"/>
+    <path d="M20 15 V35"/>
+    <path d="M20 20 L8 28"/>
+    <path d="M20 20 L32 28"/>
+    <path d="M20 35 L10 50"/>
+    <path d="M20 35 L30 50"/>
+  </g>
+  <g transform="translate(613 249) scale(1.75)" fill="none" stroke="#ff5fa0" stroke-width="2.5" stroke-linecap="round" opacity="0.72">
+    <circle cx="20" cy="8" r="7"/>
+    <path d="M20 15 V35"/>
+    <path d="M20 20 L8 28"/>
+    <path d="M20 20 L32 28"/>
+    <path d="M20 35 L10 50"/>
+    <path d="M20 35 L30 50"/>
+  </g>
+  <g transform="translate(496 250) scale(2.2)" fill="none" stroke="#ff5fa0" stroke-width="2.5" stroke-linecap="round">
+    <circle cx="20" cy="8" r="7"/>
+    <path d="M20 15 V35"/>
+    <path d="M20 20 L8 28"/>
+    <path d="M20 20 L32 28"/>
+    <path d="M20 35 L10 50"/>
+    <path d="M20 35 L30 50"/>
+  </g>
+
+  <!-- The swing: a crescent swept from the player's hip. -->
+  <path d="M343 174 A250 250 0 0 1 535 335 L479 355 A190 190 0 0 0 333 233 Z" fill="url(#slash)" opacity="0.75"/>
+  <path d="M343 174 A250 250 0 0 1 535 335" fill="none" stroke="#ccfbf1" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+
+  <!-- The word being typed, and the impact it lands. -->
+  <g>
+    <rect x="498" y="192" width="150" height="34" rx="10" fill="#120c18" opacity="0.72"/>
+    <rect x="498" y="192" width="150" height="34" rx="10" fill="none" stroke="#2dd4bf" stroke-opacity="0.4"/>
+    <g fill="#e8e9ea" opacity="0.8">
+      <rect x="514" y="205" width="14" height="8" rx="2"/>
+      <rect x="534" y="205" width="20" height="8" rx="2"/>
+      <rect x="560" y="205" width="11" height="8" rx="2"/>
+      <rect x="577" y="205" width="17" height="8" rx="2"/>
+      <rect x="600" y="205" width="9" height="8" rx="2" opacity="0.3"/>
+      <rect x="615" y="205" width="14" height="8" rx="2" opacity="0.3"/>
+    </g>
+    <rect x="636" y="204" width="3" height="10" fill="#2dd4bf"/>
+  </g>
+  <g stroke="#ff8fb8" stroke-width="3" stroke-linecap="round" opacity="0.9">
+    <path d="M470 236 L452 222"/>
+    <path d="M466 254 L442 250"/>
+    <path d="M474 268 L456 276"/>
+  </g>
+  <circle cx="462" cy="240" r="7" fill="#ffd7e4" opacity="0.9"/>
+
+  <!-- The player. -->
+  <g transform="translate(190 250) scale(3)" fill="none" stroke="#2dd4bf" stroke-width="2.5" stroke-linecap="round">
+    <circle cx="20" cy="8" r="7"/>
+    <path d="M20 15 V35"/>
+    <path d="M20 20 L8 28"/>
+    <path d="M20 20 L32 28"/>
+    <path d="M20 35 L10 50"/>
+    <path d="M20 35 L30 50"/>
+  </g>
+  <circle cx="250" cy="274" r="13" fill="#2dd4bf" opacity="0.16"/>
+
+  <!-- Embers drifting off the field. -->
+  <g fill="#ff8fb8">
+    <circle cx="742" cy="238" r="2.5" opacity="0.7"/>
+    <circle cx="766" cy="212" r="1.8" opacity="0.5"/>
+    <circle cx="700" cy="196" r="2" opacity="0.45"/>
+    <circle cx="786" cy="266" r="1.6" opacity="0.4"/>
+  </g>
+  <g fill="#5eead4">
+    <circle cx="150" cy="188" r="2" opacity="0.5"/>
+    <circle cx="182" cy="164" r="1.6" opacity="0.4"/>
+    <circle cx="120" cy="212" r="1.8" opacity="0.35"/>
+  </g>
+
+  <rect width="800" height="450" fill="url(#vig)"/>
+</svg>

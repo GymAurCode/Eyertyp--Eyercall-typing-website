@@ -1,0 +1,105 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   LIQUID GLASS DESIGN SYSTEM TOKENS
+   Premium optical glass with multilayer translucency, specular highlights,
+   and realistic reflections. Dark aesthetic foundation.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── Color Palette ────────────────────────────────────────────────────────── */
+:root {
+  /* Deep dark background gradient colors */
+  --bg-primary: #08090B;
+  --bg-secondary: #111318;
+  --bg-tertiary: #1E2127;
+  --bg-elevated: #2A2D38;
+
+  /* Glass surface colors */
+  --glass-bg: rgba(255, 255, 255, 0.08);
+  --glass-bg-strong: rgba(255, 255, 255, 0.14);
+  --glass-bg-thin: rgba(255, 255, 255, 0.05);
+  --glass-bg-ultra: rgba(24, 26, 34, 0.9);
+
+  /* Glass borders */
+  --glass-border: rgba(255, 255, 255, 0.22);
+  --glass-border-strong: rgba(255, 255, 255, 0.35);
+  --glass-border-subtle: rgba(255, 255, 255, 0.12);
+  --glass-border-focus: rgba(255, 255, 255, 0.4);
+
+  /* Specular highlights */
+  --glass-specular: rgba(255, 255, 255, 0.22);
+  --glass-specular-strong: rgba(255, 255, 255, 0.42);
+  --glass-specular-subtle: rgba(255, 255, 255, 0.14);
+  --glass-specular-soft: rgba(255, 255, 255, 0.08);
+
+  /* Thickness shadows */
+  --glass-thickness: rgba(255, 255, 255, 0.1);
+  --glass-thickness-strong: rgba(255, 255, 255, 0.18);
+  --glass-thickness-subtle: rgba(255, 255, 255, 0.06);
+
+  /* Reflections */
+  --glass-reflection: rgba(255, 255, 255, 0.22);
+  --glass-reflection-size: 280px;
+
+  /* Dispersion */
+  --dispersion-r: rgba(255, 255, 255, 0.16);
+  --dispersion-g: rgba(255, 255, 255, 0.11);
+  --dispersion-b: rgba(255, 255, 255, 0.16);
+
+  /* Elevation shadows */
+  --shadow-glass-1:
+    inset 0 1px 0 0 var(--glass-specular-subtle),
+    0 6px 20px rgba(0, 0, 0, 0.35);
+  --shadow-glass-2:
+    inset 0 1.5px 0 0 var(--glass-specular),
+    inset 0 -1.5px 0 0 var(--glass-thickness),
+    inset 0 0 25px rgba(255, 255, 255, 0.04),
+    0 16px 40px -12px rgba(0, 0, 0, 0.5);
+  --shadow-glass-3:
+    inset 0 1.5px 0 0 var(--glass-specular-strong),
+    inset 0 -1.5px 0 0 var(--glass-thickness-strong),
+    inset 0 0 30px rgba(255, 255, 255, 0.05),
+    0 24px 52px -14px rgba(0, 0, 0, 0.55);
+  --shadow-glass-4:
+    inset 0 1.5px 0 0 var(--glass-specular-strong),
+    inset 0 -1.5px 0 0 var(--glass-thickness-strong),
+    inset 0 0 40px rgba(255, 255, 255, 0.07),
+    0 36px 80px -18px rgba(0, 0, 0, 0.6);
+
+  /* Text colors */
+  --text-primary: #F5F6F8;
+  --text-secondary: rgba(255, 255, 255, 0.75);
+  --text-muted: rgba(255, 255, 255, 0.52);
+  --text-on-glass: #FFFFFF;
+
+  /* Accent colors */
+  --accent-teal: #43C0B1;
+  --accent-teal-soft: rgba(67, 192, 177, 0.16);
+  --accent-gold: #D6D6DC;
+  --accent-gold-soft: rgba(230, 230, 234, 0.16);
+  --accent-cyan: #C6C6CE;
+
+  /* Gradients */
+  --gradient-bg: 
+    radial-gradient(65vw 45vw at 82% 22%, rgba(255, 255, 255, 0.2), transparent 70%),
+    radial-gradient(55vw 45vw at 12% 8%, rgba(255, 255, 255, 0.16), transparent 70%),
+    radial-gradient(50vw 35vw at 70% 95%, rgba(230, 230, 234, 0.1), transparent 70%),
+    #08090B;
+
+  --gradient-nav:
+    radial-gradient(80vw 50vw at 20% -10%, rgba(255, 255, 255, 0.08), transparent 60%),
+    radial-gradient(80vw 50vw at 120% 110%, rgba(230, 230, 234, 0.05), transparent 60%);
+
+  --gradient-hero:
+    radial-gradient(65vw 50vw at 80% 20%, rgba(255, 255, 255, 0.18), transparent 65%),
+    radial-gradient(55vw 50vw at 20% 80%, rgba(255, 255, 255, 0.12), transparent 65%),
+    radial-gradient(50vw 35vw at 75% 90%, rgba(230, 230, 234, 0.08), transparent 60%),
+    #08090B;
+}
+
+/* ── Reduced Motion ────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --glass-transition: 1ms linear;
+    --glass-transition-fast: 1ms linear;
+    --glass-transition-slow: 1ms linear;
+  }
+}

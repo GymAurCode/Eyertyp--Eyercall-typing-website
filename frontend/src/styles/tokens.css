@@ -1,0 +1,653 @@
+/* ----------------------------------------------------------------------------
+   DESIGN TOKENS
+   Single source of truth for colour, radius, spacing, motion and elevation.
+   Themes only override the colour block — never spacing/motion/radius.
+   ---------------------------------------------------------------------------- */
+
+:root {
+  /* -- Spacing scale (8px) ----------------------------------- */
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 48px;
+  --space-9: 64px;
+  --space-10: 80px;
+
+  /* -- Radius ------------------------------------------------ */
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* -- Typography -------------------------------------------- */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo,
+    Consolas, "Liberation Mono", monospace;
+
+  /* Urdu. Nastaliq is the traditional naskh-style script used in Pakistan;
+     Noto Naskh Arabic is the cleaner alternative for small sizes. Both are
+     listed so a missing webfont degrades to a system Arabic face rather than to
+     a Latin fallback that renders the text as boxes. */
+  --font-urdu: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Noto Naskh Arabic",
+    "Segoe UI", "Geeza Pro", "Traditional Arabic", serif;
+  --font-urdu-naskh: "Noto Naskh Arabic", "Geeza Pro", "Segoe UI",
+    "Noto Nastaliq Urdu", serif;
+
+  /* Nastaliq descends steeply and stacks letters vertically, so it needs far
+     more line height than Latin to avoid the next line clipping the diacritics.
+     2.2 is the value Urdu type foundries recommend. */
+  --leading-urdu: 2.2;
+  --leading-urdu-naskh: 1.9;
+
+  --text-2xs: 0.6875rem; /* 11px */
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.8125rem; /* 13px */
+  --text-base: 0.875rem; /* 14px */
+  --text-md: 0.9375rem; /* 15px */
+  --text-lg: 1.0625rem; /* 17px */
+  --text-xl: 1.375rem; /* 22px */
+  --text-2xl: 1.75rem; /* 28px */
+  --text-3xl: 2.25rem; /* 36px */
+
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --tracking-wide: 0.04em;
+  --tracking-wider: 0.08em;
+
+  /* -- Motion ------------------------------------------------ */
+  --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition: 160ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* -- Layout ------------------------------------------------ */
+  --navbar-height: 56px;
+  --container-max: 1280px;
+  --container-narrow: 960px;
+  /*
+   * Wide enough that the typing field's two lines each hold a full clause.
+   *
+   * This is the one container whose width is a legibility decision rather than a
+   * layout one: the words wrap wherever this resolves to, so narrowing it
+   * shortens the lines and the passage starts breaking every few words. Widening
+   * it is what makes the same two-line window read as prose rather than as a list.
+   */
+  --container-test: 1120px;
+
+  /* -- Advertisement slots ------------------------------------
+     Geometry only. Nothing here is an ad-network concern: these are the sizes a
+     vertical rail and a horizontal banner need in order to be reserved, and the
+     breakpoints in `ads.css` decide when each one is allowed to appear.
+
+     The rail width is deliberately the *smallest* size that still takes a 160px
+     vertical banner plus its border and padding, so the rails never eat more of
+     the page than the ads require.
+
+     540px is a standard vertical format (160×540) rather than the 600px
+     skyscraper, and the difference is not cosmetic: a 600px rail cannot share a
+     900px-tall window with a 90px banner and the footer without pushing the
+     footer off-screen. 540 fits, and `ads.css` caps it further on short
+     windows. Raise it to 600px once you are willing to accept the extra
+     scrolling on ~900px-tall displays. */
+  --ad-rail-width: 168px;
+  --ad-rail-gap: 28px;
+  --ad-rail-min-height: 540px;
+  /* `min()` rather than a fixed 728px: the banner is never allowed to be wider
+     than the space it is given, which is what keeps a mid-size window from
+     producing horizontal overflow. */
+  --ad-banner-width: min(728px, 100%);
+  --ad-banner-height: 90px;
+
+  /* -- Z-index ----------------------------------------------- */
+  --z-sticky: 20;
+  --z-dropdown: 40;
+  --z-navbar: 50;
+  --z-overlay: 80;
+  --z-modal: 90;
+  --z-toast: 100;
+
+  /* -- Learn player ------------------------------------------ */
+  /*
+   * Finger-zone colours for the lesson keyboard. Fixed across themes on
+   * purpose: they encode *which finger* types a key, and that mapping is
+   * pedagogic content — it must not shift when the surrounding UI does.
+   */
+  --learn-key-blue: #8C8C95;
+  --learn-key-green: #BEBEC6;
+  --learn-key-yellow: #D6D6DC;
+  --learn-key-red: #ECECF0;
+  --learn-key-text: #08080A;
+  --learn-success: #F2F2F5;
+  --learn-progress: #E4E4E9;
+  --learn-track: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+/* ----------------------------------------------------------------------------
+   THEMES — one accent (teal) across every theme.
+   ---------------------------------------------------------------------------- */
+
+/* -- Dark (default) — premium black glass ------------------------------------------- */
+/* Smoky glass: #050506 stage, graphite panels, one asset-derived teal accent. */
+:root,
+[data-theme="dark"] {
+  --bg: #050506;
+  --bg-secondary: #0A0A0C;
+  --surface: #121214;
+  --surface-raised: #19191C;
+  --surface-hover: #232327;
+  --border: #26262B;
+  --border-strong: #3C3C44;
+
+  --text: #F5F5F7;
+  --text-muted: #A3A3AA;
+  --text-subtle: #6E6E77;
+
+  /* One asset-derived teal accent. Everything else stays neutral; primary
+     actions invert to near-black text so contrast stays legible. */
+  --accent: #43C0B1;
+  --accent-hover: #62D6C8;
+  --accent-soft: rgba(67, 192, 177, 0.12);
+  --accent-contrast: #04110F;
+  --accent-ring: rgba(67, 192, 177, 0.3);
+
+  /* State colour is functional, not decorative: correct typing reads as white,
+     errors as a desaturated rose that stays distinct from the teal accent. */
+  --correct: #F2F2F5;
+  --correct-soft: rgba(255, 255, 255, 0.12);
+  --incorrect: #C7C7CE;
+  --incorrect-soft: rgba(199, 199, 206, 0.13);
+  --extra: #7A7A82;
+  --warning: #C9C9CF;
+  --warning-soft: rgba(255, 255, 255, 0.1);
+  --caret: #43C0B1;
+  /* Toggle knob: must stay legible sitting on the accent fill. */
+  --knob: #04110F;
+
+  --overlay: rgba(0, 0, 0, 0.72);
+  --skeleton: rgba(255, 255, 255, 0.05);
+  --skeleton-hi: rgba(255, 255, 255, 0.09);
+  --shadow-color: 0deg 0% 0%;
+
+  /* Alpha tints. The legacy stylesheets hard-coded rgba() tints of the old
+     purple accent; these tokens let those rules follow the theme instead.
+     Derived from the canonical colours so a theme change moves all of them. */
+  --accent-a04: color-mix(in srgb, var(--accent) 4%, transparent);
+  --accent-a06: color-mix(in srgb, var(--accent) 6%, transparent);
+  --accent-a08: color-mix(in srgb, var(--accent) 8%, transparent);
+  --accent-a10: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-a12: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-a15: color-mix(in srgb, var(--accent) 15%, transparent);
+  --accent-a20: color-mix(in srgb, var(--accent) 20%, transparent);
+  --accent-a25: color-mix(in srgb, var(--accent) 25%, transparent);
+  --accent-a30: color-mix(in srgb, var(--accent) 30%, transparent);
+  --accent-a35: color-mix(in srgb, var(--accent) 35%, transparent);
+  --accent-a40: color-mix(in srgb, var(--accent) 40%, transparent);
+
+  --surface-a02: color-mix(in srgb, var(--surface) 40%, transparent);
+  --surface-a03: color-mix(in srgb, var(--surface) 45%, transparent);
+  --surface-a04: color-mix(in srgb, var(--surface) 55%, transparent);
+  --surface-a05: color-mix(in srgb, var(--surface) 60%, transparent);
+  --surface-a06: color-mix(in srgb, var(--surface) 70%, transparent);
+  --surface-a08: color-mix(in srgb, var(--surface) 80%, transparent);
+
+  --incorrect-a10: color-mix(in srgb, var(--incorrect) 10%, transparent);
+  --incorrect-a15: color-mix(in srgb, var(--incorrect) 15%, transparent);
+  --incorrect-a20: color-mix(in srgb, var(--incorrect) 20%, transparent);
+
+  --correct-a10: color-mix(in srgb, var(--correct) 10%, transparent);
+  --correct-a20: color-mix(in srgb, var(--correct) 20%, transparent);
+
+  --warning-a10: color-mix(in srgb, var(--warning) 10%, transparent);
+  --warning-a20: color-mix(in srgb, var(--warning) 20%, transparent);
+  --warning-a30: color-mix(in srgb, var(--warning) 30%, transparent);
+
+  /* Finger-zone colours for the layout keyboard. Ring and middle share a hue
+     family but differ in lightness, so the eight zones stay distinguishable
+     without relying on hue alone, which fails for red-green colour blindness on
+     the pinky/ring pair. */
+  --kb-pinky: var(--incorrect);
+  --kb-ring: var(--warning);
+  --kb-middle: color-mix(in srgb, var(--accent) 55%, var(--text-subtle));
+  --kb-index: var(--accent);
+  --kb-thumb: var(--text-subtle);
+
+  /* Ring shadow around a highlighted key. A token so no component has to write
+     an rgb() literal, which the theme-override contract forbids. */
+  --kb-ring-glow: color-mix(in srgb, var(--accent) 45%, transparent);
+  --kb-ring-gap: transparent;
+
+  color-scheme: dark;
+}
+
+/* -- Light — premium pearl glass --------------------------------------------------- */
+/* Monochrome daylight counterpart: pearl panels, graphite ink, ink-black action. */
+[data-theme="light"] {
+  --bg: #EDF0F2;
+  --bg-secondary: #E5EAEC;
+  --surface: #F9FAFA;
+  --surface-raised: #F4F6F5;
+  --surface-hover: #ECEFF0;
+  --border: #D8E0E2;
+  --border-strong: #BEC9CC;
+
+  --text: #131316;
+  --text-muted: #5D5D66;
+  --text-subtle: #8A8A94;
+
+  --accent: #0F8D80;
+  --accent-hover: #0B6E64;
+  --accent-soft: rgba(15, 141, 128, 0.1);
+  --accent-contrast: #FFFFFF;
+  --accent-ring: rgba(15, 141, 128, 0.28);
+
+  --correct: #1F1F23;
+  --correct-soft: rgba(0, 0, 0, 0.07);
+  --incorrect: #4A4A52;
+  --incorrect-soft: rgba(74, 74, 82, 0.09);
+  --extra: #8A6A6A;
+  --warning: #6E6E77;
+  --warning-soft: rgba(0, 0, 0, 0.06);
+  --caret: #0F8D80;
+  --knob: #FFFFFF;
+
+  --overlay: rgba(20, 23, 26, 0.4);
+  --skeleton: rgba(0, 0, 0, 0.05);
+  --skeleton-hi: rgba(0, 0, 0, 0.09);
+  --shadow-color: 220deg 20% 40%;
+
+  --accent-a04: color-mix(in srgb, var(--accent) 4%, transparent);
+  --accent-a06: color-mix(in srgb, var(--accent) 6%, transparent);
+  --accent-a08: color-mix(in srgb, var(--accent) 8%, transparent);
+  --accent-a10: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-a12: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-a15: color-mix(in srgb, var(--accent) 15%, transparent);
+  --accent-a20: color-mix(in srgb, var(--accent) 20%, transparent);
+  --accent-a25: color-mix(in srgb, var(--accent) 25%, transparent);
+  --accent-a30: color-mix(in srgb, var(--accent) 30%, transparent);
+  --accent-a35: color-mix(in srgb, var(--accent) 35%, transparent);
+  --accent-a40: color-mix(in srgb, var(--accent) 40%, transparent);
+
+  --surface-a02: color-mix(in srgb, var(--surface) 60%, transparent);
+  --surface-a03: color-mix(in srgb, var(--surface) 55%, transparent);
+  --surface-a04: color-mix(in srgb, var(--surface) 50%, transparent);
+  --surface-a05: color-mix(in srgb, var(--surface) 45%, transparent);
+  --surface-a06: color-mix(in srgb, var(--surface) 40%, transparent);
+  --surface-a08: color-mix(in srgb, var(--surface) 35%, transparent);
+
+  --incorrect-a10: color-mix(in srgb, var(--incorrect) 10%, transparent);
+  --incorrect-a15: color-mix(in srgb, var(--incorrect) 15%, transparent);
+  --incorrect-a20: color-mix(in srgb, var(--incorrect) 20%, transparent);
+
+  --correct-a10: color-mix(in srgb, var(--correct) 10%, transparent);
+  --correct-a20: color-mix(in srgb, var(--correct) 20%, transparent);
+
+  --warning-a10: color-mix(in srgb, var(--warning) 10%, transparent);
+  --warning-a20: color-mix(in srgb, var(--warning) 20%, transparent);
+  --warning-a30: color-mix(in srgb, var(--warning) 30%, transparent);
+
+  color-scheme: light;
+}
+
+/* -- Midnight — pure obsidian ---------------------------------------------- */
+[data-theme="midnight"] {
+  --bg: #000000;
+  --bg-secondary: #070708;
+  --surface: #0E0E10;
+  --surface-raised: #151517;
+  --surface-hover: #1D1D20;
+  --border: #222226;
+  --border-strong: #36363C;
+
+  --text: #F7F7F9;
+  --text-muted: #9C9CA4;
+  --text-subtle: #686870;
+
+  --accent: #5BD3C4;
+  --accent-hover: #7BE5D8;
+  --accent-soft: rgba(91, 211, 196, 0.12);
+  --accent-contrast: #04110F;
+  --accent-ring: rgba(91, 211, 196, 0.3);
+
+  --correct: #F2F2F5;
+  --correct-soft: rgba(255, 255, 255, 0.11);
+  --incorrect: #C7C7CE;
+  --incorrect-soft: rgba(199, 199, 206, 0.13);
+  --extra: #74747C;
+  --warning: #C6C6CC;
+  --warning-soft: rgba(255, 255, 255, 0.1);
+  --caret: #5BD3C4;
+  --knob: #04110F;
+
+  --overlay: rgba(6, 11, 21, 0.72);
+  --skeleton: rgba(255, 255, 255, 0.05);
+  --skeleton-hi: rgba(255, 255, 255, 0.09);
+  --shadow-color: 220deg 50% 2%;
+
+  --accent-a04: color-mix(in srgb, var(--accent) 4%, transparent);
+  --accent-a06: color-mix(in srgb, var(--accent) 6%, transparent);
+  --accent-a08: color-mix(in srgb, var(--accent) 8%, transparent);
+  --accent-a10: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-a12: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-a15: color-mix(in srgb, var(--accent) 15%, transparent);
+  --accent-a20: color-mix(in srgb, var(--accent) 20%, transparent);
+  --accent-a25: color-mix(in srgb, var(--accent) 25%, transparent);
+  --accent-a30: color-mix(in srgb, var(--accent) 30%, transparent);
+  --accent-a35: color-mix(in srgb, var(--accent) 35%, transparent);
+  --accent-a40: color-mix(in srgb, var(--accent) 40%, transparent);
+
+  --surface-a02: color-mix(in srgb, var(--surface) 40%, transparent);
+  --surface-a03: color-mix(in srgb, var(--surface) 45%, transparent);
+  --surface-a04: color-mix(in srgb, var(--surface) 55%, transparent);
+  --surface-a05: color-mix(in srgb, var(--surface) 60%, transparent);
+  --surface-a06: color-mix(in srgb, var(--surface) 70%, transparent);
+  --surface-a08: color-mix(in srgb, var(--surface) 80%, transparent);
+
+  --incorrect-a10: color-mix(in srgb, var(--incorrect) 10%, transparent);
+  --incorrect-a15: color-mix(in srgb, var(--incorrect) 15%, transparent);
+  --incorrect-a20: color-mix(in srgb, var(--incorrect) 20%, transparent);
+
+  --correct-a10: color-mix(in srgb, var(--correct) 10%, transparent);
+  --correct-a20: color-mix(in srgb, var(--correct) 20%, transparent);
+
+  --warning-a10: color-mix(in srgb, var(--warning) 10%, transparent);
+  --warning-a20: color-mix(in srgb, var(--warning) 20%, transparent);
+  --warning-a30: color-mix(in srgb, var(--warning) 30%, transparent);
+
+  /* Finger-zone colours for the layout keyboard. Ring and middle share a hue
+     family but differ in lightness, so the eight zones stay distinguishable
+     without relying on hue alone, which fails for red-green colour blindness on
+     the pinky/ring pair. */
+  --kb-pinky: var(--incorrect);
+  --kb-ring: var(--warning);
+  --kb-middle: color-mix(in srgb, var(--accent) 55%, var(--text-subtle));
+  --kb-index: var(--accent);
+  --kb-thumb: var(--text-subtle);
+
+  /* Ring shadow around a highlighted key. A token so no component has to write
+     an rgb() literal, which the theme-override contract forbids. */
+  --kb-ring-glow: color-mix(in srgb, var(--accent) 45%, transparent);
+  --kb-ring-gap: transparent;
+
+  color-scheme: dark;
+}
+
+/* -- Nord / Graphite — muted arctic smoke ------------------------------------------ */
+[data-theme="nord"] {
+  --bg: #141416;
+  --bg-secondary: #101012;
+  --surface: #1C1C20;
+  --surface-raised: #232328;
+  --surface-hover: #2B2B31;
+  --border: #33333A;
+  --border-strong: #484850;
+
+  --text: #EFEFF2;
+  --text-muted: #A6A6AF;
+  --text-subtle: #73737D;
+
+  --accent: #43C0B1;
+  --accent-hover: #62D6C8;
+  --accent-soft: rgba(67, 192, 177, 0.12);
+  --accent-contrast: #04110F;
+  --accent-ring: rgba(67, 192, 177, 0.3);
+
+  --correct: #F0F0F3;
+  --correct-soft: rgba(255, 255, 255, 0.12);
+  --incorrect: #C6C6CE;
+  --incorrect-soft: rgba(198, 198, 206, 0.13);
+  --extra: #7E7E87;
+  --warning: #CACAD1;
+  --warning-soft: rgba(255, 255, 255, 0.1);
+  --caret: #43C0B1;
+  --knob: #04110F;
+
+  --overlay: rgba(30, 35, 43, 0.74);
+  --skeleton: rgba(255, 255, 255, 0.06);
+  --skeleton-hi: rgba(255, 255, 255, 0.1);
+  --shadow-color: 220deg 25% 8%;
+
+  --accent-a04: color-mix(in srgb, var(--accent) 4%, transparent);
+  --accent-a06: color-mix(in srgb, var(--accent) 6%, transparent);
+  --accent-a08: color-mix(in srgb, var(--accent) 8%, transparent);
+  --accent-a10: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-a12: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-a15: color-mix(in srgb, var(--accent) 15%, transparent);
+  --accent-a20: color-mix(in srgb, var(--accent) 20%, transparent);
+  --accent-a25: color-mix(in srgb, var(--accent) 25%, transparent);
+  --accent-a30: color-mix(in srgb, var(--accent) 30%, transparent);
+  --accent-a35: color-mix(in srgb, var(--accent) 35%, transparent);
+  --accent-a40: color-mix(in srgb, var(--accent) 40%, transparent);
+
+  --surface-a02: color-mix(in srgb, var(--surface) 40%, transparent);
+  --surface-a03: color-mix(in srgb, var(--surface) 45%, transparent);
+  --surface-a04: color-mix(in srgb, var(--surface) 55%, transparent);
+  --surface-a05: color-mix(in srgb, var(--surface) 60%, transparent);
+  --surface-a06: color-mix(in srgb, var(--surface) 70%, transparent);
+  --surface-a08: color-mix(in srgb, var(--surface) 80%, transparent);
+
+  --incorrect-a10: color-mix(in srgb, var(--incorrect) 10%, transparent);
+  --incorrect-a15: color-mix(in srgb, var(--incorrect) 15%, transparent);
+  --incorrect-a20: color-mix(in srgb, var(--incorrect) 20%, transparent);
+
+  --correct-a10: color-mix(in srgb, var(--correct) 10%, transparent);
+  --correct-a20: color-mix(in srgb, var(--correct) 20%, transparent);
+
+  --warning-a10: color-mix(in srgb, var(--warning) 10%, transparent);
+  --warning-a20: color-mix(in srgb, var(--warning) 20%, transparent);
+  --warning-a30: color-mix(in srgb, var(--warning) 30%, transparent);
+
+  /* Finger-zone colours for the layout keyboard. Ring and middle share a hue
+     family but differ in lightness, so the eight zones stay distinguishable
+     without relying on hue alone, which fails for red-green colour blindness on
+     the pinky/ring pair. */
+  --kb-pinky: var(--incorrect);
+  --kb-ring: var(--warning);
+  --kb-middle: color-mix(in srgb, var(--accent) 55%, var(--text-subtle));
+  --kb-index: var(--accent);
+  --kb-thumb: var(--text-subtle);
+
+  /* Ring shadow around a highlighted key. A token so no component has to write
+     an rgb() literal, which the theme-override contract forbids. */
+  --kb-ring-glow: color-mix(in srgb, var(--accent) 45%, transparent);
+  --kb-ring-gap: transparent;
+
+  color-scheme: dark;
+}
+
+/* ----------------------------------------------------------------------------
+   LIQUID GLASS — the material layer
+   ----------------------------------------------------------------------------
+
+   The depth in this interface comes from material, not decoration. There are no
+   floating spheres, no coloured card fills and no glow on everything; what there
+   is a translucent fill, a backdrop blur, a hairline that catches the light along
+   the top edge, an inner shadow at the bottom for thickness, and an outer shadow
+   that lifts the piece off the page.
+
+   THREE THINGS WORTH KNOWING BEFORE EDITING THIS BLOCK
+
+   1. The canonical material lives in `liquid-glass.css`, which loads after this
+      sheet and carries the reference values: rgba(255,255,255,.07) fill,
+      blur(24px) saturate(190%) brightness(1.1), a 32px corner and a hairline
+      rgba(255,255,255,.22) edge. The `color-mix` fill below stays as the
+      theme-derived fallback that the older override layers resolve against.
+
+   2. Specular and thickness *are* per-theme, because light bouncing off the top
+      edge reads far more strongly against a white panel than against a black
+      one. Those values are declared inside each theme block above and are
+      refined further in `liquid-glass.css` for the two primary themes.
+
+   3. `--glass-blur` follows the reference's 24px. The typing workspace still
+      sets its blur to zero on purpose — see `test.css`: glyph contrast must not
+      depend on what happens to be behind the text. */
+
+/* -- Material geometry (theme-independent) --------------------- */
+:root {
+  /* Reference geometry: smoky panels use a calm 24px corner; small controls use 14. */
+  --glass-radius: 24px;
+  --glass-radius-lg: 24px;
+  --glass-radius-sm: 14px;
+
+  /* Three blur tiers, so a component picks by size rather than inventing one.
+     `sm` is for small controls where a large blur costs the same as on a panel
+     and reads as nothing. The base tier is 24px. */
+  --glass-blur-sm: 16px;
+  --glass-blur: 24px;
+  --glass-blur-lg: 40px;
+
+  /* Backdrop saturation. 125% keeps the blurred layer alive without amplifying
+     colour — the palette is intentionally neutral. */
+  --glass-sat: 125%;
+  --glass-sat-high: 135%;
+
+  /* -- Fills (derived — correct in all four themes) ----------- */
+  --glass-fill: color-mix(in srgb, var(--surface) 58%, transparent);
+  --glass-fill-strong: color-mix(in srgb, var(--surface) 78%, transparent);
+  --glass-fill-thin: color-mix(in srgb, var(--surface) 38%, transparent);
+
+  /* -- Edges -------------------------------------------------- */
+
+  /* The hairline. Derived from `--text` so it is a lighter line on dark themes and
+     a darker one on light — which is what keeps the panel separated from whatever
+     is behind it without a second hard-coded colour. */
+  --glass-border: color-mix(in srgb, var(--text) 10%, transparent);
+  --glass-border-strong: color-mix(in srgb, var(--text) 16%, transparent);
+
+  /* The bevel. A 1px inset ring at the top, faked with a gradient on
+     `::before`; this is the colour it fades from. */
+  --glass-specular: rgba(255, 255, 255, 0.2);
+
+  /*
+   * The alpha channel used to cut the bevel's ring.
+   *
+   * The technique is `mask-composite: exclude` over two identical gradients, one
+   * clipped to the content box and one not — the difference between them is the
+   * 1px border, and that is the lit edge.
+   *
+   * This is a mask *alpha*, not a colour: it is never painted, and rendering it
+   * black would be meaningless. It is a token because the theme-override contract
+   * forbids colour literals in the component layers, and because an unexplained
+   * `#000` in a mask is the kind of thing that gets "tidied" into a bug.
+   */
+  --glass-mask: #000;
+
+  /* The thickness. Denser at the bottom edge, so the panel reads as a solid with
+     a lit top rather than as a flat rectangle with a border. */
+  --glass-thickness: rgba(0, 0, 0, 0.22);
+
+  /* -- Elevation ---------------------------------------------- */
+
+  /* Three steps, and they are *shadows*, not glows. A dark theme needs a shadow
+     you can still see against a dark page, which is why these carry both a large
+     soft pass and a tight contact pass — the contact pass is what actually reads
+     as "this is above that". */
+  --shadow-1: 0 1px 2px hsl(var(--shadow-color) / 0.1), 0 2px 8px hsl(var(--shadow-color) / 0.06);
+  --shadow-2:
+    0 2px 4px hsl(var(--shadow-color) / 0.12), 0 8px 24px hsl(var(--shadow-color) / 0.1);
+  --shadow-3:
+    0 4px 8px hsl(var(--shadow-color) / 0.14), 0 18px 48px hsl(var(--shadow-color) / 0.16);
+
+  /* -- Motion ------------------------------------------------- */
+
+  /* Spring curve from the Liquid Glass Cards reference. The overshoot is what
+     makes a translucent surface feel like it is settling onto the page rather
+     than sliding there on a linear tween. */
+  --glass-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --glass-transition: 120ms cubic-bezier(0.2, 0, 0.2, 1);
+  --glass-transition-fast: 90ms cubic-bezier(0.2, 0, 0.2, 1);
+
+  /* The conservative lift used inside dense, text-heavy surfaces. Kept at 1px
+     so a panel never moves far enough to pull the eye off what it is showing.
+     The decorative spring lift on standalone cards is `--glass-spring-lift`. */
+  --glass-lift: 1px;
+  --glass-spring-lift: 4px;
+}
+
+/* -- Per-theme specular + thickness ------------------------------
+   The four values above are the only genuinely per-theme colours in the material,
+   and they are per-theme for a physical reason rather than a taste one.
+
+   On a dark panel the top-edge highlight is subtle — a low-alpha white, because
+   there is little light to bounce and the eye reads the shape from the shadow
+   instead. On a light panel the panel is already white, so the highlight has to be
+   much stronger white to register at all; without this a light-theme "glass" card
+   is just a white rectangle with a grey border, which is exactly the flatness the
+   redesign is trying to remove.
+
+   Dark and Midnight and Nord are dark themes; Light is not. */
+:root,
+[data-theme="dark"] {
+  --glass-specular: rgba(255, 255, 255, 0.16);
+  --glass-thickness: rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="light"] {
+  --glass-specular: rgba(255, 255, 255, 0.9);
+  --glass-thickness: rgba(15, 23, 32, 0.1);
+}
+
+[data-theme="midnight"] {
+  --glass-specular: rgba(255, 255, 255, 0.18);
+  --glass-thickness: rgba(0, 0, 0, 0.34);
+}
+
+[data-theme="nord"] {
+  --glass-specular: rgba(255, 255, 255, 0.2);
+  --glass-thickness: rgba(0, 0, 0, 0.28);
+}
+
+/* -- Legacy aliases — map old names to new theme colors --
+   These keep existing inline styles and legacy components consistent
+   with the new theme system. tokens.css loads after index.css, so
+   these override the purple legacy values. */
+:root,
+[data-theme="dark"],
+[data-theme="light"],
+[data-theme="midnight"],
+[data-theme="nord"] {
+  --main: var(--text);
+  --sub: var(--text-muted);
+  --sub-alt: var(--text-subtle);
+  --ink: var(--text);
+  --ink-soft: var(--text-muted);
+  --card-bg: var(--surface);
+  --panel: var(--surface);
+  --bg-alt: var(--bg-secondary);
+  --sidebar-bg: var(--bg);
+  --error: var(--incorrect);
+  --gradient: var(--accent);
+  --card-border: var(--border);
+}
+
+/* -----------------------------------------------------------------------------
+   REDUCED MOTION
+   Transitions are the one thing in this system that can make someone ill, so they
+   are removed rather than shortened for anyone who has asked for less motion.
+   The layout does not move at any size; only the tween is dropped.
+   ------------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast: 1ms linear;
+    --transition: 1ms linear;
+    --transition-slow: 1ms linear;
+    --glass-transition: 1ms linear;
+    --glass-transition-fast: 1ms linear;
+  }
+}
+
+/* Achievement category accents. Kept as tokens so override layers never
+   hard-code a colour and every theme keeps the same semantic pairing. */
+:root {
+  --title-violet: #c084fc;
+  --title-teal: #2dd4bf;
+}

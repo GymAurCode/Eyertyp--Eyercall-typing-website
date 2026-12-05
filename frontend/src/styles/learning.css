@@ -1,0 +1,1234 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   LEARNING ACADEMY — THEME OVERRIDES
+   The Learning Academy is a stateful course player: its layout, drill logic and
+   keyboard rendering are left exactly as they are. Only colour is repointed
+   here, so the previously hard-coded purple and pale-blue values resolve
+   against the active theme instead.
+
+   Loaded after styles/compat.css, so these rules win over the legacy block in
+   index.css.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── Course player shell ───────────────────────────────────── */
+.tutor-card {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.tutor-sidebar {
+  background: var(--bg-secondary);
+  border-left-color: var(--border);
+}
+
+.tutor-kb-tray {
+  background: var(--bg-secondary);
+  border-color: var(--border);
+}
+
+/* ── Key chips ─────────────────────────────────────────────── */
+.tutor-chip {
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.tutor-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: none;
+}
+
+.tutor-chip.completed {
+  background: var(--correct-soft);
+  border-color: transparent;
+  color: var(--correct);
+  opacity: 1;
+}
+
+.tutor-chip.wrong {
+  border: 1px solid var(--incorrect);
+}
+
+/* ── Keyboard keys ─────────────────────────────────────────── */
+.tutor-key {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.tutor-key.next {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  transform: none;
+  box-shadow: none;
+}
+
+/* ── Buttons ───────────────────────────────────────────────── */
+.tutor-btn.primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.tutor-btn.secondary {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.tutor-btn.secondary:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.tutor-btn {
+  border-radius: var(--radius);
+  font-family: var(--font-sans);
+}
+
+/* ── Timer bar chart ───────────────────────────────────────── */
+.tutor-chart-bar {
+  background: var(--accent);
+}
+
+.tutor-sb-divider {
+  background: var(--border);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   TEXT DRILL — THEME OVERRIDES
+   The drill previously shipped as a light-only screen (pale blue backgrounds,
+   green/red/purple inputs). Remapped onto tokens below.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+.practice-screen {
+  background: var(--bg);
+  font-family: var(--font-sans);
+}
+
+.practice-main {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.practice-sidebar {
+  background: var(--bg-secondary);
+  border-left-color: var(--border);
+}
+
+/* Instruction banner */
+.practice-instruction-icon {
+  background: var(--correct-soft);
+  color: var(--correct);
+}
+
+.practice-instruction-text {
+  color: var(--correct);
+}
+
+.practice-duration-title {
+  color: var(--text);
+}
+
+.practice-duration-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.practice-duration-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Sequence boxes */
+.practice-seq-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.practice-seq-box.space-box {
+  color: var(--text-subtle);
+}
+
+.practice-seq-box.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.practice-seq-box.correct {
+  background: var(--correct-soft);
+  border-color: var(--correct);
+  color: var(--correct);
+}
+
+.practice-seq-box.incorrect {
+  background: var(--incorrect-soft);
+  border-color: var(--incorrect);
+  color: var(--incorrect);
+}
+
+.practice-seq-indicator {
+  color: var(--accent);
+}
+
+/* Drill keyboard */
+.practice-keyboard {
+  /* nothing to override — inherits from .practice-main */
+}
+
+.practice-kb-key {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.practice-kb-key.system {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text-subtle);
+}
+
+.practice-kb-key.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: none;
+  transform: none;
+}
+
+.practice-hand-label {
+  color: var(--text-subtle);
+}
+
+/* Sidebar readouts */
+.practice-sb-title,
+.practice-sb-stat-value {
+  color: var(--text);
+}
+
+.practice-sb-stat-label {
+  color: var(--text-subtle);
+}
+
+.practice-sb-close {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.practice-sb-close:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.practice-progress-fill,
+.practice-progress-bar-fill {
+  background: var(--accent);
+}
+
+/* Typing area inside the drill */
+.practice-text-area .tchar.correct {
+  color: var(--text);
+}
+.practice-text-area .tchar.incorrect {
+  color: var(--incorrect);
+}
+.practice-text-area .tchar.pending {
+  color: var(--text-muted);
+}
+.practice-text-area .tchar.current {
+  color: var(--text);
+}
+
+.practice-text-area {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.practice-caret {
+  background: var(--caret);
+}
+
+/* ── Learning dashboard word chip ──────────────────────────── */
+.word-active {
+  background: var(--accent-soft) !important;
+  color: var(--accent);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   LEARN — hierarchy without a colour per card
+   ════════════════════════════════════════════════════════════════════════════
+
+   A learning dashboard has three tiers of lesson (beginner / intermediate /
+   advanced) and the instinct is to give each one a colour. That instinct is wrong
+   here for a specific reason: the colour would encode *difficulty*, and the user
+   is scanning for *what to do next*, which is a completely different question.
+
+   So difficulty is carried by typography and the section rule, and colour is
+   reserved for the one thing that is a real state — completed. */
+
+.tutor-card,
+.practice-main,
+.practice-sidebar,
+.lesson-card {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-brightness));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-brightness));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular),
+    inset 0 -1px 0 0 var(--glass-thickness),
+    var(--shadow-2);
+}
+
+/* ── Progress ────────────────────────────────────────────────────── */
+
+/*
+ * A hairline track with a filled portion.
+ *
+ * 4px tall, because a 12px bar reads as a chart rather than as a fraction of
+ * something, and the only question a lesson card asks is "how much of this is
+ * done".
+ */
+.tutor-sb-divider {
+  background: var(--glass-border);
+}
+
+.practice-progress-bar-fill,
+.tutor-chart-bar {
+  background: var(--accent);
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 1px 0 0 var(--glass-specular);
+}
+
+.practice-progress-track {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+/* ── The practice screen ─────────────────────────────────────────── */
+
+/*
+ * Same rule as the test page, for the same reason.
+ *
+ * The practice text area is read continuously while typing, so it is a recessed
+ * well on a flat fill and not a glass panel. Everything *around* it is glass.
+ */
+.practice-text-area {
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius-sm);
+  box-shadow:
+    inset 0 1px 3px 0 var(--glass-thickness),
+    inset 0 -1px 0 0 var(--glass-specular);
+}
+
+/* ── The on-screen keyboard tray ─────────────────────────────────── */
+
+.tutor-kb-tray,
+.practice-keyboard {
+  background: var(--glass-fill-thin);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius-sm);
+  box-shadow: inset 0 1px 0 0 var(--glass-specular);
+}
+
+/*
+ * Individual keys are the one place on this page a filled surface is right.
+ *
+ * They are 2D blocks the finger is aiming at, they need to read as *raised* from
+ * the tray, and unlike the text above them nothing is being read through them.
+ */
+.tutor-key,
+.practice-kb-key {
+  background: var(--glass-fill-strong);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular),
+    0 1px 2px hsl(var(--shadow-color) / 0.16);
+}
+
+.tutor-chip {
+  background: var(--glass-fill-strong);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 1px 0 0 var(--glass-specular);
+}
+
+/* ── Stats on the practice sidebar ────────────────────────────────── */
+
+/*
+ * No fill, no shadow, a hairline between. Same decision as `.stat` on the
+ * statistics page: a number and a label, compared against the numbers beside it.
+ */
+.practice-sb-stat-value {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-sb-stat-label {
+  font-size: var(--text-xs);
+  color: var(--text-subtle);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+.practice-sb-close {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--text-subtle);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.practice-sb-close:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
+/* ── Duration picker ─────────────────────────────────────────────── */
+
+/*
+ * A segmented control, which is what it already is functionally. Raised thumb,
+ * not a coloured fill — see `.segmented-item` in `components.css`.
+ */
+.practice-duration-btn[aria-pressed="true"],
+.practice-duration-btn.is-active {
+  background: var(--glass-fill-strong);
+  border-color: var(--glass-border-strong);
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular),
+    0 1px 2px hsl(var(--shadow-color) / 0.14);
+}
+
+.practice-seq-box {
+  background: var(--glass-fill-thin);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+}
+
+.practice-seq-indicator {
+  background: var(--accent);
+  border-radius: var(--radius-full);
+}
+
+/* The instruction callout. A well, because it sits inside the panel above it. */
+.practice-instruction-text {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+
+.practice-instruction-icon {
+  color: var(--accent);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   LEARN PLAYER — the full-screen lesson shell, tiles, keyboard and hands
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/*
+ * The lesson owns the viewport while it is open. The shell sits above the
+ * floating navbar (`--z-overlay`) so the practice screen is the whole picture,
+ * exactly like the reference: a top bar, the stage, a progress bar.
+ */
+.learn-shell {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* ── Top bar ───────────────────────────────────────────────── */
+.learn-topbar {
+  flex: 0 0 auto;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 clamp(12px, 2vw, 28px);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.learn-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.2vw, 18px);
+  min-width: 0;
+}
+
+.learn-topbar-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.learn-topbar-right {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.learn-icon-btn {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.learn-icon-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+/* ── Menu ──────────────────────────────────────────────────── */
+.learn-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: var(--z-dropdown);
+  min-width: 208px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-3);
+}
+
+.learn-menu-item {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-align: left;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.learn-menu-item:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.learn-menu-item.is-current {
+  background: var(--accent-a10);
+  color: var(--accent);
+}
+
+.learn-menu-item-urdu {
+  font-family: var(--font-urdu-family, var(--font-urdu-naskh));
+  font-size: var(--text-md);
+}
+
+.learn-menu-divider {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--border);
+}
+
+.learn-menu-label {
+  padding: 6px 12px 4px;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+/* ── Stage ─────────────────────────────────────────────────── */
+.learn-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden auto;
+  padding: clamp(16px, 3vh, 40px) clamp(14px, 4vw, 48px);
+}
+
+.learn-drill {
+  width: 100%;
+  max-width: 1040px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(16px, 2.8vh, 32px);
+  outline: none;
+}
+
+/* ── Tiles ─────────────────────────────────────────────────── */
+.learn-tiles {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(6px, 0.7vw, 14px);
+  padding-top: 40px;
+}
+
+.learn-tile-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.learn-tile-check {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 4px);
+  color: var(--learn-success);
+  opacity: 0;
+  transform: translate(-50%, 4px) scale(0.6);
+  transition:
+    opacity 140ms ease,
+    transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+  pointer-events: none;
+}
+
+.learn-tile-slot.is-correct .learn-tile-check {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.learn-tile {
+  width: clamp(44px, 5.3vw, 102px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: clamp(8px, 0.8vw, 14px);
+  color: var(--text-subtle);
+  font-size: clamp(22px, 2.5vw, 44px);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.learn-tile.is-correct,
+.learn-tile-slot.is-correct .learn-tile {
+  background: color-mix(in srgb, var(--learn-success) 9%, var(--surface));
+  border-color: color-mix(in srgb, var(--learn-success) 24%, var(--surface));
+  color: var(--learn-success);
+}
+
+.learn-tile.is-active,
+.learn-tile-slot.is-active .learn-tile {
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--learn-key-blue) 32%, var(--surface));
+  color: var(--text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--learn-key-blue) 10%, transparent);
+}
+
+.learn-tile.is-wrong,
+.learn-tile-slot.is-wrong .learn-tile {
+  background: var(--incorrect-a10);
+  border-color: var(--incorrect);
+  color: var(--incorrect);
+  animation: learn-shake 220ms ease;
+}
+
+.learn-tile.is-space {
+  color: var(--text-subtle);
+  font-size: clamp(16px, 1.7vw, 28px);
+}
+
+.learn-tile.is-urdu {
+  font-family: var(--font-urdu-family, var(--font-urdu-naskh));
+  font-size: clamp(24px, 2.5vw, 40px);
+  line-height: 1.45;
+}
+
+.learn-tile-check svg {
+  width: clamp(22px, 1.9vw, 30px);
+  height: auto;
+}
+
+.learn-tile-underline {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 8%;
+  width: 84%;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--learn-key-blue);
+}
+
+@keyframes learn-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+/* ── Keyboard ──────────────────────────────────────────────── */
+.learn-keyboard {
+  direction: ltr;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 1.8vh, 22px);
+}
+
+.learn-kb-card {
+  --learn-key-size: clamp(20px, 3.05vw, 52px);
+  position: relative;
+  width: min(100%, 880px);
+  padding: clamp(10px, 1.2vw, 18px) clamp(10px, 1.3vw, 20px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: clamp(16px, 1.6vw, 24px);
+  box-shadow: var(--shadow-2);
+}
+
+.learn-kb-rows {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--learn-key-size) * 0.09);
+}
+
+.learn-kb-row {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--learn-key-size) * 0.07);
+}
+
+.learn-kb-row--space {
+  margin-top: calc(var(--learn-key-size) * 0.06);
+}
+
+.learn-kb-key {
+  width: var(--learn-key-size);
+  height: var(--learn-key-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(var(--learn-key-size) * 0.2);
+  font-size: calc(var(--learn-key-size) * 0.38);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  user-select: none;
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.learn-kb-key.is-blue {
+  --key-color: var(--learn-key-blue);
+}
+
+.learn-kb-key.is-green {
+  --key-color: var(--learn-key-green);
+}
+
+.learn-kb-key.is-yellow {
+  --key-color: var(--learn-key-yellow);
+}
+
+.learn-kb-key.is-red {
+  --key-color: var(--learn-key-red);
+}
+
+.learn-kb-key.is-colored {
+  background: var(--key-color);
+  color: var(--learn-key-text);
+  box-shadow: inset 0 -3px 0 hsl(var(--shadow-color) / 0.16);
+}
+
+.learn-kb-key.is-plain,
+.learn-kb-key.is-system {
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.learn-kb-key.is-system {
+  color: var(--text-subtle);
+  font-size: calc(var(--learn-key-size) * 0.24);
+  font-weight: var(--weight-medium);
+}
+
+.learn-kb-key.is-urdu {
+  font-family: var(--font-urdu-family, var(--font-urdu-naskh));
+  font-size: calc(var(--learn-key-size) * 0.54);
+  line-height: 1.35;
+  padding-top: 0.06em;
+}
+
+.learn-kb-key.is-space {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  box-shadow: none;
+}
+
+.learn-kb-key.is-space::after {
+  content: "";
+  width: 26%;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+.learn-kb-key.is-active {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 6px color-mix(in srgb, var(--text) 55%, transparent);
+}
+
+/* The mascot peeks over the middle of the board. */
+.learn-kb-mascot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: clamp(56px, 6.2vw, 96px);
+  transform: translate(-50%, -52%);
+  pointer-events: none;
+  animation: learn-bob 3.2s ease-in-out infinite;
+}
+
+.learn-kb-mascot::before {
+  content: "";
+  position: absolute;
+  inset: 6% -22% 1%;
+  z-index: -1;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+
+.learn-kb-mascot svg {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 8px hsl(var(--shadow-color) / 0.18));
+}
+
+/* Combination hints sit under the board, so a learner can see why two keys
+   produce one Urdu letter without leaving the drill. */
+.learn-kb-combos {
+  width: min(100%, 880px);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  overflow-x: auto;
+}
+
+.learn-kb-combos-title {
+  flex: 0 0 auto;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.learn-kb-combos-list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.learn-kb-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.learn-kb-combo kbd {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
+.learn-kb-combo-arrow {
+  color: var(--text-subtle);
+}
+
+.learn-kb-combo-char {
+  font-family: var(--font-urdu-family, var(--font-urdu-naskh));
+  font-size: var(--text-md);
+  color: var(--text);
+}
+
+@keyframes learn-bob {
+  0%,
+  100% {
+    transform: translate(-50%, -52%);
+  }
+  50% {
+    transform: translate(-50%, -56%);
+  }
+}
+
+/* ── Hands ─────────────────────────────────────────────────── */
+.learn-hands {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(14px, 3.6vw, 58px);
+  width: 100%;
+  height: clamp(140px, 22vh, 250px);
+  margin-top: calc(-1 * clamp(30px, 5.5vh, 60px));
+  overflow: hidden;
+}
+
+.learn-hand {
+  width: clamp(124px, 13.5vw, 232px);
+  flex: 0 0 auto;
+}
+
+.learn-hand svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.learn-hand-path,
+.learn-hand-finger {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 3;
+}
+
+.learn-hand-finger.is-blue {
+  --key-color: var(--learn-key-blue);
+}
+
+.learn-hand-finger.is-green {
+  --key-color: var(--learn-key-green);
+}
+
+.learn-hand-finger.is-yellow {
+  --key-color: var(--learn-key-yellow);
+}
+
+.learn-hand-finger.is-red {
+  --key-color: var(--learn-key-red);
+}
+
+.learn-hand-finger.is-active {
+  fill: var(--key-color);
+}
+
+.learn-hand-dot.is-blue {
+  fill: var(--learn-key-blue);
+}
+
+.learn-hand-dot.is-green {
+  fill: var(--learn-key-green);
+}
+
+.learn-hand-dot.is-yellow {
+  fill: var(--learn-key-yellow);
+}
+
+.learn-hand-dot.is-red {
+  fill: var(--learn-key-red);
+}
+
+.learn-hand-badge {
+  fill: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.learn-hand-letter {
+  fill: color-mix(in srgb, var(--text) 12%, transparent);
+  font-family: var(--font-sans);
+  font-size: 62px;
+  font-weight: var(--weight-bold);
+}
+
+/* ── Text drill ────────────────────────────────────────────── */
+.learn-text-card {
+  width: 100%;
+  max-width: 900px;
+  padding: clamp(20px, 3vw, 40px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-1);
+}
+
+.learn-text {
+  font-family: var(--font-mono);
+  font-size: clamp(18px, 2vw, 28px);
+  line-height: 1.9;
+  color: var(--text-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.learn-text.is-urdu {
+  font-family: var(--font-urdu-family, var(--font-urdu-naskh));
+  font-size: clamp(19px, 2.1vw, 30px);
+  line-height: var(--urdu-line-height, 2.1);
+  text-align: right;
+}
+
+.learn-char {
+  border-radius: 2px;
+  transition: color var(--transition-fast);
+}
+
+.learn-char.is-done {
+  color: var(--text);
+}
+
+.learn-char.is-current {
+  color: var(--text);
+  background: var(--accent-a10);
+}
+
+.learn-char.is-bad {
+  color: var(--incorrect);
+  background: var(--incorrect-a10);
+}
+
+.learn-word {
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast);
+}
+
+.learn-word.is-done {
+  color: var(--text);
+}
+
+.learn-word.is-current {
+  color: var(--text);
+  background: var(--accent-a10);
+}
+
+/* ── Duration picker ──────────────────────────────────────── */
+.learn-start {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: clamp(8px, 2vh, 24px) 0;
+}
+
+.learn-start-card {
+  width: min(100%, 560px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(24px, 3vw, 40px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-2);
+  text-align: center;
+}
+
+.learn-start-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--accent-a12);
+  color: var(--accent);
+}
+
+.learn-start-title {
+  font-size: var(--text-xl);
+}
+
+.learn-start-sub {
+  max-width: 42ch;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.learn-start-grid {
+  width: 100%;
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.learn-start-btn {
+  padding: 12px 8px;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.learn-start-btn:hover {
+  background: var(--accent-a10);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── Footer progress ──────────────────────────────────────── */
+.learn-footer {
+  flex: 0 0 auto;
+  height: clamp(54px, 8vh, 76px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 clamp(16px, 3vw, 32px);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.learn-progress-track {
+  width: min(640px, 62vw);
+  height: 10px;
+  background: var(--learn-track);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.learn-progress-fill {
+  height: 100%;
+  background: var(--learn-progress);
+  border-radius: inherit;
+  transition: width 180ms ease;
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .learn-topbar {
+    height: 56px;
+  }
+
+  .learn-kb-mascot {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .learn-topbar-title {
+    font-size: var(--text-sm);
+  }
+
+  .learn-icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .learn-tiles {
+    gap: 5px;
+    padding-top: 32px;
+  }
+
+  .learn-tile {
+    border-width: 2px;
+    border-radius: var(--radius);
+  }
+
+  .learn-kb-card {
+    --learn-key-size: clamp(15px, 3.6vw, 22px);
+    border-radius: var(--radius-lg);
+    padding: 8px 6px;
+  }
+
+  .learn-hands {
+    height: clamp(96px, 15vh, 140px);
+  }
+
+  .learn-hand {
+    width: clamp(96px, 24vw, 140px);
+  }
+
+  .learn-start-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-height: 700px) {
+  .learn-hands {
+    display: none;
+  }
+
+  .learn-stage {
+    padding-top: 12px;
+  }
+
+  .learn-tiles {
+    padding-top: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .learn-kb-mascot {
+    animation: none;
+  }
+
+  .learn-tile.is-wrong,
+  .learn-tile-slot.is-wrong .learn-tile {
+    animation: none;
+  }
+
+  .learn-progress-fill {
+    transition: none;
+  }
+}

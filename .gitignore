@@ -1,0 +1,94 @@
+# ── OS noise ────────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ── Editors and local workspace metadata ────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.kilo/
+.qoder/
+.plan/
+
+# ── Python / backend ────────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+develop-eggs/
+downloads/
+eggs/
+sdist/
+wheels/
+pip-wheel-metadata/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+nosetests.xml
+test-results.xml
+
+# ── Node / frontend / server ────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+.yarn/
+coverage/
+.nyc_output/
+.vite/
+.cache/
+.parcel-cache/
+.turbo/
+.next/
+.nuxt/
+.output/
+.vercel/
+.netlify/
+*.tsbuildinfo
+.eslintcache
+
+# ── Environment files and secrets ───────────────────────────────────────────
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# ── Local databases ─────────────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# ── Logs and throwaway test output ──────────────────────────────────────────
+*.log
+frontend/test-output.txt
+
+# ── Local scratch files / duplicate root asset ──────────────────────────────
+backend/_repro.py
+/3dlogo.glb

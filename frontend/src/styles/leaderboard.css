@@ -1,0 +1,571 @@
+/* ----------------------------------------------------------------------------
+   LEADERBOARD
+   Podium first: the top three are the reason the page exists, so they get the
+   vertical hierarchy of a real podium (2nd left, 1st centre and tallest, 3rd
+   right) and a metal treatment that reads at a glance. Everything below is a
+   calm hairline table so the numbers stay comparable.
+   ---------------------------------------------------------------------------- */
+
+.lb-podium {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(8px, 1.4vw, 20px);
+  width: min(100%, 940px);
+  margin: 0 auto var(--space-6);
+  padding-top: 20px;
+}
+
+.lb-podium-card {
+  --lb-metal: var(--text-muted);
+  --lb-metal-soft: color-mix(in srgb, var(--lb-metal) 16%, transparent);
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto auto;
+  justify-items: center;
+  align-content: end;
+  gap: 6px;
+  width: 100%;
+  min-height: 230px;
+  padding: clamp(18px, 2vw, 28px) clamp(10px, 1.4vw, 18px)
+    clamp(16px, 1.8vw, 22px);
+  border: 1px solid color-mix(in srgb, var(--lb-metal) 36%, var(--border));
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(
+      120% 80% at 50% 0%,
+      var(--lb-metal-soft),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--surface-raised) 92%, var(--lb-metal)),
+      var(--surface)
+    );
+  box-shadow:
+    0 18px 40px -24px hsl(var(--shadow-color) / 0.55),
+    inset 0 1px 0 color-mix(in srgb, var(--lb-metal) 26%, transparent);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform var(--transition),
+    box-shadow var(--transition),
+    border-color var(--transition);
+}
+
+.lb-podium-card:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--lb-metal) 62%, var(--border));
+  box-shadow:
+    0 24px 52px -24px hsl(var(--shadow-color) / 0.62),
+    inset 0 1px 0 color-mix(in srgb, var(--lb-metal) 40%, transparent);
+}
+
+.lb-podium-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.lb-podium-card:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.lb-podium-card--1 {
+  --lb-metal: #f5c542;
+  min-height: 312px;
+  padding-top: clamp(34px, 3.4vw, 48px);
+  border-width: 1.5px;
+  box-shadow:
+    0 26px 60px -26px rgba(245, 197, 66, 0.45),
+    0 0 0 1px rgba(245, 197, 66, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.lb-podium-card--2 {
+  --lb-metal: #c7d2dd;
+  min-height: 258px;
+}
+
+.lb-podium-card--3 {
+  --lb-metal: #d18a52;
+  min-height: 230px;
+}
+
+.lb-podium-card.is-you {
+  outline: 2px solid color-mix(in srgb, var(--accent) 62%, transparent);
+  outline-offset: 3px;
+}
+
+.lb-podium-crown {
+  position: absolute;
+  top: -21px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #f5c542;
+  filter: drop-shadow(0 5px 12px rgba(245, 197, 66, 0.55));
+}
+
+.lb-podium-place {
+  font-family: var(--font-mono);
+  font-size: clamp(2.4rem, 4.6vw, 3.6rem);
+  font-weight: var(--weight-bold, 800);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: color-mix(in srgb, var(--lb-metal) 68%, transparent);
+}
+
+.lb-podium-card--1 .lb-podium-place {
+  font-size: clamp(3.1rem, 5.8vw, 4.75rem);
+  color: var(--lb-metal);
+  text-shadow: 0 0 26px rgba(245, 197, 66, 0.38);
+}
+
+.lb-podium-avatar {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 50%;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--lb-metal) 78%, #fff),
+    color-mix(in srgb, var(--lb-metal) 55%, transparent)
+  );
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--lb-metal) 55%, transparent);
+}
+
+.lb-podium-card--1 .lb-podium-avatar {
+  padding: 4px;
+  box-shadow: 0 10px 26px -10px rgba(245, 197, 66, 0.6);
+}
+
+.lb-podium-empty-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px dashed var(--border-strong);
+  color: var(--text-subtle);
+  font-size: var(--text-lg);
+}
+
+.lb-podium-body {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  width: 100%;
+}
+
+.lb-podium-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold, 600);
+  color: var(--text);
+}
+
+.lb-podium-card--1 .lb-podium-name {
+  font-size: var(--text-md);
+}
+
+.lb-podium-wpm {
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold, 800);
+  color: var(--text);
+  line-height: 1.1;
+}
+
+.lb-podium-card--1 .lb-podium-wpm {
+  font-size: var(--text-2xl);
+  color: #f5c542;
+}
+
+.lb-podium-wpm span {
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.lb-podium-sub {
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+}
+
+.lb-podium-prestige {
+  margin-top: 4px;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold, 600);
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  color: var(--lb-metal);
+  border: 1px solid color-mix(in srgb, var(--lb-metal) 40%, transparent);
+  background: color-mix(in srgb, var(--lb-metal) 12%, transparent);
+}
+
+.lb-podium-you {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+/* Table ------------------------------------------------------------- */
+
+.lb-row.is-you {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.lb-row.is-you:hover {
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+
+.lb-change {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--text-subtle);
+}
+
+.lb-change.is-up {
+  color: var(--correct);
+}
+
+.lb-change.is-down {
+  color: var(--danger, #e5484d);
+}
+
+/* Responsive -------------------------------------------------------- */
+
+@media (max-width: 760px) {
+  .lb-podium {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    gap: 10px;
+    padding-top: 12px;
+  }
+
+  .lb-podium-card,
+  .lb-podium-card--1,
+  .lb-podium-card--2,
+  .lb-podium-card--3 {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: center;
+    justify-items: start;
+    gap: 12px;
+    min-height: 0;
+    padding: 12px 14px;
+    text-align: left;
+  }
+
+  .lb-podium-card--1 {
+    order: -1;
+    padding-block: 16px;
+  }
+
+  .lb-podium-place {
+    font-size: 1.6rem;
+    min-width: 1.2ch;
+    text-align: center;
+  }
+
+  .lb-podium-card--1 .lb-podium-place {
+    font-size: 2rem;
+  }
+
+  .lb-podium-crown {
+    top: 50%;
+    left: 6px;
+    width: 14px;
+    height: 14px;
+    transform: translateY(-50%) rotate(-18deg);
+    filter: none;
+  }
+
+  .lb-podium-card--1 .lb-podium-place {
+    margin-left: 10px;
+  }
+
+  .lb-podium-body {
+    justify-items: start;
+  }
+
+  .lb-podium-wpm,
+  .lb-podium-card--1 .lb-podium-wpm {
+    font-size: var(--text-md);
+  }
+
+  .lb-podium-you {
+    position: static;
+    grid-column: 3;
+    justify-self: end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-podium-card {
+    transition: none;
+  }
+  .lb-podium-card:hover:not(:disabled) {
+    transform: none;
+  }
+}
+/* ── Compact board sidebar and streamlined results column ────────── */
+
+.lb-layout {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-5);
+}
+
+.lb-sidebar {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lb-filter-panel {
+  overflow: hidden;
+}
+
+.lb-filter-section {
+  padding: 11px 12px;
+}
+
+.lb-filter-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  color: var(--text-subtle);
+  font-size: 10px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.lb-filter-list {
+  display: grid;
+  gap: 3px;
+}
+
+.lb-filter {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: left;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.lb-filter:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--text);
+}
+
+.lb-filter.is-active {
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text);
+  box-shadow: inset 0 1px 0 var(--glass-specular);
+}
+
+.lb-filter__meta {
+  flex-shrink: 0;
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.lb-filter.is-active .lb-filter__meta {
+  color: var(--accent);
+}
+
+.lb-filter-divider {
+  height: 1px;
+  margin: 0 12px;
+  background: var(--glass-border);
+}
+
+.lb-filter-chip-row {
+  display: flex;
+  gap: 5px;
+}
+
+.lb-chip {
+  flex: 1;
+  padding: 5px 7px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+  font-size: 11px;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.lb-chip:hover {
+  color: var(--text);
+}
+
+.lb-chip.is-active {
+  border-color: color-mix(in srgb, var(--accent) 52%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.lb-select {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.lb-select:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  outline-offset: 1px;
+}
+
+.lb-title-panel {
+  display: grid;
+  gap: 8px;
+}
+
+.lb-results {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.lb-results > .card,
+.lb-results > [class*="glass"] {
+  min-width: 0;
+  flex: 1;
+}
+
+.lb-board-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.lb-board-title {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 1.4vw, 1.2rem);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.lb-board-sub {
+  margin-top: 2px;
+  color: var(--text-subtle);
+  font-size: 11px;
+}
+
+.lb-live-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--correct) 24%, var(--glass-border));
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.lb-live-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--correct);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--correct) 70%, transparent);
+}
+
+.lb-you {
+  flex-wrap: wrap;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .lb-filter-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .lb-layout {
+    grid-template-columns: 208px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .lb-sidebar {
+    position: sticky;
+    top: calc(var(--navbar-height) + 16px);
+  }
+}
+
+@media (max-width: 1023px) {
+  .lb-filter-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lb-filter-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lb-filter-divider {
+    margin: 0 12px;
+  }
+
+  .lb-podium {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 639px) {
+  .lb-filter-section {
+    padding: 10px;
+  }
+
+  .lb-board-intro {
+    align-items: flex-start;
+  }
+
+  .lb-live-chip {
+    display: none;
+  }
+}

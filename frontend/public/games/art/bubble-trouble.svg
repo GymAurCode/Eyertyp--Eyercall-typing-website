@@ -1,0 +1,263 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" role="img" aria-label="Green word bubbles bouncing over a red sky while a chain fires upwards from a small blue character">
+  <defs>
+    <!-- The game's own sky, darkened so the tile sits in the site's night. -->
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a1200"/>
+      <stop offset="0.32" stop-color="#6b0505"/>
+      <stop offset="0.62" stop-color="#b30a10"/>
+      <stop offset="1" stop-color="#d1446f"/>
+    </linearGradient>
+
+    <!-- The bubble: a green sphere with a highlight at the top left. -->
+    <radialGradient id="bubble" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#8dff8d"/>
+      <stop offset="0.45" stop-color="#3fd44a"/>
+      <stop offset="1" stop-color="#00801c"/>
+    </radialGradient>
+
+    <!-- The same sphere in the other colours the game uses. -->
+    <radialGradient id="bubbleBlue" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#a4c3ff"/>
+      <stop offset="0.45" stop-color="#4f7fe0"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </radialGradient>
+    <radialGradient id="bubbleMagenta" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#ffc0e6"/>
+      <stop offset="0.45" stop-color="#e5599e"/>
+      <stop offset="1" stop-color="#86106a"/>
+    </radialGradient>
+    <radialGradient id="bubbleCyan" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#a8f4ff"/>
+      <stop offset="0.45" stop-color="#2fb6d6"/>
+      <stop offset="1" stop-color="#06688c"/>
+    </radialGradient>
+
+    <linearGradient id="shirt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5aa0ee"/>
+      <stop offset="1" stop-color="#2c5fb0"/>
+    </linearGradient>
+
+    <radialGradient id="warm" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff0a10" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ff0a10" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="vig" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#05060c" stop-opacity="0.6"/>
+      <stop offset="0.34" stop-color="#05060c" stop-opacity="0"/>
+      <stop offset="0.7" stop-color="#05060c" stop-opacity="0"/>
+      <stop offset="1" stop-color="#05060c" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="450" fill="url(#sky)"/>
+  <ellipse cx="400" cy="300" rx="420" ry="200" fill="url(#warm)"/>
+
+  <!-- The spiky ceiling the bubbles bounce off. -->
+  <g fill="#d8d8d8" opacity="0.85">
+    <path d="M0 0 L4 12 L8 0 Z"/>
+    <path d="M8 0 L12 12 L16 0 Z"/>
+    <path d="M16 0 L20 12 L24 0 Z"/>
+    <path d="M24 0 L28 12 L32 0 Z"/>
+    <path d="M32 0 L36 12 L40 0 Z"/>
+    <path d="M40 0 L44 12 L48 0 Z"/>
+    <path d="M48 0 L52 12 L56 0 Z"/>
+    <path d="M56 0 L60 12 L64 0 Z"/>
+    <path d="M64 0 L68 12 L72 0 Z"/>
+    <path d="M72 0 L76 12 L80 0 Z"/>
+    <path d="M80 0 L84 12 L88 0 Z"/>
+    <path d="M88 0 L92 12 L96 0 Z"/>
+    <path d="M96 0 L100 12 L104 0 Z"/>
+    <path d="M104 0 L108 12 L112 0 Z"/>
+    <path d="M112 0 L116 12 L120 0 Z"/>
+    <path d="M120 0 L124 12 L128 0 Z"/>
+    <path d="M128 0 L132 12 L136 0 Z"/>
+    <path d="M136 0 L140 12 L144 0 Z"/>
+    <path d="M144 0 L148 12 L152 0 Z"/>
+    <path d="M152 0 L156 12 L160 0 Z"/>
+    <path d="M160 0 L164 12 L168 0 Z"/>
+    <path d="M168 0 L172 12 L176 0 Z"/>
+    <path d="M176 0 L180 12 L184 0 Z"/>
+    <path d="M184 0 L188 12 L192 0 Z"/>
+    <path d="M192 0 L196 12 L200 0 Z"/>
+    <path d="M200 0 L204 12 L208 0 Z"/>
+    <path d="M208 0 L212 12 L216 0 Z"/>
+    <path d="M216 0 L220 12 L224 0 Z"/>
+    <path d="M224 0 L228 12 L232 0 Z"/>
+    <path d="M232 0 L236 12 L240 0 Z"/>
+    <path d="M240 0 L244 12 L248 0 Z"/>
+    <path d="M248 0 L252 12 L256 0 Z"/>
+    <path d="M256 0 L260 12 L264 0 Z"/>
+    <path d="M264 0 L268 12 L272 0 Z"/>
+    <path d="M272 0 L276 12 L280 0 Z"/>
+    <path d="M280 0 L284 12 L288 0 Z"/>
+    <path d="M288 0 L292 12 L296 0 Z"/>
+    <path d="M296 0 L300 12 L304 0 Z"/>
+    <path d="M304 0 L308 12 L312 0 Z"/>
+    <path d="M312 0 L316 12 L320 0 Z"/>
+    <path d="M320 0 L324 12 L328 0 Z"/>
+    <path d="M328 0 L332 12 L336 0 Z"/>
+    <path d="M336 0 L340 12 L344 0 Z"/>
+    <path d="M344 0 L348 12 L352 0 Z"/>
+    <path d="M352 0 L356 12 L360 0 Z"/>
+    <path d="M360 0 L364 12 L368 0 Z"/>
+    <path d="M368 0 L372 12 L376 0 Z"/>
+    <path d="M376 0 L380 12 L384 0 Z"/>
+    <path d="M384 0 L388 12 L392 0 Z"/>
+    <path d="M392 0 L396 12 L400 0 Z"/>
+    <path d="M400 0 L404 12 L408 0 Z"/>
+    <path d="M408 0 L412 12 L416 0 Z"/>
+    <path d="M416 0 L420 12 L424 0 Z"/>
+    <path d="M424 0 L428 12 L432 0 Z"/>
+    <path d="M432 0 L436 12 L440 0 Z"/>
+    <path d="M440 0 L444 12 L448 0 Z"/>
+    <path d="M448 0 L452 12 L456 0 Z"/>
+    <path d="M456 0 L460 12 L464 0 Z"/>
+    <path d="M464 0 L468 12 L472 0 Z"/>
+    <path d="M472 0 L476 12 L480 0 Z"/>
+    <path d="M480 0 L484 12 L488 0 Z"/>
+    <path d="M488 0 L492 12 L496 0 Z"/>
+    <path d="M496 0 L500 12 L504 0 Z"/>
+    <path d="M504 0 L508 12 L512 0 Z"/>
+    <path d="M512 0 L516 12 L520 0 Z"/>
+    <path d="M520 0 L524 12 L528 0 Z"/>
+    <path d="M528 0 L532 12 L536 0 Z"/>
+    <path d="M536 0 L540 12 L544 0 Z"/>
+    <path d="M544 0 L548 12 L552 0 Z"/>
+    <path d="M552 0 L556 12 L560 0 Z"/>
+    <path d="M560 0 L564 12 L568 0 Z"/>
+    <path d="M568 0 L572 12 L576 0 Z"/>
+    <path d="M576 0 L580 12 L584 0 Z"/>
+    <path d="M584 0 L588 12 L592 0 Z"/>
+    <path d="M592 0 L596 12 L600 0 Z"/>
+    <path d="M600 0 L604 12 L608 0 Z"/>
+    <path d="M608 0 L612 12 L616 0 Z"/>
+    <path d="M616 0 L620 12 L624 0 Z"/>
+    <path d="M624 0 L628 12 L632 0 Z"/>
+    <path d="M632 0 L636 12 L640 0 Z"/>
+    <path d="M640 0 L644 12 L648 0 Z"/>
+    <path d="M648 0 L652 12 L656 0 Z"/>
+    <path d="M656 0 L660 12 L664 0 Z"/>
+    <path d="M664 0 L668 12 L672 0 Z"/>
+    <path d="M672 0 L676 12 L680 0 Z"/>
+    <path d="M680 0 L684 12 L688 0 Z"/>
+    <path d="M688 0 L692 12 L696 0 Z"/>
+    <path d="M696 0 L700 12 L704 0 Z"/>
+    <path d="M704 0 L708 12 L712 0 Z"/>
+    <path d="M712 0 L716 12 L720 0 Z"/>
+    <path d="M720 0 L724 12 L728 0 Z"/>
+    <path d="M728 0 L732 12 L736 0 Z"/>
+    <path d="M736 0 L740 12 L744 0 Z"/>
+    <path d="M744 0 L748 12 L752 0 Z"/>
+    <path d="M752 0 L756 12 L760 0 Z"/>
+    <path d="M760 0 L764 12 L768 0 Z"/>
+    <path d="M768 0 L772 12 L776 0 Z"/>
+    <path d="M776 0 L780 12 L784 0 Z"/>
+    <path d="M784 0 L788 12 L792 0 Z"/>
+    <path d="M792 0 L796 12 L800 0 Z"/>
+  </g>
+
+  <!-- A small bubble, off to the right. -->
+  <g>
+    <circle cx="654" cy="268" r="30" fill="url(#bubbleMagenta)"/>
+    <circle cx="644" cy="258" r="8" fill="#ffffff" opacity="0.25"/>
+    <text x="654" y="269" text-anchor="middle" dominant-baseline="middle"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="17" font-weight="bold" fill="#ffffff"
+          stroke="#000000" stroke-opacity="0.55" stroke-width="3" paint-order="stroke">sun</text>
+  </g>
+
+  <!-- The targeted bubble: a yellow ring, and the typed letters in yellow. -->
+  <g>
+    <circle cx="243" cy="184" r="54" fill="url(#bubble)"/>
+    <circle cx="225" cy="166" r="15" fill="#ffffff" opacity="0.26"/>
+    <circle cx="243" cy="184" r="54" fill="none" stroke="#ffe600" stroke-width="4"/>
+    <text x="243" y="185" text-anchor="middle" dominant-baseline="middle"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="26" font-weight="bold"
+          stroke="#000000" stroke-opacity="0.6" stroke-width="3.5" paint-order="stroke">
+      <tspan fill="#ffe600">app</tspan><tspan fill="#ffffff">le</tspan>
+    </text>
+  </g>
+
+  <!-- A middle bubble. -->
+  <g>
+    <circle cx="520" cy="112" r="40" fill="url(#bubbleBlue)"/>
+    <circle cx="506" cy="98" r="11" fill="#ffffff" opacity="0.24"/>
+    <text x="520" y="113" text-anchor="middle" dominant-baseline="middle"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="21" font-weight="bold" fill="#ffffff"
+          stroke="#000000" stroke-opacity="0.55" stroke-width="3" paint-order="stroke">star</text>
+  </g>
+
+  <!-- And a cyan one, coming up behind them. -->
+  <g>
+    <circle cx="646" cy="66" r="26" fill="url(#bubbleCyan)"/>
+    <circle cx="638" cy="58" r="7" fill="#ffffff" opacity="0.22"/>
+    <text x="646" y="67" text-anchor="middle" dominant-baseline="middle"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="15" font-weight="bold" fill="#ffffff"
+          stroke="#000000" stroke-opacity="0.55" stroke-width="2.5" paint-order="stroke">ice</text>
+  </g>
+
+  <!-- The chain, climbing out of the player towards the targeted bubble. -->
+  <g stroke-linecap="round">
+    <path d="M400 402 L243 232" stroke="#0c0c12" stroke-opacity="0.45" stroke-width="7"/>
+    <g fill="none" stroke-width="4">
+      <ellipse cx="392" cy="392" rx="3" ry="8" stroke="#eef0f8" transform="rotate(28 392 392)"/>
+      <ellipse cx="377" cy="374" rx="3" ry="8" stroke="#8d93a3" transform="rotate(28 377 374)"/>
+      <ellipse cx="362" cy="356" rx="3" ry="8" stroke="#eef0f8" transform="rotate(28 362 356)"/>
+      <ellipse cx="347" cy="338" rx="3" ry="8" stroke="#8d93a3" transform="rotate(28 347 338)"/>
+      <ellipse cx="332" cy="320" rx="3" ry="8" stroke="#eef0f8" transform="rotate(28 332 320)"/>
+      <ellipse cx="317" cy="302" rx="3" ry="8" stroke="#8d93a3" transform="rotate(28 317 302)"/>
+      <ellipse cx="302" cy="284" rx="3" ry="8" stroke="#eef0f8" transform="rotate(28 302 284)"/>
+      <ellipse cx="287" cy="266" rx="3" ry="8" stroke="#8d93a3" transform="rotate(28 287 266)"/>
+      <ellipse cx="272" cy="248" rx="3" ry="8" stroke="#eef0f8" transform="rotate(28 272 248)"/>
+      <ellipse cx="257" cy="230" rx="3" ry="8" stroke="#8d93a3" transform="rotate(28 257 230)"/>
+    </g>
+    <path d="M243 214 L234 236 L252 236 Z" fill="#ffd23a" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+
+  <!-- The player, in the game's own colours. -->
+  <g transform="translate(400 436) scale(0.86)">
+    <ellipse cx="0" cy="0" rx="22" ry="5.5" fill="#000000" opacity="0.35"/>
+
+    <g stroke="#27345e" stroke-width="7" stroke-linecap="round">
+      <path d="M-5 -20 L-6 -7"/>
+      <path d="M5 -20 L6 -7"/>
+    </g>
+
+    <g fill="#f4f4f4" stroke="#333333" stroke-width="1.2">
+      <ellipse cx="-7" cy="-3" rx="8" ry="4"/>
+      <ellipse cx="7" cy="-3" rx="8" ry="4"/>
+    </g>
+
+    <path d="M-9 -42 L9 -42 Q14 -30 11 -18 L-11 -18 Q-14 -30 -9 -42 Z" fill="url(#shirt)"/>
+    <rect x="-11" y="-21" width="22" height="3" fill="#f2c230"/>
+
+    <g stroke="#3b78cf" stroke-width="6" stroke-linecap="round">
+      <path d="M-9 -38 L-15 -50"/>
+      <path d="M9 -38 L15 -50"/>
+    </g>
+
+    <g fill="#f2c29b" stroke="#8a5a3a" stroke-width="1.2">
+      <circle cx="-16" cy="-53" r="4.5"/>
+      <circle cx="16" cy="-53" r="4.5"/>
+      <circle cx="0" cy="-52" r="13"/>
+    </g>
+
+    <path d="M-13.5 -54 A13.5 13.5 0 0 1 13.5 -54 Z" fill="#4a2c17"/>
+
+    <g fill="#ffffff">
+      <circle cx="-5" cy="-51" r="3.6"/>
+      <circle cx="5" cy="-51" r="3.6"/>
+    </g>
+    <g fill="#000000">
+      <circle cx="-5" cy="-52.5" r="1.8"/>
+      <circle cx="5" cy="-52.5" r="1.8"/>
+    </g>
+    <path d="M-3.9 -47.4 A4 4 0 0 0 3.9 -47.4" fill="none" stroke="#6a3a28" stroke-width="1.5"/>
+  </g>
+
+  <rect width="800" height="450" fill="url(#vig)"/>
+</svg>

@@ -1,0 +1,522 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   TYPING CRICKET
+
+   The game was originally a standalone HTML document: its colours lived on
+   `:root`, its layout on `body`, and its controls used ids such as `#game` and
+   generic `button` selectors.
+
+   Everything below is scoped to `.tc-root`, which is the only element the game
+   module is allowed to touch. The original custom properties are re-declared
+   on that container rather than on `:root`, so they cannot change the rest of
+   the application, and every id has a `tc-` prefix. Keyframes are prefixed too.
+   The visual values themselves are the original ones. */
+
+.tc-page {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #121212;
+  color: #F3F3F3;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* ── Application chrome: the way back to the library ─────────────── */
+
+.tc-topbar {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: calc(38px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px))
+    0 max(12px, env(safe-area-inset-left, 0px));
+  background: #121212;
+  border-bottom: 1px solid #333333;
+}
+
+.tc-app-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid #333333;
+  background: #1C1C1C;
+  color: #9F9F9F;
+  font: 600 12px/1 system-ui, sans-serif;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.tc-app-back:hover {
+  color: #F3F3F3;
+  border-color: #4B4B4B;
+}
+
+.tc-app-title {
+  color: #9F9F9F;
+  font: 700 11px/1 system-ui, sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* ── The game's own container ────────────────────────────────────── */
+
+.tc-root {
+  --bg: #121212;
+  --pn: #1C1C1C;
+  --tx: #F3F3F3;
+  --mu: #9F9F9F;
+  --ac: #43C0B1;
+  --ye: #C1C1C1;
+  --rd: #808080;
+  --bd: #333333;
+
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: radial-gradient(circle at 50% 0, var(--pn), var(--bg));
+  color: var(--tx);
+  font: 16px system-ui, sans-serif;
+  overscroll-behavior: contain;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tc-root *,
+.tc-root *::before,
+.tc-root *::after {
+  box-sizing: border-box;
+}
+
+.tc-root .hid {
+  display: none !important;
+}
+
+.tc-root .scr {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 28px 18px;
+  text-align: center;
+}
+
+.tc-root h1 {
+  margin: 6px 0;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tc-root h1 b {
+  color: var(--ac);
+}
+
+.tc-root h2 {
+  color: var(--tx);
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.tc-root p {
+  color: var(--mu);
+}
+
+.tc-root .row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+
+.tc-root button {
+  padding: 10px 16px;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  background: var(--pn);
+  color: var(--tx);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tc-root button.on {
+  border-color: var(--ac);
+  background: var(--ac);
+  color: #2F9C90;
+  font-weight: 700;
+}
+
+.tc-root .big {
+  margin-top: 10px;
+  padding: 14px 30px;
+  border: 0;
+  background: var(--ac);
+  color: #2F9C90;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.tc-root .lb {
+  margin-top: 12px;
+  color: var(--mu);
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.tc-root .coin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  margin: 16px auto;
+  border: 4px solid #7D7D7D;
+  border-radius: 50%;
+  background: radial-gradient(#E0E0E0, #9E9E9E);
+  box-shadow: 0 6px 20px #0006;
+  color: #505050;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.tc-root .spin {
+  animation: tc-sp 1s;
+}
+
+@keyframes tc-sp {
+  to {
+    transform: rotateY(1440deg);
+  }
+}
+
+/* ── Match layout ────────────────────────────────────────────────── */
+
+.tc-root #tc-game {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 900px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 10px;
+}
+
+.tc-root #tc-hud {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  background: var(--pn);
+}
+
+.tc-root #tc-sc {
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.tc-root #tc-ov {
+  color: var(--mu);
+}
+
+.tc-root #tc-info {
+  color: var(--ye);
+  font-size: 13px;
+  text-align: right;
+}
+
+.tc-root #tc-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 200px;
+  max-height: 52vh;
+  overflow: hidden;
+  border: 1px solid var(--bd);
+  border-radius: 16px;
+  background: #212121;
+}
+
+.tc-root canvas,
+.tc-root #tc-c3 {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tc-root #tc-c3 canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.tc-root #tc-tg {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.tc-root #tc-pop {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: #000b;
+  color: #fff;
+  font-size: clamp(20px, 5vw, 30px);
+  font-weight: 900;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.tc-root .pp {
+  animation: tc-pp 1.8s;
+}
+
+@keyframes tc-pp {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-12px);
+  }
+  12%,
+  80% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%);
+  }
+}
+
+/* ── Typing panel ────────────────────────────────────────────────── */
+
+.tc-root #tc-pan {
+  flex: 0 0 auto;
+  padding: 12px;
+  border: 1px solid var(--bd);
+  border-radius: 16px;
+  background: var(--pn);
+  text-align: center;
+}
+
+.tc-root #tc-st {
+  min-height: 20px;
+  color: var(--mu);
+  font-size: 14px;
+}
+
+.tc-root #tc-com {
+  min-height: 20px;
+  color: var(--ye);
+  font-size: 14px;
+}
+
+.tc-root #tc-word {
+  margin: 6px 0;
+  font: 800 clamp(20px, 5.2vw, 34px) / 1.3 ui-monospace, monospace;
+  letter-spacing: 2px;
+}
+
+.tc-root #tc-word i {
+  color: var(--mu);
+  font-style: normal;
+}
+
+.tc-root #tc-word i.ok {
+  color: var(--ac);
+}
+
+.tc-root #tc-word i.cur {
+  border-bottom: 3px solid var(--ye);
+  color: var(--tx);
+}
+
+.tc-root .shake {
+  animation: tc-sk 0.2s;
+}
+
+@keyframes tc-sk {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+.tc-root #tc-in {
+  width: 100%;
+  max-width: 420px;
+  padding: 12px;
+  border: 2px solid var(--bd);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--tx);
+  font-size: 20px;
+  text-align: center;
+}
+
+.tc-root #tc-tb {
+  width: 100%;
+  max-width: 420px;
+  height: 5px;
+  margin: 6px auto;
+  border-radius: 3px;
+  background: var(--rd);
+}
+
+.tc-root #tc-chips {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  margin-top: 8px;
+}
+
+.tc-root .ch {
+  min-width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bd);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+.tc-root .ch.b {
+  background: var(--ac);
+  color: #2F9C90;
+}
+
+.tc-root .ch.w {
+  background: var(--rd);
+}
+
+.tc-root .ch.x {
+  background: var(--ye);
+  color: #222;
+}
+
+.tc-root #tc-cue {
+  margin-bottom: 6px;
+  padding: 7px;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.tc-root .c0 {
+  background: rgba(128, 128, 128, 0.2);
+  color: var(--rd);
+}
+
+.tc-root .c1 {
+  background: var(--ac);
+  color: #2F9C90;
+  animation: tc-pls 0.5s infinite alternate;
+}
+
+.tc-root .c2 {
+  background: var(--bd);
+  color: var(--mu);
+}
+
+@keyframes tc-pls {
+  to {
+    transform: scale(1.04);
+  }
+}
+
+.tc-root #tc-in.rdy {
+  border-color: var(--ac);
+  box-shadow: 0 0 16px var(--ac);
+}
+
+.tc-root #tc-wpm {
+  min-height: 26px;
+  color: var(--ye);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+/* ── Modal (toss results, over analytics, innings, result) ───────── */
+
+.tc-root #tc-md {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000b;
+}
+
+.tc-root #tc-md > div {
+  width: 92%;
+  max-width: 460px;
+  padding: 26px;
+  border: 1px solid var(--bd);
+  border-radius: 18px;
+  background: var(--pn);
+  text-align: center;
+}
+
+/* The modal is fixed, so it has to own its own vertical scrolling on a short
+   phone: the analytics card can be taller than the viewport. */
+@media (max-height: 520px) {
+  .tc-root #tc-md {
+    align-items: flex-start;
+    overflow-y: auto;
+    padding: 12px 0;
+  }
+}
+
+/* ── Small screens ───────────────────────────────────────────────── */
+
+@media (max-width: 420px) {
+  .tc-root .scr {
+    padding: 20px 14px;
+  }
+
+  .tc-root h1 {
+    font-size: 30px;
+  }
+
+  .tc-root #tc-game {
+    padding: 8px;
+  }
+
+  .tc-root #tc-hud {
+    padding: 7px 11px;
+  }
+
+  .tc-root #tc-sc {
+    font-size: 24px;
+  }
+
+  .tc-root #tc-info {
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,109 @@
+/*
+ * The three "arcade" games — Word Stack, Balloon Pop and Cipher Breaker — are
+ * shipped as standalone HTML files in `public/games/` and embedded here in
+ * an iframe so their CSS, key handling and canvas drawing cannot collide with
+ * the surrounding React app. The wrapper below gives the iframe a back bar
+ * (the only piece of chrome the iframe itself does not provide) and a stage
+ * that fills the rest of the layout cell.
+ */
+
+.arcade-game {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.arcade-iframe-bar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  font-family: var(--font-body);
+}
+
+.arcade-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill-strong);
+  color: var(--text-mid);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--glass-transition),
+    border-color var(--glass-transition),
+    color var(--glass-transition);
+}
+
+.arcade-back:hover {
+  background: var(--glass-fill-strong);
+  color: var(--text-hi);
+  border-color: var(--glass-border-hi);
+}
+
+.arcade-back:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.arcade-iframe-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-mid);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arcade-iframe-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  /*
+   * The iframe's document paints its own background gradient, so the stage
+   * is intentionally transparent — a coloured tile behind it would flash
+   * through the iframe before the game overwrites it.
+   */
+  background: transparent;
+}
+
+.arcade-iframe-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: transparent;
+}
+
+@media (max-width: 479px) {
+  .arcade-iframe-bar {
+    padding: 6px 8px;
+  }
+  .arcade-back {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .arcade-iframe-title {
+    font-size: 13px;
+  }
+}

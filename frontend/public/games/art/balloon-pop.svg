@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" role="img" aria-label="Balloons floating up, one bursting mid-air">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#080911"/>
+      <stop offset="0.5" stop-color="#12131f"/>
+      <stop offset="1" stop-color="#1b1a2b"/>
+    </linearGradient>
+    <linearGradient id="string" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8e9ea" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#e8e9ea" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="burst" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffc24b" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffc24b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="warm" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f59e0b" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vig" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#05060c" stop-opacity="0.55"/>
+      <stop offset="0.36" stop-color="#05060c" stop-opacity="0"/>
+      <stop offset="0.72" stop-color="#05060c" stop-opacity="0"/>
+      <stop offset="1" stop-color="#05060c" stop-opacity="0.9"/>
+    </linearGradient>
+
+    <path id="balloon" d="M0 -58 C28 -58 46 -34 46 -4 C46 22 30 44 12 54 C10 61 5 64 0 64 C-5 64 -10 61 -12 54 C-30 44 -46 22 -46 -4 C-46 -34 -28 -58 0 -58 Z"/>
+  </defs>
+
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <ellipse cx="420" cy="420" rx="460" ry="200" fill="url(#warm)"/>
+
+  <!-- Strings first, so the balloons sit over them. -->
+  <g fill="none" stroke="url(#string)" stroke-width="2" stroke-linecap="round">
+    <path d="M150 234 C150 300 128 344 116 450"/>
+    <path d="M330 167 C330 230 306 280 292 450"/>
+    <path d="M500 212 C500 280 476 330 462 450"/>
+    <path d="M660 171 C660 236 640 290 628 450"/>
+    <path d="M618 356 C618 396 606 420 600 450"/>
+  </g>
+
+  <!-- Back row of balloons. -->
+  <use href="#balloon" fill="#2dd4bf" transform="translate(330 120) scale(0.75)" opacity="0.9"/>
+  <ellipse cx="316" cy="106" rx="12" ry="16" fill="#ffffff" opacity="0.22" transform="rotate(-20 316 106)"/>
+
+  <use href="#balloon" fill="#60a5fa" transform="translate(660 130) scale(0.7)" opacity="0.85"/>
+  <ellipse cx="649" cy="118" rx="10" ry="14" fill="#ffffff" opacity="0.2" transform="rotate(-20 649 118)"/>
+
+  <!-- Front row. -->
+  <use href="#balloon" fill="#ffc24b" transform="translate(150 175) scale(0.95)"/>
+  <ellipse cx="134" cy="158" rx="15" ry="21" fill="#ffffff" opacity="0.26" transform="rotate(-20 134 158)"/>
+  <ellipse cx="150" cy="200" rx="34" ry="30" fill="#0b0c14" opacity="0.16"/>
+
+  <use href="#balloon" fill="#8b5cf6" transform="translate(500 165) scale(0.85)"/>
+  <ellipse cx="486" cy="150" rx="13" ry="19" fill="#ffffff" opacity="0.26" transform="rotate(-20 486 150)"/>
+  <ellipse cx="500" cy="188" rx="30" ry="26" fill="#0b0c14" opacity="0.16"/>
+
+  <!-- The burst. -->
+  <ellipse cx="618" cy="296" rx="140" ry="118" fill="url(#burst)"/>
+  <g stroke="#ffd27a" stroke-width="4" stroke-linecap="round" opacity="0.9">
+    <path d="M618 296 L618 242"/>
+    <path d="M618 296 L676 262"/>
+    <path d="M618 296 L688 308"/>
+    <path d="M618 296 L654 358"/>
+    <path d="M618 296 L580 360"/>
+    <path d="M618 296 L546 310"/>
+    <path d="M618 296 L562 258"/>
+  </g>
+  <circle cx="618" cy="296" r="20" fill="none" stroke="#ffe4a3" stroke-width="3" opacity="0.8"/>
+  <circle cx="618" cy="296" r="38" fill="none" stroke="#ffe4a3" stroke-width="2" opacity="0.45"/>
+  <g fill="#ffd27a" opacity="0.95">
+    <path d="M586 254 l10 -19 l8 20 z"/>
+    <path d="M668 298 l19 -7 l-13 15 z"/>
+    <path d="M600 352 l13 17 l1 -22 z"/>
+    <path d="M644 242 l16 -16 l-4 21 z"/>
+    <path d="M534 292 l17 -10 l-11 17 z"/>
+  </g>
+
+  <!-- Two halves falling away from the pop. -->
+  <path d="M590 250 C562 264 554 292 565 310 C584 322 610 306 613 284 C615 267 604 255 590 250 Z" fill="#fb7185" opacity="0.95"/>
+  <path d="M646 250 C674 264 682 292 671 310 C652 322 626 306 623 284 C621 267 632 255 646 250 Z" fill="#fb7185" opacity="0.95"/>
+
+  <!-- A word being typed, caught mid-flight. -->
+  <g>
+    <rect x="228" y="248" width="148" height="32" rx="10" fill="#0d0e17" opacity="0.75"/>
+    <rect x="228" y="248" width="148" height="32" rx="10" fill="none" stroke="#ffc24b" stroke-opacity="0.45"/>
+    <g fill="#e8e9ea" opacity="0.82">
+      <rect x="244" y="260" width="13" height="8" rx="2"/>
+      <rect x="263" y="260" width="19" height="8" rx="2"/>
+      <rect x="288" y="260" width="10" height="8" rx="2"/>
+      <rect x="304" y="260" width="16" height="8" rx="2"/>
+      <rect x="326" y="260" width="9" height="8" rx="2" opacity="0.3"/>
+      <rect x="341" y="260" width="13" height="8" rx="2" opacity="0.3"/>
+    </g>
+    <rect x="362" y="259" width="3" height="10" fill="#ffc24b"/>
+  </g>
+
+  <rect width="800" height="450" fill="url(#vig)"/>
+</svg>

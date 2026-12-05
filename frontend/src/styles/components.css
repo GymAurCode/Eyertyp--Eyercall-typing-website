@@ -1,0 +1,1350 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   COMPONENT PRIMITIVES
+   Reusable classes backing the <Button/> <Input/> <Toggle/> <Card/> <Modal/>
+   primitives in src/components/ui. Every form control in the app uses these,
+   so focus rings, padding and disabled states can never drift apart.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── Button ────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--transition), border-color var(--transition),
+    color var(--transition), opacity var(--transition);
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-contrast);
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn-secondary:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.btn-ghost:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.btn-danger {
+  background: var(--incorrect-soft);
+  color: var(--incorrect);
+  border-color: transparent;
+}
+
+.btn-danger:hover {
+  background: var(--incorrect);
+  color: var(--accent-contrast);
+}
+
+.btn-sm {
+  height: 28px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.btn-lg {
+  height: 44px;
+  padding: 0 var(--space-5);
+  font-size: var(--text-base);
+}
+
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* ── Input / textarea / select ─────────────────────────────── */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.field-label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+
+.input,
+.textarea,
+.select {
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--space-3);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: var(--text-sm);
+  transition: border-color var(--transition), box-shadow var(--transition),
+    background-color var(--transition);
+}
+
+.textarea {
+  height: auto;
+  min-height: 88px;
+  padding: var(--space-3);
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--text-subtle);
+}
+
+.input:hover:not(:disabled),
+.textarea:hover:not(:disabled),
+.select:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.input:focus-visible,
+.textarea:focus-visible,
+.select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.input:disabled,
+.textarea:disabled,
+.select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.input[aria-invalid="true"],
+.textarea[aria-invalid="true"] {
+  border-color: var(--incorrect);
+}
+
+.input[aria-invalid="true"]:focus-visible,
+.textarea[aria-invalid="true"]:focus-visible {
+  box-shadow: 0 0 0 3px var(--incorrect-soft);
+}
+
+.select {
+  appearance: none;
+  padding-right: var(--space-7);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 17px) calc(50% + 1px),
+    calc(100% - 12px) calc(50% + 1px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.field-error {
+  font-size: var(--text-xs);
+  color: var(--incorrect);
+}
+
+.field-hint {
+  font-size: var(--text-xs);
+  color: var(--text-subtle);
+}
+
+/* ── Range slider ──────────────────────────────────────────── */
+.range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--border);
+  cursor: pointer;
+}
+
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  cursor: pointer;
+  transition: transform var(--transition-fast);
+}
+
+.range::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  cursor: pointer;
+}
+
+/* ── Card ──────────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+
+.card-flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.card-title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+/* ── Toggle ────────────────────────────────────────────────── */
+.toggle {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 40px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+
+.toggle[data-state="on"] {
+  background: var(--accent);
+}
+
+.toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--knob);
+  transition: transform var(--transition);
+}
+
+.toggle[data-state="on"] .toggle-thumb {
+  transform: translateX(18px);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Segmented control / pills ─────────────────────────────── */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.segmented-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 26px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.segmented-item:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.segmented-item[aria-pressed="true"],
+.segmented-item[data-active="true"] {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.segmented-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ── Badge ─────────────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.badge-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.badge-success {
+  background: var(--correct-soft);
+  color: var(--correct);
+}
+
+.badge-danger {
+  background: var(--incorrect-soft);
+  color: var(--incorrect);
+}
+
+.badge-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.badge-neutral {
+  background: var(--surface-hover);
+  color: var(--text-muted);
+}
+
+/* ── Stat readout ──────────────────────────────────────────── */
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stat-label {
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.stat-value {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.stat-sm .stat-value {
+  font-size: var(--text-md);
+}
+
+/* ── Table ─────────────────────────────────────────────────── */
+.table {
+  width: 100%;
+  font-size: var(--text-sm);
+}
+
+.table th {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table tbody tr {
+  transition: background-color var(--transition-fast);
+}
+
+.table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.table-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ── Skeleton ──────────────────────────────────────────────── */
+.skeleton {
+  background: var(--skeleton);
+  border-radius: var(--radius);
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--skeleton-hi),
+    transparent
+  );
+  animation: skeletonShimmer 1.4s infinite;
+}
+
+@keyframes skeletonShimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* ── Empty state ───────────────────────────────────────────── */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-5);
+  text-align: center;
+}
+
+.empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--surface-hover);
+  color: var(--text-subtle);
+}
+
+.empty-title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  color: var(--text);
+}
+
+.empty-body {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  max-width: 44ch;
+}
+
+/* ── Tooltip ───────────────────────────────────────────────── */
+.tooltip {
+  position: relative;
+  display: inline-flex;
+}
+
+.tooltip-content {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--transition-fast), visibility var(--transition-fast);
+  z-index: var(--z-dropdown);
+  box-shadow: 0 4px 12px hsl(var(--shadow-color) / 0.18);
+}
+
+.tooltip:hover .tooltip-content,
+.tooltip:focus-within .tooltip-content {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ── Divider label ─────────────────────────────────────────── */
+.divider-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.divider-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   LIQUID GLASS PRIMITIVES
+   ════════════════════════════════════════════════════════════════════════════
+
+   Three classes and one mixin-ish pattern, and everything else in the app is
+   built from them.
+
+   `.glass`            the material itself — fill, blur, bevel, thickness, shadow
+   `.glass-panel`      `.glass` plus the inner padding a content panel needs
+   `.glass-inset`      the inverse: a recessed well, for things *inside* a panel
+
+   Why a class and not a component
+   ───────────────────────────────
+   Most of what needs glass in this app is an existing element with an existing
+   class name — `.card` on a leaderboard panel, `.menu` on a dropdown, `.toolbar`
+   on the test controls. Restyling those in place keeps every page's markup, its
+   test ids and its accessibility tree untouched. A `<Glass>` wrapper component
+   would have meant editing every call site and re-checking all of them, for the
+   same pixels.
+
+   The bevel
+   ─────────
+   `.glass::before` draws the lit top edge as a 1px gradient inset from the top.
+   This is the single detail that does most of the work: without it a translucent
+   panel is a rectangle with a border, and with it, it has a visible top surface
+   catching light. It is one pseudo-element and no extra DOM.
+
+   It is `pointer-events: none` and sits at `z-index: -1` beneath the content, so
+   it can never intercept a click on whatever the panel actually contains.
+   */
+
+/* ── The material ─────────────────────────────────────────────── */
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-brightness));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-brightness));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  box-shadow:
+    /* The thickness: denser at the bottom, so the panel has a lit top and a
+       weighted base rather than reading as a flat cut-out. */
+    inset 0 1px 0 0 var(--glass-specular),
+    inset 0 -1px 0 0 var(--glass-thickness),
+    var(--shadow-2);
+}
+
+/*
+ * The lit top edge.
+ *
+ * A mask rather than a second border: a real top border can only be one flat
+ * colour, and a flat 1px line is the thing that makes glass look like a CSS box.
+ * A gradient that fades out over ~40% of the panel height reads as a bevel.
+ *
+ * `inset: 0` with a 1px ring and a vertical fade, drawn *behind* the content.
+ */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    to bottom,
+    var(--glass-specular) 0%,
+    transparent 40%
+  );
+  -webkit-mask:
+    linear-gradient(var(--glass-mask) 0 0) content-box,
+    linear-gradient(var(--glass-mask) 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(var(--glass-mask) 0 0) content-box,
+    linear-gradient(var(--glass-mask) 0 0);
+  mask-composite: exclude;
+  padding: 1px;
+  pointer-events: none;
+}
+
+/* ── Content panel ────────────────────────────────────────────── */
+.glass-panel {
+  padding: var(--space-5);
+}
+
+/*
+ * A recessed well.
+ *
+ * The inverse of `.glass`: instead of sitting above the page it is pressed *into*
+ * it. This is what the typing surface uses, and why — see `test.css` for the
+ * full reasoning, which is really about keeping the characters legible.
+ */
+.glass-inset {
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-sm));
+  backdrop-filter: blur(var(--glass-blur-sm));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius-sm);
+  /* Inverted from `.glass`: the highlight is on the *bottom* inner edge, because
+     a well is lit from its rim, not from above. */
+  box-shadow:
+    inset 0 1px 2px 0 var(--glass-thickness),
+    inset 0 -1px 0 0 var(--glass-specular);
+}
+
+/* ── Hover ────────────────────────────────────────────────────── */
+
+/*
+ * A 1px lift, and only on surfaces that hold no text the user is reading.
+ *
+ * Applied to cards, buttons and nav links via `:hover` only when the pointer is
+ * actually over the element — never on the typing surface, where a moving shadow
+ * under a caret is a distraction.
+ */
+.glass-hover {
+  transition:
+    transform var(--glass-transition),
+    box-shadow var(--glass-transition),
+    border-color var(--glass-transition),
+    background-color var(--glass-transition);
+}
+
+.glass-hover:hover {
+  transform: translateY(calc(var(--glass-lift) * -1));
+  border-color: var(--glass-border-strong);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular),
+    inset 0 -1px 0 0 var(--glass-thickness),
+    var(--shadow-3);
+}
+
+/* Press feedback. 1px *down*, and no shadow — a pressed surface is closer to the
+   page, so the shadow has to go or it would still look raised. */
+.glass-hover:active {
+  transform: translateY(0);
+  box-shadow:
+    inset 0 1px 2px 0 var(--glass-thickness),
+    var(--shadow-1);
+}
+
+/* ── Card, restyled as glass ──────────────────────────────────── */
+
+/*
+ * `.card` becomes the material.
+ *
+ * This is the one place the redesign overrides a component's whole look rather
+ * than adding a class beside it, and it is deliberate: every page in the app
+ * already uses `.card`, so this gives the entire product a consistent surface
+ * without touching a single page component.
+ */
+.card {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-brightness));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-brightness));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  padding: var(--space-5);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular),
+    inset 0 -1px 0 0 var(--glass-thickness),
+    var(--shadow-2);
+}
+
+/* The bevel, matching `.glass`. */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    to bottom,
+    var(--glass-specular) 0%,
+    transparent 40%
+  );
+  -webkit-mask:
+    linear-gradient(var(--glass-mask) 0 0) content-box,
+    linear-gradient(var(--glass-mask) 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(var(--glass-mask) 0 0) content-box,
+    linear-gradient(var(--glass-mask) 0 0);
+  mask-composite: exclude;
+  padding: 1px;
+  pointer-events: none;
+}
+
+.card {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Cards that are links or buttons get the lift. Plain containers do not — a
+   card that is not interactive should sit still. */
+a.card:hover,
+button.card:hover,
+.card.glass-hover:hover {
+  transform: translateY(calc(var(--glass-lift) * -1));
+  border-color: var(--glass-border-strong);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular),
+    inset 0 -1px 0 0 var(--glass-thickness),
+    var(--shadow-3);
+  transition:
+    transform var(--glass-transition),
+    box-shadow var(--glass-transition),
+    border-color var(--glass-transition);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   CONTROLS, TABLES AND STATES — the rest of the material
+   ════════════════════════════════════════════════════════════════════════════
+
+   Buttons keep their existing variants — the redesign is not allowed to break a
+   test that queries `btn-primary` — but they get the material's press behaviour
+   and a specular top edge, which is what makes a solid button read as part of the
+   same object family as the panels around it. */
+
+/* ── Buttons ───────────────────────────────────────────────────── */
+
+.btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    background-color var(--transition),
+    border-color var(--transition),
+    color var(--transition),
+    box-shadow var(--transition),
+    transform var(--transition-fast);
+}
+
+/*
+ * Press feedback.
+ *
+ * 1px down and a reduced shadow, on every variant. A button that does not move
+ * under the finger is the fastest way to make an otherwise good interface feel
+ * unresponsive, and this is the cheapest possible fix — two properties, no extra
+ * element.
+ */
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.btn-primary {
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular),
+    0 1px 2px hsl(var(--shadow-color) / 0.2);
+}
+
+.btn-secondary {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur-sm));
+  backdrop-filter: blur(var(--glass-blur-sm));
+  border-color: var(--glass-border-strong);
+  box-shadow: inset 0 1px 0 0 var(--glass-specular);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--glass-fill-strong);
+  border-color: var(--glass-border-strong);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+/* ── Inputs ────────────────────────────────────────────────────── */
+
+/*
+ * A recessed well.
+ *
+ * An input is a hole in the panel, not another panel stacked on top of it, so it
+ * takes `.glass-inset`'s treatment rather than `.glass`'s: the shadow is inward on
+ * the top edge. This is a small thing that makes a form read as a surface with
+ * fields cut into it, which is what a form is.
+ */
+.input,
+.select,
+.textarea {
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 1px 2px 0 var(--glass-thickness);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.input:hover:not(:disabled),
+.select:hover:not(:disabled),
+.textarea:hover:not(:disabled) {
+  border-color: var(--glass-border-strong);
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 1px 2px 0 var(--glass-thickness),
+    0 0 0 3px var(--accent-a20);
+}
+
+/* ── Segmented control ─────────────────────────────────────────── */
+
+/*
+ * A track with a raised thumb.
+ *
+ * The track is a well; the selected item is a small glass pill sitting above it.
+ * This is the same relationship as the active nav link and the host's start
+ * button, applied everywhere: *selection* is shown by elevation, not by a
+ * saturated fill.
+ */
+.segmented {
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 1px 2px 0 var(--glass-thickness);
+}
+
+/*
+ * Opt-in wrapping, for a filter with more options than a phone is wide.
+ *
+ * `.segmented-item` is `nowrap` on purpose — a filter option must never break
+ * across two lines. So a five-option group is one 515px row, and because a flex
+ * item will not shrink below its min-content width, that row used to push the
+ * Games page off the side of a 390px screen. `max-width` lets the control shrink
+ * to the space it has and `flex-wrap` puts the overflow on a second row.
+ */
+.segmented-wrap {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.segmented-item[aria-checked="true"],
+.segmented-item.is-active {
+  background: var(--glass-fill-strong);
+  border-color: var(--glass-border-strong);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular),
+    0 1px 2px hsl(var(--shadow-color) / 0.14);
+  color: var(--text);
+}
+
+/* ── Toggle ────────────────────────────────────────────────────── */
+
+.toggle {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 2px 0 var(--glass-thickness);
+  transition: background-color var(--transition), border-color var(--transition);
+}
+
+.toggle-thumb {
+  box-shadow:
+    0 1px 2px hsl(var(--shadow-color) / 0.28),
+    0 0 0 0.5px hsl(var(--shadow-color) / 0.12);
+}
+
+/* ── Tables ────────────────────────────────────────────────────── */
+
+/*
+ * Rows separated by hairlines and nothing else.
+ *
+ * A leaderboard is 50 rows; zebra striping or per-row fills at that size is a
+ * wall of colour that makes the numbers harder to compare, which is the only
+ * reason the page exists. The hierarchy comes from weight on the top three and a
+ * hairline between rows.
+ */
+.table th {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  /* Sticky, so a 50-row leaderboard keeps its column labels while scrolling.
+     The background is the glass fill at full strength because a sticky header
+     with a translucent background lets rows show through it as they scroll. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border-bottom: 1px solid var(--glass-border-strong);
+}
+
+.table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.table tbody tr {
+  transition: background-color var(--transition-fast);
+}
+
+.table tbody tr:hover {
+  /* 3%, not 6%. A hover tint on a row of numbers has to be felt, not read. */
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+.table-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ── Badges ────────────────────────────────────────────────────── */
+
+/*
+ * Tints, not solids.
+ *
+ * A badge sits inside a panel, so a fully saturated chip is the loudest thing on
+ * the page. 12–20% of the state colour over the panel, with the colour doing the
+ * work — enough to read "success" or "warning" at a glance, quiet enough that the
+ * numbers beside it still dominate.
+ */
+.badge {
+  border: 1px solid transparent;
+}
+
+.badge-accent {
+  color: var(--accent);
+  background: var(--accent-a12);
+  border-color: var(--accent-a25);
+}
+
+.badge-success {
+  color: var(--correct);
+  background: var(--correct-a20);
+  border-color: var(--correct-a20);
+}
+
+.badge-danger {
+  color: var(--incorrect);
+  background: var(--incorrect-a15);
+  border-color: var(--incorrect-a20);
+}
+
+.badge-warning {
+  color: var(--warning);
+  background: var(--warning-a20);
+  border-color: var(--warning-a30);
+}
+
+.badge-neutral {
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border-color: var(--glass-border);
+}
+
+/* ── Empty and loading states ───────────────────────────────────── */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-5);
+  text-align: center;
+}
+
+.empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  color: var(--text-subtle);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  border: 1px solid var(--glass-border);
+}
+
+.skeleton {
+  background: var(--skeleton);
+  border-radius: var(--radius-md);
+}
+
+/* ── Notices ───────────────────────────────────────────────────── */
+
+.notice {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur-sm));
+  backdrop-filter: blur(var(--glass-blur-sm));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 1px 0 0 var(--glass-specular);
+}
+
+.notice-danger {
+  background: var(--incorrect-a10);
+  border-color: var(--incorrect-a20);
+}
+
+/* ── Tooltip ───────────────────────────────────────────────────── */
+
+.tooltip-content {
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--shadow-2);
+}
+
+/* ── Dialog ────────────────────────────────────────────────────── */
+
+/*
+ * The dialog is the most opaque glass in the app.
+ *
+ * A modal has to fully occlude the page behind it, or the content underneath
+ * competes with the content in front — and an accessibility requirement says the
+ * same thing: while a dialog is open it is the only thing a screen reader should
+ * be offering.
+ *
+ * `Modal.tsx` renders its panel as `.card`, which is now glass, so the panel is
+ * already handled. What is needed here is the *scrim*: the inline `--overlay` on
+ * the backdrop element is opaque enough to hide the page but not to soften it, so
+ * the glass panel above it has nothing to refract and reads as a flat card.
+ *
+ * A 4px blur on the scrim is the whole fix, and it is cheap because it is applied
+ * to one full-screen element that is only in the tree while a dialog is open.
+ */
+.modal-scrim {
+  -webkit-backdrop-filter: blur(4px) saturate(120%);
+  backdrop-filter: blur(4px) saturate(120%);
+}
+
+/*
+ * Dialogs and modals specifically, as opposed to every other `.card`.
+ *
+ * `.card` is the right default for a panel sitting *within* a page, where the
+ * background behind it is content the user may still want to see. A dialog is the
+ * opposite case, so it gets a higher fill and a larger blur, and it is the only
+ * place in the app that goes past `--glass-fill-strong`.
+ */
+.modal-panel {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-lg)) saturate(var(--glass-sat-high)) brightness(var(--glass-brightness));
+  backdrop-filter: blur(var(--glass-blur-lg)) saturate(var(--glass-sat-high)) brightness(var(--glass-brightness));
+  border-color: var(--glass-border-strong);
+  border-radius: var(--glass-radius-lg);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular),
+    inset 0 -1px 0 0 var(--glass-thickness),
+    var(--shadow-3);
+}
+
+/* ── Achievements ─────────────────────────────────────────────── */
+
+/*
+ * A grid of forty cards, two of which the user cares about.
+ *
+ * Every card is identical neutral glass. The unlocked state is carried by the icon
+ * chip filling with the accent and by the title going to full contrast — so a
+ * glance at the grid reads as "mostly locked, some done" instead of as a wall of
+ * coloured tiles competing with itself.
+ *
+ * Locked is *quieter*, not dimmer: `--text-subtle` on the name is enough to make
+ * the difference obvious without making the locked cards unreadable, which is the
+ * failure mode when "locked" is styled as "disabled".
+ */
+.ach-card {
+  padding: var(--space-4);
+  transition:
+    border-color var(--glass-transition),
+    box-shadow var(--glass-transition);
+}
+
+/* Hover is a border and a shadow, never a lift: at 40 cards a lift on hover makes
+   the whole grid appear to ripple as the pointer crosses it. */
+.ach-card:hover {
+  border-color: var(--glass-border-strong);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular),
+    inset 0 -1px 0 0 var(--glass-thickness),
+    var(--shadow-3);
+}
+
+.ach-name {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  transition: color var(--transition-fast);
+}
+
+.ach-card[data-unlocked="true"] .ach-name {
+  color: var(--text);
+}
+
+/*
+ * The icon chip.
+ *
+ * A recessed well when locked, a filled accent chip when unlocked. Both states
+ * are the same 40px square, so the grid keeps its rhythm — a locked card is not
+ * allowed to be smaller than an unlocked one.
+ */
+.ach-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  color: var(--text-subtle);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 2px 0 var(--glass-thickness);
+  transition:
+    background-color var(--glass-transition),
+    color var(--glass-transition),
+    box-shadow var(--glass-transition);
+}
+
+.ach-card[data-unlocked="true"] .ach-icon {
+  color: var(--accent-contrast);
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular),
+    0 1px 3px hsl(var(--shadow-color) / 0.22);
+}
+
+/*
+ * The unlock progress bar.
+ *
+ * 6px, and the track is the well. A 12px bar at the top of a progress page reads
+ * as a chart; this reads as "how much of this is done", which is the question.
+ */
+.ach-progress-track {
+  height: 6px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 1px 1px 0 var(--glass-thickness);
+}
+
+.ach-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 1px 0 0 var(--glass-specular);
+  transition: width var(--glass-transition);
+}
+
+/* Compact achievement cards: information-rich, but sized so four fit in a
+   desktop row and two still fit on a phone without clipping the description. */
+.ach-card--compact {
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--radius-lg);
+}
+
+.ach-card--compact .ach-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+}
+
+.ach-card--compact .ach-name {
+  line-height: 1.25;
+}
+
+.ach-card--compact .ach-progress-track {
+  height: 4px;
+}
+
+.ach-card--compact[data-category="titles"][data-unlocked="true"] {
+  border-color: color-mix(in srgb, var(--title-violet) 38%, var(--glass-border));
+}
+
+.ach-card--compact[data-category="seasonal"][data-unlocked="true"] {
+  border-color: color-mix(in srgb, var(--title-teal) 34%, var(--glass-border));
+}
+
+/* ── Leaderboard ───────────────────────────────────────────────── */
+
+/*
+ * A ranked list.
+ *
+ * Three states, and they are separated by *weight and a hairline*, not by colour:
+ *
+ *   default        `--text-muted` name, transparent background
+ *   data-self      full-contrast name, a 2px accent rule down the left edge
+ *   data-selected  a recessed well behind the whole row
+ *
+ * The left rule is doing the work of "this one is you", and it is on the left edge
+ * rather than as a background because a tinted row competes with the selection
+ * tint and with the hover tint, and three tints on a table is a colour chart.
+ *
+ * This replaced inline `rgba(139,92,246,...)` styles with imperative
+ * `onMouseEnter` handlers, which meant the rows could not follow a theme change
+ * without a re-render and were purple in all four of them.
+ */
+.lb-row {
+  display: table-row;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  transition: background-color var(--transition-fast);
+}
+
+/* The row is a real table row so header and body columns stay aligned. */
+.lb-row[data-self="true"] > td:first-child {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.lb-row:hover {
+  /* 3%. Felt, not read — a hover tint on a row of numbers has to be subtle or it
+     becomes the thing you are reading instead of the numbers. */
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+.lb-row[data-self="true"] {
+  border-left-color: var(--accent);
+  background: var(--accent-a04);
+}
+
+.lb-row[data-selected="true"] {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  box-shadow: inset 0 0 0 1px var(--glass-border);
+}
+
+/* The "You" tag. A hairline pill, not a filled one — it is a label on a row that
+   is already marked by the left rule, so it does not need to be loud. */
+.lb-you-tag {
+  padding: 1px var(--space-1);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  color: var(--accent);
+  background: var(--accent-a12);
+  border: 1px solid var(--accent-a25);
+  border-radius: var(--radius-sm);
+}
+
+/* The icon in a stat tile, and in "your rank". */
+.lb-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--radius);
+  background: var(--accent-a10);
+  border: 1px solid var(--accent-a20);
+  box-shadow: inset 0 1px 0 0 var(--glass-specular);
+}
+
+/*
+ * The "your rank" callout.
+ *
+ * A well rather than a glass panel: it is a single row of information inside a
+ * card, and a second translucent panel inside a translucent panel is what produces
+ * the muddy look this redesign is removing.
+ */
+.lb-your-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--accent-a06);
+  border: 1px solid var(--accent-a20);
+}
+
+/* The player detail panel on the right of the table. */
+.player-panel {
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur-lg)) saturate(var(--glass-sat)) brightness(var(--glass-brightness));
+  backdrop-filter: blur(var(--glass-blur-lg)) saturate(var(--glass-sat)) brightness(var(--glass-brightness));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular),
+    var(--shadow-3);
+}

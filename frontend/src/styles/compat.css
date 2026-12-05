@@ -1,0 +1,193 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   COMPATIBILITY LAYER
+   Legacy CSS variable names + legacy class names remapped onto the new tokens.
+   Sub-apps (Learning Academy, Games, Multiplayer, Profile, History) still
+   reference these; this keeps them on-palette so nothing renders off-theme.
+   Do not add new styles here — extend components.css / layout.css instead.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+:root,
+[data-theme="dark"],
+[data-theme="light"],
+[data-theme="midnight"],
+[data-theme="nord"] {
+  /* ── Legacy colour aliases ───────────────────────────────── */
+  --bg-0: var(--bg);
+  --bg-1: var(--bg-secondary);
+  --bg-2: var(--surface);
+  --bg-3: var(--border);
+
+  --text-hi: var(--text);
+  --text-mid: var(--text-muted);
+  --text-low: var(--text-subtle);
+
+  --bg-alt: var(--bg-secondary);
+  --panel: var(--surface);
+  --panel-soft: var(--bg-secondary);
+  --sidebar: var(--bg-secondary);
+  --sidebar-bg: var(--bg);
+
+  --ink: var(--text);
+  --ink-soft: var(--text-muted);
+  --card-bg: var(--surface);
+  --card-border: var(--border);
+  --main: var(--text);
+  --sub: var(--text-muted);
+  --sub-alt: var(--text-subtle);
+
+  --error: var(--incorrect);
+
+  /* ── Legacy "glass" aliases ──────────────────────────────────
+     THESE NAMES NOW BELONG TO THE LIQUID GLASS MATERIAL, NOT TO THE OLD FLAT
+     SURFACES.
+
+     Until this redesign they aliased to opaque `--surface` / `--border`, which is
+     why the games grid looked like a set of flat cards. `tokens.css` defines the
+     real material under these same names, and because `compat.css` loads *after*
+     `tokens.css` at equal specificity, whatever is written here wins.
+
+     So these were silently overriding the entire glass system with a flat fill —
+     every `.card`, `.toolbar`, `.menu` and `.navbar-inner` in the app was opaque.
+     They are removed here, which lets the material in `tokens.css` resolve, and
+     only the genuinely-legacy names (`--spec-*`, `--glass-shadow`, and the
+     `-hi`/`-strong` spellings that the material does not define) are aliased on.
+
+     The removal is deliberate rather than a re-declaration to something else:
+     aliasing them again to a flat colour would reintroduce the exact bug this
+     removes. */
+  --glass-border-hi: var(--glass-border-strong);
+  --glass-shadow: var(--shadow-2);
+  --spec-top: var(--glass-specular);
+  --spec-bottom: var(--glass-thickness);
+
+  --key-fill: var(--bg-secondary);
+  --key-border: var(--border);
+  --key-text: var(--text-muted);
+
+  /* ── Legacy accent gradient, now single-colour teal ──────── */
+  --gradient: var(--accent);
+  --active-fill: var(--accent);
+
+  /* ── Legacy test tokens ──────────────────────────────────── */
+  --test-bg: var(--bg);
+  --test-surface: var(--surface);
+  --test-border: var(--border);
+  --test-text: var(--text);
+  --test-text-muted: var(--text-muted);
+  --test-text-dim: var(--text-subtle);
+  --test-accent: var(--accent);
+  --test-error: var(--incorrect);
+  --test-correct: var(--correct);
+  --test-grid: var(--border);
+  --test-graph-line: var(--accent);
+  --test-graph-secondary: var(--border-strong);
+
+  /* ── Legacy 4D / finger palettes, desaturated to the theme ── */
+  --td4-violet: var(--accent);
+  --td4-violet-d: var(--accent-hover);
+  --td4-violet-dd: var(--accent-soft);
+  --td4-pink: var(--incorrect);
+  --td4-pink-d: var(--incorrect);
+  --td4-pink-dd: var(--incorrect-soft);
+  --td4-mint: var(--correct);
+  --td4-mint-d: var(--correct);
+  --td4-mint-dd: var(--correct-soft);
+  --td4-amber: var(--warning);
+  --td4-amber-d: var(--warning);
+  --td4-amber-dd: var(--warning-soft);
+  --td4-ink: var(--text);
+  --td4-muted: var(--text-muted);
+  --td4-faint: var(--text-subtle);
+
+  --fpinky: var(--incorrect);
+  --fring: var(--warning);
+  --fmiddle: var(--warning);
+  --findex: var(--accent);
+  --fthumb: var(--text-muted);
+
+  /* ── Legacy typography aliases ───────────────────────────── */
+  --font-display: var(--font-sans);
+  --font-body: var(--font-sans);
+  --font-family: var(--font-mono);
+  --font-size: 22px;
+  --font-weight: 400;
+  --line-height: 1.5;
+}
+
+/* ── Legacy utility classes ────────────────────────────────── */
+.no-underline {
+  text-decoration: none;
+}
+
+.rounded-card {
+  border-radius: var(--radius-lg);
+}
+
+/* Old SettingsPage toggle, still referenced by a few components. */
+.toggle-track {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 40px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+
+.toggle-track.on {
+  background: var(--accent);
+}
+
+.toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--knob);
+  transition: transform var(--transition);
+}
+
+.toggle-track.on .toggle-thumb {
+  transform: translateX(18px);
+}
+
+/* Legacy pill buttons -> the new secondary button treatment. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition), border-color var(--transition),
+    color var(--transition);
+}
+
+.pill-inactive {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.pill-inactive:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.pill-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}

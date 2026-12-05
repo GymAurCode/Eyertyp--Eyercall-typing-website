@@ -1,0 +1,1695 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   TYPE RACER
+
+   A lightweight 2D racing game: one dark navy screen, one asphalt track, and
+   the words to type.
+
+   ## The palette is the game's own
+
+   The rest of the app is a reading application, and its theme is warm charcoal
+   in the default and navy in `midnight`. A racing game wants a *world* — a night
+   circuit, not a document — so the game screen carries its own colours, scoped
+   to the game, and the surrounding app keeps its own.
+
+   The accents are blue and purple, used sparingly: the track's kerb, the
+   player's own car, the progress bar. Everything else is grey.
+
+   ## Two screens
+
+   The **garage** is the first screen: the car, the shop, and the mode. The
+   **race** is the second: the HUD, the track, and the words. They share the
+   palette and the type, and they share the road.
+
+   ## Everything fits on one screen
+
+   The game route is `100dvh` with `overflow: hidden`, so the layout is a
+   fixed-height column: the HUD, the track, and the typing panel. Nothing
+   scrolls, and the typing panel is the tallest band because it is the thing
+   the player is actually doing.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+.crk-race,
+.crk-garage,
+.crk-setup,
+.car-lobby {
+  /* The game's world. */
+  --crk-bg: #0F0F0F;
+  --crk-surface: #1A1A1A;
+  --crk-surface-2: #212121;
+  --crk-line: #2F2F2F;
+  --crk-line-soft: #242424;
+  --crk-asphalt: #232323;
+  --crk-asphalt-2: #1C1C1C;
+  --crk-kerb: #D7D7D7;
+  --crk-ink: #EEEEEE;
+  --crk-ink-muted: #9B9B9B;
+  --crk-ink-subtle: #6B6B6B;
+  --crk-accent: #6F6F6F;
+  --crk-accent-2: #43C0B1;
+  --crk-accent-3: #727272;
+  --crk-good: #B8B8B8;
+  --crk-bad: #8E8E8E;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 50% -20%, #252525 0%, transparent 62%),
+    var(--crk-bg);
+  color: var(--crk-ink);
+  font-family: var(--font-sans);
+}
+
+/* ── The car image ──────────────────────────────────────────────────────
+   The cars are photographs of cars seen from above, with the front of the car
+   at the top of the frame. The renderer turns them to face the direction of
+   travel and nothing else — the artwork itself is never altered. */
+
+.crk-car {
+  position: relative;
+  display: inline-block;
+  /* The shine blends with the artwork below it, not with the page. */
+  isolation: isolate;
+}
+
+.crk-car[data-heading="up"] {
+  height: var(--crk-car-len);
+  width: calc(var(--crk-car-len) * var(--crk-car-ar));
+}
+
+.crk-car[data-heading="right"] {
+  width: var(--crk-car-len);
+  height: calc(var(--crk-car-len) * var(--crk-car-ar));
+}
+
+.crk-car-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.crk-car[data-heading="right"] .crk-car-img { transform: rotate(90deg); }
+.crk-car[data-heading="left"] .crk-car-img { transform: rotate(-90deg); }
+
+/* The premium treatment: a glow in the car's own colour. */
+.crk-car[data-premium="true"] .crk-car-img {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--crk-car-accent) 38%, transparent))
+    drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
+}
+
+/*
+ * The specular sweep.
+ *
+ * It is masked with the car's own silhouette, so it lights the paint and not
+ * the space around it, and it is a separate layer above the artwork — the
+ * picture itself is never touched.
+ */
+.crk-car-shine {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    115deg,
+    transparent 40%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 60%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  /*
+   * The mask is the car's own silhouette, so the sweep lights the paint and
+   * not the space around it. The size and the repeat matter as much as the
+   * image: without them the mask tiles and the whole box lights up.
+   */
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: crk-shine 3.6s ease-in-out infinite;
+}
+
+@keyframes crk-shine {
+  0% { background-position: 100% 0; }
+  55%, 100% { background-position: 0% 0; }
+}
+
+/* ── The HUD ────────────────────────────────────────────────────────────
+   One slim row: the figures that matter during a race, the clock, and the
+   controls. Nothing here is bigger than it needs to be, because the typing
+   panel below is the focus. */
+
+.crk-race-hud {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--crk-surface) 72%, transparent);
+}
+
+.crk-race-id {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.crk-race-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid var(--crk-line);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--crk-ink-muted);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.crk-race-back:hover {
+  color: var(--crk-ink);
+  border-color: var(--crk-accent);
+}
+
+.crk-race-titles { min-width: 0; }
+
+.crk-race-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crk-race-mode {
+  margin: 0;
+  font-size: var(--text-2xs);
+  color: var(--crk-ink-subtle);
+  white-space: nowrap;
+}
+
+/* The four live figures. */
+.crk-race-stats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-inline: auto;
+}
+
+.crk-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 3.2rem;
+}
+
+.crk-stat-label {
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--crk-ink-subtle);
+}
+
+.crk-stat-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: var(--crk-ink);
+}
+
+/* The headline figure — the speed — in the accent. */
+.crk-stat[data-emphasis="true"] .crk-stat-value {
+  color: var(--crk-accent-2);
+}
+
+.crk-stat-unit {
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-regular);
+  color: var(--crk-ink-subtle);
+}
+
+.crk-race-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.crk-race-status {
+  font-size: var(--text-xs);
+  color: var(--crk-ink-muted);
+  white-space: nowrap;
+}
+
+/* The race's own progress strip: a mark for every racer, and the finish. */
+.crk-strip {
+  position: relative;
+  width: 150px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--crk-line-soft);
+}
+
+.crk-strip-mark {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: var(--crk-ink-subtle);
+  transition: left 120ms linear;
+}
+
+.crk-strip-mark[data-bot="true"] { background: #545454; }
+
+.crk-strip-mark[data-self="true"] {
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  background: var(--crk-accent-2);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--crk-accent-2) 60%, transparent);
+}
+
+/* The chequered flag at the end of the strip. */
+.crk-strip-flag {
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  bottom: -3px;
+  width: 4px;
+  background: repeating-linear-gradient(
+    180deg,
+    #F2F2F2 0 3px,
+    #181818 3px 6px
+  );
+}
+
+.crk-race-clock {
+  min-width: 3.2rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--crk-ink);
+}
+
+.crk-race-clock[data-low="true"] { color: var(--crk-bad); }
+
+/* The sound toggle: a small round button like the exit one. */
+.crk-race-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--crk-line);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--crk-ink-muted);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.crk-race-icon:hover {
+  color: var(--crk-ink);
+  border-color: var(--crk-accent);
+}
+
+/* ── The track ──────────────────────────────────────────────────────────
+   The track is a world with a distance, and the camera looks at a part of it.
+   The road, the scenery, the start line and the finish line are drawn at
+   their world coordinates and scroll as the camera moves. */
+
+.crk-track-zone {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 200px;
+}
+
+.crk-track-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.crk-track {
+  position: absolute;
+  inset: 0;
+  /*
+   * The road fills the space between the HUD and the typing panel. The band
+   * of tarmac itself is a fixed share of it — the rest is the verge, the
+   * grandstands and the crowd — so a taller screen gives a taller road rather
+   * than a taller strip of empty tarmac.
+   */
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--crk-line-soft);
+  background: #121212;
+  overflow: hidden;
+
+  /* The camera's position in the world. Written by the animation loop. */
+  --crk-cam: 0px;
+}
+
+.crk-track-road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--crk-road-top);
+  height: var(--crk-road-h);
+  background: linear-gradient(180deg, var(--crk-asphalt) 0%, var(--crk-asphalt-2) 100%);
+}
+
+/* The verge above and below the road: the grass, the barriers, the crowd. */
+.crk-track-verge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: linear-gradient(180deg, #131313 0%, #111111 100%);
+}
+
+.crk-track-verge-top { top: 0; height: var(--crk-road-top); }
+.crk-track-verge-bottom {
+  top: calc(var(--crk-road-top) + var(--crk-road-h));
+  bottom: 0;
+}
+
+/*
+ * The lane markings.
+ *
+ * They are dashed *along* the road — the dashes are separated in the direction
+ * of travel — which is what makes the scroll speed readable. A solid line
+ * would look the same at any speed, and the speed is the whole point.
+ */
+.crk-track-divider {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc((var(--crk-divider) + 1) / var(--crk-lanes, 3) * 100%);
+  height: 3px;
+  margin-top: -1.5px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 44px,
+    color-mix(in srgb, var(--crk-kerb) 30%, transparent) 44px 78px
+  );
+  background-position-x: calc(var(--crk-cam) * -1);
+}
+
+/* The roadside: grandstands, trees and light poles. */
+.crk-scenery {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.crk-scenery-item {
+  position: absolute;
+  left: 0;
+  transform: translate3d(calc(var(--crk-x) - var(--crk-cam)), 0, 0);
+}
+
+.crk-scenery-item[data-side="top"] { top: 8%; }
+.crk-scenery-item[data-side="bottom"] { top: calc(100% - 9%); }
+
+.crk-scenery-item[data-kind="stand"] {
+  width: 78px;
+  height: 26px;
+  border: 1px solid #3C3C3C;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #292929 0 6px, #363636 6px 12px);
+}
+
+.crk-scenery-item[data-kind="tree"] {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #2F9C90, #2F9C90);
+}
+
+.crk-scenery-item[data-kind="light"] {
+  width: 4px;
+  height: 30px;
+  background: linear-gradient(180deg, #3B3B3B, #212121);
+}
+
+/* The start line, at world zero. */
+.crk-track-start {
+  position: absolute;
+  left: 0;
+  top: var(--crk-road-top);
+  height: var(--crk-road-h);
+  width: 4px;
+  background: color-mix(in srgb, var(--crk-kerb) 55%, transparent);
+}
+
+/* The chequered finish, at the end of the passage. */
+.crk-track-finish {
+  position: absolute;
+  left: 0;
+  top: var(--crk-road-top);
+  height: var(--crk-road-h);
+  width: 30px;
+  transform: translate3d(calc(var(--crk-x) - var(--crk-cam)), 0, 0);
+  /*
+   * A chequered band.
+   *
+   * Four quadrants of a conic gradient, tiled: the light and the dark
+   * alternate, which is what makes a chequered flag read as one.
+   */
+  background-image: conic-gradient(
+    #F2F2F2 0deg 90deg,
+    #181818 90deg 180deg,
+    #F2F2F2 180deg 270deg,
+    #181818 270deg 360deg
+  );
+  background-size: 30px 30px;
+  box-shadow:
+    0 0 0 1px rgba(242, 242, 242, 0.5),
+    0 0 26px rgba(242, 242, 242, 0.25);
+  opacity: 0.96;
+}
+
+/*
+ * The banner over the finish line.
+ *
+ * It stands in the verge above the road, so it is read without covering a
+ * single car.
+ */
+.crk-track-finish-banner {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, #121212 88%, transparent);
+  border: 1px solid rgba(242, 242, 242, 0.35);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.18em;
+  color: #F2F2F2;
+  white-space: nowrap;
+}
+
+/* The run-off past the finish: the road ends where the race ends. */
+.crk-track-runoff {
+  position: absolute;
+  left: 0;
+  top: var(--crk-road-top);
+  height: var(--crk-road-h);
+  width: 8000px;
+  transform: translate3d(calc(var(--crk-x) - var(--crk-cam)), 0, 0);
+  background: linear-gradient(90deg, #121212, #0F0F0F);
+}
+
+/*
+ * The celebration.
+ *
+ * A burst of particles at the finish line, behind the cars. They are plain
+ * spans with a CSS animation — no canvas, no 3D — and they are fired once,
+ * when a racer actually crosses.
+ */
+.crk-fireworks {
+  position: absolute;
+  left: 0;
+  top: calc(var(--crk-road-top) + var(--crk-road-h) / 2);
+  width: 0;
+  height: 0;
+  transform: translate3d(calc(var(--crk-x) - var(--crk-cam)), 0, 0);
+  pointer-events: none;
+  /*
+   * No z-index: the cars are drawn after this in the markup, so the burst
+   * stays behind them and never hides the car that is crossing the line.
+   */
+}
+
+.crk-firework {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--fr);
+  height: var(--fr);
+  border-radius: 50%;
+  background: hsl(var(--fh) 90% 68%);
+  box-shadow: 0 0 10px hsl(var(--fh) 90% 62%);
+  opacity: 0;
+  animation: crk-firework-burst 1.15s cubic-bezier(0.15, 0.7, 0.35, 1) var(--fd) forwards;
+}
+
+@keyframes crk-firework-burst {
+  0% {
+    transform: translate(0, 0) scale(0.4);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--fx), var(--fy)) scale(0.15);
+    opacity: 0;
+  }
+}
+
+/* The stretch of road the cars drive on. */
+.crk-track-run {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--crk-road-top);
+  height: var(--crk-road-h);
+  pointer-events: none;
+}
+
+/* A car on the road. */
+.crk-racer {
+  position: absolute;
+  left: 0;
+  top: calc((var(--crk-lane, 0) + 0.5) / var(--crk-lanes, 3) * 100%);
+  transform: translate3d(calc(var(--crk-x) - var(--crk-cam)), 0, 0)
+    translate(-50%, -50%);
+  will-change: transform;
+}
+
+.crk-racer-car { display: block; line-height: 0; }
+
+.crk-racer[data-self="true"] {
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--crk-accent-2) 40%, transparent));
+}
+
+.crk-racer[data-finished="true"] { opacity: 0.85; }
+
+/*
+ * The name plate.
+ *
+ * It trails the car rather than sitting under it: the lanes are stacked, so
+ * a plate below a car would land on the car in the next lane. Behind the car
+ * is empty road, and a name trailing its car reads like a name tag.
+ */
+.crk-racer-name {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, #0B0B0B 82%, transparent);
+  border: 1px solid var(--crk-line-soft);
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--crk-ink-muted);
+  white-space: nowrap;
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crk-racer[data-self="true"] .crk-racer-name {
+  color: var(--crk-ink);
+  border-color: color-mix(in srgb, var(--crk-accent-2) 45%, transparent);
+}
+
+.crk-racer-bot {
+  padding: 0 4px;
+  border-radius: var(--radius-full);
+  background: var(--crk-line-soft);
+  color: var(--crk-ink-subtle);
+  font-size: 8px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+}
+
+/* ── The countdown ───────────────────────────────────────────────────────
+   Over the track, big, with a short scale animation on each number. */
+
+.crk-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.crk-countdown-num {
+  font-family: var(--font-mono);
+  font-size: clamp(4rem, 15vh, 8.5rem);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  background: linear-gradient(180deg, #ffffff 20%, var(--crk-accent-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 10px 40px rgba(0, 0, 0, 0.75);
+  animation: crk-count-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+
+@keyframes crk-count-pop {
+  0% { transform: scale(0.3); opacity: 0; }
+  55% { transform: scale(1.14); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ── The typing panel ───────────────────────────────────────────────────
+   The biggest band on the screen, because it is the thing the player is
+   doing. The passage is large, the panel is quiet, and the characters are
+   coloured by the app's own rules: bright for correct, red and underlined
+   for wrong, muted for pending, and a soft accent block for the caret. */
+
+.crk-race-type {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--crk-surface) 78%, transparent);
+}
+
+.crk-race-type .words-viewport {
+  background: transparent;
+}
+
+.crk-race-type .tchar.correct { color: var(--crk-ink); }
+.crk-race-type .tchar.incorrect { color: var(--crk-bad); }
+.crk-race-type .tchar.pending { color: var(--crk-ink-subtle); }
+.crk-race-type .tchar.current {
+  color: var(--crk-ink);
+  background: color-mix(in srgb, var(--crk-accent) 30%, transparent);
+}
+
+.crk-race-hint {
+  margin: 0;
+  font-size: var(--text-2xs);
+  color: var(--crk-ink-subtle);
+}
+
+.crk-race-waiting {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  font-size: var(--text-sm);
+  color: var(--crk-ink-muted);
+}
+
+/* ── The garage ─────────────────────────────────────────────────────────
+   The first screen of the game: the car, the shop, and the mode. */
+
+.crk-garage {
+  justify-content: flex-start;
+  overflow: hidden;
+}
+
+.crk-garage-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.crk-garage-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 1px solid var(--crk-line);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--crk-ink-muted);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.crk-garage-back:hover {
+  color: var(--crk-ink);
+  border-color: var(--crk-accent);
+}
+
+.crk-garage-title-block { flex: 1 1 auto; min-width: 0; }
+
+.crk-garage-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+}
+
+.crk-garage-sub {
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  color: var(--crk-ink-muted);
+}
+
+.crk-garage-wallet {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 13px;
+  border: 1px solid color-mix(in srgb, var(--crk-accent-3) 40%, transparent);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--crk-accent-3) 12%, transparent);
+  color: var(--crk-accent-3);
+}
+
+.crk-garage-credits {
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.crk-garage-credits-label {
+  font-size: var(--text-2xs);
+  color: var(--crk-ink-subtle);
+}
+
+.crk-garage-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: var(--space-4);
+}
+
+/* The big preview of the car the player drives. */
+.crk-garage-preview {
+  flex: 0 0 250px;
+  align-self: flex-start;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-3);
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--crk-surface) 62%, transparent);
+  overflow-y: auto;
+}
+
+.crk-garage-preview-art {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+  padding: var(--space-2) 0;
+}
+
+.crk-garage-preview-name {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+.crk-garage-preview-tier {
+  margin: 0;
+  font-size: var(--text-2xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+  color: var(--crk-ink-subtle);
+}
+
+.crk-garage-preview-state {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--crk-ink-muted);
+}
+
+.crk-garage-preview-state[data-owned="true"] { color: var(--crk-good); }
+
+.crk-garage-nick {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.crk-garage-nick .input { width: 100%; }
+
+.crk-garage-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--crk-line-soft);
+}
+
+.crk-garage-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.crk-garage-stats dt {
+  font-size: var(--text-2xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+  color: var(--crk-ink-subtle);
+}
+
+.crk-garage-stats dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The tabs and the panel they switch. */
+.crk-garage-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.crk-garage-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 2px;
+  width: fit-content;
+  padding: 3px;
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--crk-surface) 70%, transparent);
+}
+
+.crk-garage-tab {
+  padding: 6px 16px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--crk-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.crk-garage-tab:hover { color: var(--crk-ink); }
+
+.crk-garage-tab[data-selected="true"] {
+  background: color-mix(in srgb, var(--crk-accent) 24%, transparent);
+  color: var(--crk-ink);
+}
+
+.crk-garage-message {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--crk-surface-2) 70%, transparent);
+  font-size: var(--text-xs);
+  color: var(--crk-ink);
+}
+
+.crk-garage-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+/* The grid of cars. */
+.crk-car-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: var(--space-3);
+}
+
+.crk-grid-empty {
+  margin: 0;
+  padding: var(--space-6);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--crk-ink-muted);
+}
+
+.crk-car-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--crk-surface-2) 66%, transparent);
+  transition: border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.crk-car-tile:hover { border-color: var(--crk-line); }
+
+/* A premium car gets a coloured border and a faint glow of its own colour. */
+.crk-car-tile[data-tier="premium"] {
+  border-color: color-mix(in srgb, var(--crk-car-accent) 45%, transparent);
+  box-shadow: 0 0 22px -12px var(--crk-car-accent);
+}
+
+.crk-car-tile[data-state="equipped"] {
+  border-color: var(--crk-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--crk-accent) 55%, transparent);
+}
+
+.crk-car-tile[data-state="locked"] { opacity: 0.6; }
+
+.crk-car-tile-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 108px;
+}
+
+.crk-car-badge {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  font-size: 9px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+}
+
+.crk-car-badge[data-kind="equipped"] {
+  background: color-mix(in srgb, var(--crk-accent) 26%, transparent);
+  color: var(--crk-accent-2);
+}
+
+.crk-car-badge[data-kind="locked"] {
+  background: var(--crk-line-soft);
+  color: var(--crk-ink-subtle);
+}
+
+.crk-car-tile-name {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: center;
+}
+
+.crk-car-tile-req {
+  font-size: 10px;
+  color: var(--crk-ink-subtle);
+  text-align: center;
+}
+
+.crk-car-tile-price {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--crk-accent-3);
+}
+
+.crk-car-buy,
+.crk-car-equip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  padding: 4px 12px;
+  border: 1px solid var(--crk-line);
+  border-radius: var(--radius-full);
+  background: var(--crk-surface);
+  color: var(--crk-ink);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.crk-car-buy:hover:not(:disabled),
+.crk-car-equip:hover { border-color: var(--crk-accent); }
+
+.crk-car-buy:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* The footer: the way out, and the way into the race. */
+.crk-garage-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--crk-surface) 72%, transparent);
+}
+
+.crk-garage-foot-note {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--crk-ink-muted);
+}
+
+/* ── The setup ──────────────────────────────────────────────────────────
+   The mode selector, inside the garage. */
+
+.crk-race-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.crk-setup-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+.crk-setup-mode {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "icon label"
+    "icon desc";
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--crk-surface) 62%, transparent);
+  color: var(--crk-ink);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.crk-setup-mode:hover {
+  border-color: var(--crk-line);
+  background: color-mix(in srgb, var(--crk-surface) 85%, transparent);
+}
+
+.crk-setup-mode[data-selected="true"] {
+  border-color: var(--crk-accent);
+  background: color-mix(in srgb, var(--crk-accent) 14%, var(--crk-surface));
+}
+
+.crk-setup-mode-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--crk-accent) 18%, transparent);
+  color: var(--crk-accent-2);
+}
+
+.crk-setup-mode-label {
+  grid-area: label;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.crk-setup-mode-desc {
+  grid-area: desc;
+  font-size: var(--text-xs);
+  color: var(--crk-ink-muted);
+}
+
+/* The settings for the chosen mode. */
+.crk-setup-panel {
+  display: flex;
+  flex-wrap: wrap;
+  /* The fields are different heights — a stepper is taller than a select — so
+     they line up by their labels, not by their bottoms. */
+  align-items: flex-start;
+  gap: var(--space-4) var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--crk-surface) 62%, transparent);
+}
+
+.crk-setup-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.crk-setup-field-wide { flex: 1 1 100%; }
+
+/* The opponent count: a stepper, like the one the rest of the app uses. */
+.crk-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.crk-stepper-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--crk-line);
+  border-radius: var(--radius);
+  background: var(--crk-surface-2);
+  color: var(--crk-ink);
+  font-size: var(--text-sm);
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.crk-stepper-btn:hover:not(:disabled) { border-color: var(--crk-accent); }
+
+.crk-stepper-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.crk-stepper-value {
+  min-width: 1.5rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.crk-stepper-unit {
+  font-size: var(--text-xs);
+  color: var(--crk-ink-muted);
+}
+
+.crk-setup-label {
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--crk-ink-subtle);
+}
+
+.crk-setup-panel .select {
+  background: var(--crk-surface-2);
+  border: 1px solid var(--crk-line);
+  color: var(--crk-ink);
+}
+
+.crk-setup-room {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.crk-setup-join {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.crk-setup-join .input {
+  width: 8rem;
+  font-family: var(--font-mono);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  background: var(--crk-surface-2);
+  border: 1px solid var(--crk-line);
+  color: var(--crk-ink);
+}
+
+.crk-setup-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--crk-ink-muted);
+  cursor: pointer;
+}
+
+.crk-setup-warn {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--crk-bad) 40%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--crk-bad) 10%, transparent);
+  font-size: var(--text-xs);
+  color: var(--crk-ink);
+}
+
+.crk-setup-warn code {
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+  color: var(--crk-accent-2);
+}
+
+.crk-setup-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.crk-setup-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--crk-ink-muted);
+}
+
+.crk-setup-nick {
+  width: 170px;
+  background: color-mix(in srgb, var(--crk-surface) 70%, transparent);
+  border: 1px solid var(--crk-line);
+  color: var(--crk-ink);
+}
+
+.crk-setup-nick::placeholder { color: var(--crk-ink-subtle); }
+
+/* ── The waiting room ─────────────────────────────────────────────────── */
+
+.crk-wait {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: min(760px, 100%);
+  margin-inline: auto;
+}
+
+.crk-wait-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+}
+
+.crk-wait-code {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.crk-wait-code-value {
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.12em;
+  color: var(--crk-accent-2);
+}
+
+/* The grid: a seat per racer, empty ones shown as empty. */
+.crk-wait-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-3);
+}
+
+.crk-wait-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--crk-surface) 62%, transparent);
+}
+
+.crk-wait-seat[data-empty="true"] {
+  border-style: dashed;
+  background: transparent;
+  justify-content: center;
+  min-height: 108px;
+}
+
+.crk-wait-name {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--crk-ink);
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crk-wait-empty {
+  font-size: var(--text-2xs);
+  color: var(--crk-ink-subtle);
+}
+
+/* The invite. */
+.crk-wait-invite {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--crk-surface) 62%, transparent);
+  color: var(--crk-ink-muted);
+}
+
+.crk-wait-invite-text { font-size: var(--text-xs); }
+
+.crk-wait-invite-link {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--crk-ink);
+}
+
+/* ── The dialog ─────────────────────────────────────────────────────── */
+
+/*
+ * The game's dialog.
+ *
+ * A modal is rendered in a portal, so it sits outside the game's own markup
+ * and cannot inherit its palette. The page marks the body while the game is
+ * open, and this is the game's version of the shared panel: the same navy as
+ * the screen behind it, rather than the app's warm charcoal.
+ */
+body[data-crk="true"] .modal-panel {
+  background: color-mix(in srgb, #1A1A1A 94%, transparent);
+  border-color: #2F2F2F;
+}
+
+.crk-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.crk-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* ── The results ───────────────────────────────────────────────────────
+   The same screen as the race, so the finish does not feel like a page
+   change. */
+
+.car-lobby {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  overflow-y: auto;
+  background:
+    radial-gradient(120% 80% at 50% -20%, #252525 0%, transparent 62%),
+    var(--crk-bg);
+  color: var(--crk-ink);
+}
+
+.car-results {
+  width: min(760px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--crk-surface) 88%, transparent);
+}
+
+/* The result, at the top: who won, and what it was. */
+.car-results-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.car-results-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+}
+
+.car-results-sub {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--crk-ink-muted);
+}
+
+.car-results-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--space-1) 0 0;
+  padding: 4px 10px;
+  width: fit-content;
+  border: 1px solid color-mix(in srgb, var(--crk-accent-3) 40%, transparent);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--crk-accent-3) 12%, transparent);
+  font-size: var(--text-xs);
+  color: var(--crk-accent-3);
+}
+
+.car-podium {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.car-podium-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--crk-surface-2) 70%, transparent);
+}
+
+.car-podium-slot[data-place="1"] {
+  border-color: color-mix(in srgb, var(--crk-accent-2) 45%, transparent);
+}
+
+.car-podium-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.car-podium-wpm {
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  color: var(--crk-accent-2);
+}
+
+.car-podium-meta {
+  font-size: var(--text-2xs);
+  color: var(--crk-ink-subtle);
+}
+
+/* The winner's badge. */
+.car-winner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--crk-accent-2) 40%, transparent);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--crk-accent-2) 14%, transparent);
+  color: var(--crk-accent-2);
+  font-size: 9px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+}
+
+.car-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--crk-line-soft);
+  border-radius: var(--radius);
+}
+
+.car-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+}
+
+.car-table th {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--crk-ink-subtle);
+  border-bottom: 1px solid var(--crk-line-soft);
+  white-space: nowrap;
+}
+
+.car-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--crk-line-soft);
+  color: var(--crk-ink);
+  white-space: nowrap;
+}
+
+.car-table tr:last-child td { border-bottom: none; }
+
+.car-table [data-align="right"] { text-align: right; }
+
+.car-table-rank {
+  font-family: var(--font-mono);
+  color: var(--crk-ink-subtle);
+}
+
+.car-table-player {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.car-table-car {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.car-table-car-name {
+  font-size: var(--text-2xs);
+  color: var(--crk-ink-muted);
+}
+
+.car-table-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.car-table tr[data-self="true"] {
+  background: color-mix(in srgb, var(--crk-accent) 12%, transparent);
+}
+
+.car-pb-flag {
+  margin-left: var(--space-2);
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--crk-good) 22%, transparent);
+  color: var(--crk-good);
+  font-size: 9px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+}
+
+.car-lane-bot {
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--crk-line-soft);
+  color: var(--crk-ink-subtle);
+  font-size: 9px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+}
+
+.car-lane-you {
+  color: var(--crk-accent-2);
+  font-size: var(--text-2xs);
+}
+
+.car-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.car-copy-note {
+  font-size: var(--text-2xs);
+  color: var(--crk-ink-subtle);
+}
+
+/* ── Narrow screens ─────────────────────────────────────────────────── */
+
+@media (max-width: 980px) {
+  .crk-garage-body { flex-direction: column; }
+  .crk-garage-preview {
+    flex: 0 0 auto;
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .crk-garage-preview-art { min-height: 0; }
+  .crk-garage-stats { grid-template-columns: repeat(4, auto); width: auto; }
+}
+
+@media (max-width: 900px) {
+  .crk-race-stats { gap: var(--space-2); }
+  .crk-race-mode { display: none; }
+  .crk-strip { width: 90px; }
+  .crk-setup-head { flex-direction: column; }
+}
+
+@media (max-width: 720px) {
+  .crk-race,
+  .crk-garage { padding: var(--space-2); gap: var(--space-2); }
+  .crk-race-hud { flex-wrap: wrap; gap: var(--space-2); }
+  .crk-race-stats { margin-inline: 0; }
+  .crk-car-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+  .crk-garage-foot { flex-direction: column; align-items: stretch; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crk-racer { transition: none; }
+  .crk-strip-mark { transition: none; }
+  .crk-car-shine { animation: none; }
+  .crk-countdown-num { animation: none; }
+}

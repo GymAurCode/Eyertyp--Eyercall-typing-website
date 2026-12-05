@@ -1,0 +1,66 @@
+/*
+ * Render-performance layer. These rules keep the ambient effects that give the
+ * site its atmosphere from costing a compositor repaint on every frame, and
+ * they deliberately leave layout, colour, and content untouched.
+ */
+
+/* Fixed atmospheric fields should never invalidate the page around them. */
+.ambient-blobs,
+.td4-depth-field,
+.public-atmosphere {
+  contain: layout paint style;
+}
+
+/* The blobs already use soft radial gradients; a smaller blur reads the same
+   while cutting the filtered surface area the compositor has to rasterise. */
+.blob {
+  filter: blur(60px);
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+.td4-orb {
+  filter: blur(54px);
+  backface-visibility: hidden;
+}
+
+/* The mesh gradients are inherently soft. The 30px filter was pure extra
+   raster work on a layer larger than the viewport. */
+.public-mesh-layer {
+  filter: none;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* Reduced motion is not just a courtesy: it stops infinite ambient loops. */
+@media (prefers-reduced-motion: reduce) {
+  .blob,
+  .td4-orb,
+  .public-mesh-layer {
+    animation: none !important;
+  }
+}
+
+/* Touch devices pay the highest price for large filtered layers and animated
+   backdrops. Keep the look, drop the perpetual motion and the heaviest blur. */
+@media (max-width: 768px), (pointer: coarse) {
+  .blob,
+  .td4-orb {
+    animation: none;
+    filter: blur(34px);
+  }
+
+  .public-mesh-layer {
+    animation: none;
+  }
+
+  /* Softer glass is cheaper to recomposite during scroll on phones. */
+  :root {
+    --glass-blur: 14px;
+    --glass-blur-sm: 10px;
+    --glass-blur-lg: 20px;
+    --pub-blur: 10px;
+    --pub-blur-lg: 14px;
+    --pub-blur-sm: 8px;
+  }
+}

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Balloon Pop Typing</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky-top:#7cc8ee; --sky-bot:#e4f6ff; --ink:#16324a; --panel:#ffffffee; --muted:#4f6b82;
+  --accent:#ff5d73; --hit:#ffe14d;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --sky-top:#0f1d3d; --sky-bot:#3a4f86; --ink:#eef4ff; --panel:#17264bee; --muted:#a9bbdd; }
+}
+:root[data-theme="dark"]{ --sky-top:#0f1d3d; --sky-bot:#3a4f86; --ink:#eef4ff; --panel:#17264bee; --muted:#a9bbdd; }
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;height:100%;font-family:"Baloo 2",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+  background:linear-gradient(var(--sky-top),var(--sky-bot));overflow:hidden;user-select:none}
+#hud{position:absolute;inset:0 0 auto 0;display:flex;justify-content:space-between;gap:12px;padding:10px 16px;font-weight:700;font-size:20px;z-index:5}
+#hud span{background:var(--panel);padding:2px 14px;border-radius:999px}
+#field{position:absolute;inset:0;overflow:hidden}
+#field.shake{animation:shake .18s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.balloon{position:absolute;left:0;top:0;will-change:transform}
+.body{position:relative;padding:14px 20px 18px;min-width:70px;text-align:center;font-size:26px;font-weight:800;color:#fff;
+  border-radius:50% 50% 48% 48% / 56% 56% 44% 44%;box-shadow:inset -8px -10px 0 #0002;text-shadow:0 1px 2px #0004;letter-spacing:1px}
+.body::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom:10px solid var(--c)}
+.string{width:2px;height:34px;background:var(--ink);opacity:.4;margin:6px auto 0}
+.typed{color:var(--hit);text-shadow:0 0 6px #0008}
+.balloon.target .body{outline:4px solid var(--hit);outline-offset:3px}
+.balloon.pop .body{animation:pop .22s forwards}
+@keyframes pop{to{transform:scale(1.6);opacity:0}}
+.balloon.pop .string{display:none}
+#screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;background:#0003}
+#card{background:var(--panel);border-radius:24px;padding:28px 32px;max-width:420px;width:calc(100% - 32px);text-align:center}
+#card h1{margin:0 0 6px;font-size:40px;line-height:1.1}
+#card p{margin:6px 0;color:var(--muted);font-size:18px}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+#stats b{display:block;font-size:28px}
+button{font:inherit;font-weight:800;font-size:22px;background:var(--accent);color:#fff;border:0;border-radius:999px;padding:8px 32px;cursor:pointer;margin-top:10px}
+button:focus-visible{outline:3px solid var(--hit);outline-offset:3px}
+#typer{position:absolute;opacity:0;pointer-events:none;left:0;top:0;width:1px;height:1px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){#field.shake,.balloon.pop .body{animation:none}}
+</style>
+</head>
+<body>
+<div id="hud" class="hidden"><span id="score">Score 0</span><span id="level">Level 1</span><span id="lives">❤❤❤❤❤</span></div>
+<div id="field"></div>
+<input id="typer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the words here">
+<div id="screen">
+  <div id="card">
+    <h1 id="title">Balloon Pop Typing</h1>
+    <p id="msg">Type the word on a balloon to pop it. Don’t let balloons reach the top!</p>
+    <div id="stats" class="hidden">
+      <div><b id="sScore">0</b>Score</div><div><b id="sWpm">0</b>WPM</div><div><b id="sAcc">0%</b>Accuracy</div>
+    </div>
+    <p id="best"></p>
+    <button id="start">Start game</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var WORDS=["cat","sun","map","pen","red","bus","jam","cup","fox","hat","sky","dog","bee","ice","net",
+    "apple","tiger","green","house","plant","river","cloud","smile","bread","chair","happy","water","music","light","beach",
+    "window","garden","pencil","rocket","bridge","market","planet","orange","school","friend","yellow","button",
+    "keyboard","elephant","sunshine","mountain","calendar","computer","notebook","football","umbrella","triangle"];
+  var COLORS=["#ff5d73","#ff9f1c","#2ec4b6","#8e6bff","#3a86ff","#f15bb5","#43aa8b"];
+  var field=document.getElementById("field"), typer=document.getElementById("typer"), screen=document.getElementById("screen");
+  var hud=document.getElementById("hud"), $=function(id){return document.getElementById(id)};
+  var balloons,target,score,lives,level,popped,correct,wrong,startT,last,spawnT,running=false,best=0;
+  try{best=parseInt(localStorage.getItem("balloonBest")||"0",10)||0}catch(e){}
+
+  function pick(){
+    var max=Math.min(3+level,10), pool=WORDS.filter(function(w){return w.length<=max});
+    var live=balloons.map(function(b){return b.word[0]});
+    for(var i=0;i<10;i++){var w=pool[Math.floor(Math.random()*pool.length)]; if(live.indexOf(w[0])<0) return w;}
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  function spawn(){
+    var word=pick(), el=document.createElement("div"), c=COLORS[Math.floor(Math.random()*COLORS.length)];
+    el.className="balloon";
+    el.innerHTML='<div class="body" style="background:'+c+';--c:'+c+'"><span class="t"></span><span class="r">'+word+'</span></div><div class="string"></div>';
+    field.appendChild(el);
+    var w=el.offsetWidth, x=10+Math.random()*Math.max(1,field.clientWidth-w-20);
+    var b={el:el,word:word,typed:0,x:x,y:field.clientHeight+20,v:38+level*7+Math.random()*14,t:el.querySelector(".t"),r:el.querySelector(".r")};
+    balloons.push(b); place(b);
+  }
+  function place(b){b.el.style.transform="translate("+b.x+"px,"+b.y+"px)"}
+  function render(b){b.t.textContent=b.word.slice(0,b.typed);b.t.className="typed";b.r.textContent=b.word.slice(b.typed)}
+  function setTarget(b){
+    if(target) target.el.classList.remove("target");
+    target=b; if(b) b.el.classList.add("target");
+  }
+  function hud_(){
+    $("score").textContent="Score "+score; $("level").textContent="Level "+level;
+    $("lives").textContent=new Array(lives+1).join("❤")||"–";
+  }
+  function pop(b){
+    b.el.classList.add("pop"); setTimeout(function(){b.el.remove()},230);
+    balloons.splice(balloons.indexOf(b),1);
+    if(target===b) target=null;
+    score+=b.word.length*10; popped++;
+    if(popped%8===0) level++;
+    hud_();
+  }
+  function key(ch){
+    if(!running) return;
+    if(!target){
+      var cands=balloons.filter(function(b){return b.word[0]===ch}).sort(function(a,b){return a.y-b.y});
+      if(cands.length){ setTarget(cands[0]); }
+      else { wrong++; field.classList.remove("shake"); void field.offsetWidth; field.classList.add("shake"); return; }
+    }
+    if(target.word[target.typed]===ch){
+      target.typed++; correct++; render(target);
+      if(target.typed===target.word.length) pop(target);
+    } else {
+      wrong++; field.classList.remove("shake"); void field.offsetWidth; field.classList.add("shake");
+    }
+  }
+  function loop(t){
+    if(!running) return;
+    var dt=Math.min((t-last)/1000,0.1); last=t; spawnT-=dt*1000;
+    if(spawnT<=0){spawn(); spawnT=Math.max(900,2300-level*150);}
+    for(var i=balloons.length-1;i>=0;i--){
+      var b=balloons[i]; b.y-=b.v*dt; place(b);
+      if(b.y<-b.el.offsetHeight){
+        b.el.remove(); balloons.splice(i,1); if(target===b) target=null;
+        lives--; hud_(); if(lives<=0){end();return;}
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  function start(){
+    field.innerHTML=""; balloons=[];target=null;score=0;lives=5;level=1;popped=0;correct=0;wrong=0;
+    startT=performance.now(); spawnT=0; running=true; last=startT;
+    screen.classList.add("hidden"); hud.classList.remove("hidden"); hud_();
+    typer.value=""; typer.focus(); requestAnimationFrame(loop);
+  }
+  function end(){
+    running=false;
+    var mins=(performance.now()-startT)/60000, wpm=Math.round((correct/5)/mins)||0;
+    var tot=correct+wrong, acc=tot?Math.round(correct/tot*100):0;
+    if(score>best){best=score;try{localStorage.setItem("balloonBest",String(best))}catch(e){}}
+    $("title").textContent="Game over"; $("msg").textContent="You popped "+popped+" balloons.";
+    $("sScore").textContent=score;$("sWpm").textContent=wpm;$("sAcc").textContent=acc+"%";
+    $("stats").classList.remove("hidden"); $("best").textContent="Best score: "+best;
+    $("start").textContent="Play again"; screen.classList.remove("hidden"); hud.classList.add("hidden");
+    $("start").focus();
+  }
+  $("start").addEventListener("click",start);
+  document.addEventListener("keydown",function(e){
+    if(!running||e.ctrlKey||e.metaKey||e.altKey) return;
+    if(e.key.length===1){ key(e.key.toLowerCase()); e.preventDefault(); }
+    else if(e.key==="Escape"&&target){ target.typed=0; render(target); setTarget(null); }
+  });
+  typer.addEventListener("input",function(){ // mobile keyboards
+    var v=typer.value; typer.value=""; if(v) key(v.slice(-1).toLowerCase());
+  });
+  field.addEventListener("pointerdown",function(){ if(running) typer.focus(); });
+  $("best").textContent=best?"Best score: "+best:"";
+})();
+</script>
+</body>
+</html>

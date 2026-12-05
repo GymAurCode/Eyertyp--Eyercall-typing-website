@@ -1,0 +1,170 @@
+import { useMemo, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuthStore } from "../stores/authStore";
+import {
+  AuthShell,
+  AuthSwitch,
+  Button,
+  FormError,
+  Input,
+} from "../components/ui";
+
+const MIN_PASSWORD_LENGTH = 8;
+
+/** Rough strength signal for the meter; never sent to the server. */
+function scorePassword(value: string): { score: 0 | 1 | 2 | 3; label: string } {
+  if (!value) return { score: 0, label: "" };
+
+  let score = 0;
+  if (value.length >= MIN_PASSWORD_LENGTH) score += 1;
+  if (value.length >= 12) score += 1;
+  if (/[a-z]/.test(value) && /[A-Z0-9]/.test(value)) score += 1;
+
+  const label = ["Too short", "Weak", "Good", "Strong"][score];
+  return { score: Math.min(score, 3) as 0 | 1 | 2 | 3, label };
+}
+
+const STRENGTH_TONE = ["", "incorrect", "warning", "correct"] as const;
+
+export default function RegisterPage() {
+  const { register, error, clearError } = useAuthStore();
+  const navigate = useNavigate();
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const strength = useMemo(() => scorePassword(password), [password]);
+  const confirmError =
+    confirm && confirm !== password ? "Passwords do not match." : null;
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setLocalError(null);
+
+    if (password !== confirm) {
+      setLocalError("Passwords do not match.");
+      return;
+    }
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setLocalError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      return;
+    }
+
+    setSubmitting(true);
+    const ok = await register(username, email, password);
+    setSubmitting(false);
+    if (ok) navigate("/");
+  };
+
+  return (
+    <AuthShell
+      title="Create your account"
+      subtitle="Save your tests, climb the leaderboard and earn achievements."
+      footer={<AuthSwitch prefix="Already registered?" to="/login" linkLabel="Log in" />}
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+        <FormError message={error ?? localError} />
+
+        <Input
+          label="Username"
+          value={username}
+          onChange={(e) => {
+            setUsername(e.target.value);
+            clearError();
+          }}
+          required
+          minLength={3}
+          maxLength={32}
+          autoFocus
+          autoComplete="username"
+          name="username"
+          hint="3–32 characters."
+        />
+
+        <Input
+          label="Email"
+          type="email"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            clearError();
+          }}
+          required
+          autoComplete="email"
+          name="email"
+        />
+
+        <div>
+          <Input
+            label="Password"
+            type="password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              clearError();
+            }}
+            required
+            minLength={MIN_PASSWORD_LENGTH}
+            autoComplete="new-password"
+            name="password"
+          />
+
+          {strength.label && (
+            <div className="mt-2 flex items-center gap-2">
+              <div className="flex flex-1 gap-1">
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className="h-1 flex-1 rounded-full transition-colors"
+                    style={{
+                      background:
+                        strength.score > i
+                          ? `var(--${STRENGTH_TONE[strength.score]})`
+                          : "var(--border)",
+                    }}
+                  />
+                ))}
+              </div>
+              <span
+                className="text-2xs"
+                style={{
+                  color: `var(--${STRENGTH_TONE[strength.score]})`,
+                }}
+              >
+                {strength.label}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <Input
+          label="Confirm password"
+          type="password"
+          value={confirm}
+          onChange={(e) => {
+            setConfirm(e.target.value);
+            clearError();
+          }}
+          required
+          autoComplete="new-password"
+          name="confirm-password"
+          error={confirmError ?? undefined}
+        />
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          block
+          loading={submitting}
+          disabled={Boolean(confirmError)}
+        >
+          {submitting ? "Creating account…" : "Sign up"}
+        </Button>
+      </form>
+    </AuthShell>
+  );
+}

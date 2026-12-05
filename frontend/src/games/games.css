@@ -1,0 +1,676 @@
+/* ════════════════════════════════════════════════════════════════════════════
+GAMES — the library grid and its tiles
+════════════════════════════════════════════════════════════════════════════
+
+WHAT THIS FILE IS FOR
+
+One reusable tile, seven times. Every rule below therefore describes *the*
+card rather than a particular game, and the two things that used to make the
+grid read as a set of mismatched boxes have been removed:
+
+1. CARD GEOMETRY IS A FUNCTION OF WIDTH, NOT OF CONTENT.
+
+The artwork is a fixed 16:9 frame and the footer is a fixed 68px, so a
+card's height is `width / 1.78 + 68` and every tile in a row is the same
+size by arithmetic rather than by luck. That is the only reliable way to
+stop "not played yet" and a two-line name from pushing one card taller
+than its neighbour.
+
+2. THERE IS NO FEATURED CARD ANY MORE.
+
+The old grid gave the featured game a double-width slot, which by
+definition made it a different size from every other card. Feature is now
+a 20px badge inside a normal tile — it says what it says without changing
+what the grid is. */
+
+.games-grid {
+ display: grid;
+ /* `minmax(0, 1fr)`, not `1fr`: an ellipsised title can still ask for more than
+ its share, and a grid item's default `min-width: auto` would honour that
+ request and push the row wider than the viewport. */
+ grid-template-columns: repeat(4, minmax(0, 1fr));
+ gap: var(--space-4);
+}
+
+/* Three across, then two, then one. Explicit column counts rather than
+`auto-fill minmax()` because the brief is "3–4 on desktop, 2 on tablets":
+auto-fill would happily put five on a 1280px screen and one on a laptop. */
+@media (max-width: 1179px) {
+ .games-grid {
+ grid-template-columns: repeat(3, minmax(0, 1fr));
+ }
+}
+
+@media (max-width: 899px) {
+ .games-grid {
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ }
+}
+
+@media (max-width: 479px) {
+ .games-grid {
+ grid-template-columns: minmax(0, 1fr);
+ }
+}
+
+/* ── The tile ─────────────────────────────────────────────────── */
+
+/*
+`isolation: isolate` so the artwork's zoom on hover stays inside the card
+instead of painting over a neighbouring tile's badge.
+*/
+.game-card {
+ position: relative;
+ isolation: isolate;
+ display: flex;
+ flex-direction: column;
+ overflow: hidden;
+ border-radius: var(--glass-radius);
+ background: var(--glass-fill-strong);
+ -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+ backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+ border: 1px solid var(--glass-border);
+ box-shadow: inset 0 1px 0 0 var(--glass-specular), var(--shadow-2);
+ color: inherit;
+ text-decoration: none;
+ transition:
+ transform var(--glass-transition),
+ box-shadow var(--glass-transition),
+ border-color var(--glass-transition);
+}
+
+/* Only anchor tiles lift: a coming-soon tile is not a destination, so it
+should not respond like one. */
+a.game-card:hover {
+ transform: translateY(calc(var(--glass-lift) * -1));
+ border-color: var(--glass-border-strong);
+ box-shadow: inset 0 1px 0 0 var(--glass-specular), var(--shadow-3);
+}
+
+a.game-card:active {
+ transform: translateY(0);
+ box-shadow: inset 0 1px 0 0 var(--glass-specular), var(--shadow-1);
+}
+
+/* The tile is the focus ring. Painting one around the inner link would draw
+a second, smaller rectangle inside the card. */
+.game-card:focus-visible {
+ border-radius: var(--glass-radius);
+}
+
+/* ── Artwork ──────────────────────────────────────────────────── */
+
+/*
+The 16:9 box that makes every card the same height. The image fills it with
+`object-fit: cover`, so artwork of any aspect ratio is cropped rather than
+letterboxed, and the coloured surface behind covers the moment before the
+PNG decodes.
+*/
+.game-card-art {
+ position: relative;
+ aspect-ratio: 16 / 9;
+ flex: 0 0 auto;
+ overflow: hidden;
+ background-color: var(--surface);
+ background-size: cover;
+ background-position: center;
+}
+
+.game-card-art-img {
+ width: 100%;
+ height: 100%;
+ object-fit: cover;
+ object-position: center;
+ transition: transform var(--glass-transition);
+}
+
+a.game-card:hover .game-card-art-img {
+ transform: scale(1.045);
+}
+
+/* A game that cannot be played yet reads as dimmed rather than dead. */
+.game-card[data-status="coming_soon"] .game-card-art-img {
+ opacity: 0.78;
+ filter: saturate(0.7);
+}
+
+.game-card-badge {
+ position: absolute;
+ top: var(--space-2);
+ left: var(--space-2);
+ display: inline-flex;
+ align-items: center;
+ height: 20px;
+ padding-inline: 8px;
+ border-radius: var(--radius-full);
+ background: color-mix(in srgb, var(--bg) 68%, transparent);
+ border: 1px solid var(--glass-border-strong);
+ -webkit-backdrop-filter: blur(var(--glass-blur-sm));
+ backdrop-filter: blur(var(--glass-blur-sm));
+ box-shadow: inset 0 1px 0 0 var(--glass-specular);
+ color: var(--text);
+ font-size: var(--text-2xs);
+ font-weight: var(--weight-semibold);
+ letter-spacing: var(--tracking-wide);
+ text-transform: uppercase;
+ line-height: 1;
+ white-space: nowrap;
+}
+
+/*
+The play cue is a <span>, not a <button>: the whole tile is already one link,
+and a button inside an anchor is invalid markup and a nested tab stop.
+*/
+.game-card-play {
+ position: absolute;
+ right: var(--space-2);
+ bottom: var(--space-2);
+ display: inline-flex;
+ align-items: center;
+ gap: 4px;
+ height: 26px;
+ padding-inline: 10px;
+ border-radius: var(--radius-full);
+ background: color-mix(in srgb, var(--bg) 68%, transparent);
+ border: 1px solid var(--glass-border-strong);
+ -webkit-backdrop-filter: blur(var(--glass-blur-sm));
+ backdrop-filter: blur(var(--glass-blur-sm));
+ box-shadow: inset 0 1px 0 0 var(--glass-specular);
+ color: var(--text);
+ font-family: var(--font-body);
+ font-size: var(--text-2xs);
+ font-weight: var(--weight-semibold);
+ letter-spacing: var(--tracking-wide);
+ line-height: 1;
+ white-space: nowrap;
+ transition:
+ background var(--glass-transition),
+ border-color var(--glass-transition),
+ color var(--glass-transition),
+ transform var(--glass-transition);
+}
+
+a.game-card:hover .game-card-play,
+a.game-card:focus-visible .game-card-play {
+ background: var(--accent);
+ border-color: transparent;
+ color: var(--accent-contrast);
+}
+
+a.game-card:active .game-card-play {
+ transform: translateY(1px);
+}
+
+/* ── Footer ───────────────────────────────────────────────────── */
+
+/* Fixed minimum height, so one-line and two-line descriptions still produce
+cards of matching height. */
+.game-card-body {
+ display: flex;
+ flex-direction: column;
+ justify-content: center;
+ gap: 3px;
+ min-height: 100px;
+ padding: var(--space-3) var(--space-4);
+}
+
+.game-card-title {
+ margin: 0;
+ font-size: var(--text-base);
+ font-weight: var(--weight-semibold);
+ letter-spacing: -0.01em;
+ color: var(--text);
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+}
+
+.game-card-desc {
+ margin: 0;
+ display: -webkit-box;
+ -webkit-box-orient: vertical;
+ -webkit-line-clamp: 2;
+ overflow: hidden;
+ font-size: var(--text-xs);
+ line-height: 1.35;
+ color: var(--text-subtle);
+}
+
+.game-card-meta {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: var(--space-2);
+ height: 18px;
+ font-size: var(--text-2xs);
+ color: var(--text-subtle);
+}
+
+.game-card-category {
+ font-weight: var(--weight-medium);
+ letter-spacing: var(--tracking-wide);
+ text-transform: uppercase;
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+}
+
+.game-card-best {
+ flex-shrink: 0;
+ font-family: var(--font-mono);
+ font-variant-numeric: tabular-nums;
+ color: var(--text-muted);
+}
+
+.game-card-status {
+ display: inline-flex;
+ align-items: center;
+ gap: 4px;
+ flex-shrink: 0;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+GAME SHELL — the page a game that has no dedicated page opens in
+════════════════════════════════════════════════════════════════════════════ */
+
+.game-shell {
+ display: flex;
+ flex-direction: column;
+ min-height: calc(100vh - 84px);
+}
+
+.game-shell-header {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ padding: 16px 0;
+ margin-bottom: 16px;
+ border-bottom: 1px solid var(--glass-border);
+}
+
+.game-shell-back {
+ display: flex;
+ align-items: center;
+ gap: 8px;
+ padding: 8px 16px;
+ border-radius: 10px;
+ border: 1px solid var(--glass-border);
+ background: var(--glass-fill);
+ color: var(--text-mid);
+ font-family: var(--font-body);
+ font-size: 13px;
+ font-weight: 500;
+ cursor: pointer;
+ transition: all 0.15s ease;
+}
+
+.game-shell-back:hover {
+ background: var(--glass-fill-strong);
+ color: var(--text-hi);
+ border-color: var(--glass-border-hi);
+}
+
+.game-shell-title {
+ font-family: var(--font-display);
+ font-weight: 700;
+ font-size: 18px;
+ color: var(--text-hi);
+ margin: 0;
+}
+
+.game-shell-controls {
+ display: flex;
+ align-items: center;
+ gap: 12px;
+}
+
+.game-shell-control-btn {
+ width: 36px;
+ height: 36px;
+ border-radius: 10px;
+ border: 1px solid var(--glass-border);
+ background: var(--glass-fill);
+ color: var(--text-mid);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ cursor: pointer;
+ transition: all 0.15s ease;
+}
+
+.game-shell-control-btn:hover {
+ background: var(--glass-fill-strong);
+ color: var(--text-hi);
+ border-color: var(--glass-border-hi);
+}
+
+.game-shell-score {
+ font-family: var(--font-mono);
+ font-weight: 600;
+ font-size: 14px;
+ color: var(--accent);
+ padding: 8px 16px;
+ background: #ffffff14;
+ border: 1px solid rgba(255, 255, 255, 0.16);
+ border-radius: 10px;
+}
+
+.game-shell-area {
+ flex: 1;
+ position: relative;
+ background: var(--glass-fill);
+ border: 1px solid var(--glass-border);
+ border-radius: 18px;
+ overflow: hidden;
+ -webkit-backdrop-filter: blur(12px);
+ backdrop-filter: blur(12px);
+}
+
+/* A hairline specular edge, masked to the border box only. */
+.game-shell-area::before {
+ content: "";
+ position: absolute;
+ inset: 0;
+ border-radius: 18px;
+ padding: 1px;
+ background: linear-gradient(160deg, var(--spec-top), transparent 40%, var(--spec-bottom));
+ -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+ mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+ -webkit-mask-composite: xor;
+ mask-composite: exclude;
+ pointer-events: none;
+}
+
+.game-shell-placeholder {
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ height: 100%;
+ min-height: 400px;
+ color: var(--text-low);
+ font-size: 14px;
+}
+
+.game-shell-footer {
+ padding: 16px 0;
+ margin-top: 16px;
+ text-align: center;
+ font-size: 13px;
+ color: var(--text-low);
+}
+
+.game-shell-error {
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ justify-content: center;
+ gap: 16px;
+ min-height: 400px;
+ color: var(--text-mid);
+}
+
+.game-shell-error button {
+ padding: 10px 20px;
+ border-radius: 10px;
+ border: 1px solid var(--glass-border);
+ background: var(--glass-fill);
+ color: var(--text-mid);
+ font-family: var(--font-body);
+ font-size: 13px;
+ font-weight: 500;
+ cursor: pointer;
+ transition: all 0.15s ease;
+}
+
+.game-shell-error button:hover {
+ background: var(--glass-fill-strong);
+ color: var(--text-hi);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+GAME FRAME — what a game opens inside
+════════════════════════════════════════════════════════════════════════════
+
+Every game route renders through `GameLayout`, and every one of them uses this
+single frame: a reserved vertical ad column, the game, and an identical column
+on the other side.
+
+WHY THE RAILS ARE A GRID ROW AND NOT FLOATING PANELS
+
+The brief is that the two rails are the same width, the gaps are the same
+width, and the game sits centred between them. Those are not three rules; they
+are one — "a grid with four derived lengths" — so that is what this is: two
+track widths and two gaps, each declared once and used twice. Nothing in the
+frame positions a rail by hand, so nothing can make the rails disagree.
+
+WHY THE GAME CANNOT ESCAPE THE FRAME
+
+The middle track is `minmax(0, 1fr)`. A game that asks for `100vw` gets
+`100vw` of *its own document* — the iframe's viewport — and the stage clips
+the rest with `overflow: hidden` and `contain: layout paint`. An iframe is
+already a separate formatting context, so a game's stylesheet cannot reach
+this frame at all, whatever it says. */
+
+/*
+WIDTHS ARE DERIVED, NOT COPIED.
+
+`--game-ad-rail` and `--game-ad-gap` are declared here and the grid uses each
+of them twice — once for the left column, once for the right. There is no
+second place in the codebase where a rail width or an inter-column gap is
+written down, so the two rails cannot end up different sizes and the two gaps
+cannot end up different widths.
+
+The rail is sized from the viewport rather than guessed: 11vw covers the
+160px AdSense unit from about 1450px upward, and the clamp stops it from
+ballooning on ultrawide displays. Above the breakpoint below, 11vw is always
+at least 112px, so the rails never collapse to a sliver before they are
+hidden.
+*/
+.game-layout {
+ --game-ad-rail: clamp(112px, 11vw, 200px);
+ --game-ad-gap: clamp(16px, 2vw, 32px);
+ display: grid;
+ grid-template-columns: var(--game-ad-rail) minmax(0, 1fr) var(--game-ad-rail);
+ column-gap: var(--game-ad-gap);
+ align-items: start;
+ width: 100%;
+ min-width: 0;
+ height: 100dvh;
+ padding: 16px;
+ overflow: hidden;
+ background:
+ radial-gradient(80% 60% at 50% 0%, color-mix(in srgb, var(--surface-2) 55%, transparent), transparent 70%),
+ color-mix(in srgb, var(--bg) 92%, var(--surface));
+}
+
+/*
+The reserved units.
+
+Empty by intent — they are containers for the ad unit, sized by the grid
+column so the space exists whether or not a creative has loaded. A faint
+hairline shows the reservation; no label and no placeholder creative, because
+an "advertisement" caption over nothing is noise.
+*/
+.game-layout-rail {
+ width: 100%;
+ min-width: 0;
+ height: 100%;
+ min-height: 0;
+ border: 1px solid var(--glass-border);
+ border-radius: 14px;
+ background: var(--glass-fill-thin);
+}
+
+/*
+The game column.
+
+`minmax(0, 1fr)` above plus `overflow: hidden` and `contain: layout paint`
+here means an embedded game is clipped to its own column: a rule like
+`width: 100vw` inside the game resolves against the game's own viewport, and
+any absolute positioning reaches only to this box.
+*/
+.game-layout-stage {
+ position: relative;
+ grid-column: 2;
+ width: 100%;
+ min-width: 0;
+ height: 100%;
+ min-height: 0;
+ overflow: hidden;
+ border-radius: 14px;
+ background: var(--surface);
+ box-shadow: inset 0 1px 0 var(--glass-specular);
+ contain: layout paint;
+}
+
+/*
+The React games paint themselves with `position: fixed; inset: 0` because they
+were written to own the whole window. Inside the frame they own the stage
+instead — the stage is already sized by the grid, so they only need to stop
+positioning against the viewport.
+*/
+.game-layout-stage :is(
+ .sr-game,
+ .dc-game,
+ .bt-game,
+ .tc-page,
+ .tt-root,
+ .crk-race,
+ .crk-garage,
+ .crk-setup,
+ .car-lobby
+) {
+ position: relative;
+ inset: auto;
+ z-index: 1;
+ width: 100%;
+ height: 100%;
+ min-height: 0;
+ max-height: none;
+}
+
+.game-layout-stage .sr-game,
+.game-layout-stage .dc-game,
+.game-layout-stage .bt-game,
+.game-layout-stage .tc-page,
+.game-layout-stage .tt-root,
+.game-layout-stage .crk-race,
+.game-layout-stage .crk-garage,
+.game-layout-stage .crk-setup,
+.game-layout-stage .car-lobby {
+ border-radius: 14px;
+}
+
+/*
+Responsive tiers.
+
+The rails only exist where the space they reserve is honest. 768-1099px
+still fits a 96px unit either side, so the pair stays and the game column
+simply gets narrower. Below 768px a rail that narrow would no longer be an
+advertisement space, so the side slots are hidden and the game takes the
+width — which is exactly the mobile brief.
+*/
+@media (max-width: 1099px) {
+ .game-layout {
+ --game-ad-rail: clamp(96px, 9vw, 140px);
+ --game-ad-gap: clamp(12px, 1.4vw, 20px);
+ padding: 12px;
+ }
+
+ .game-layout-stage {
+ border-radius: 12px;
+ }
+}
+
+@media (max-width: 767px) {
+ .game-layout {
+ grid-template-columns: minmax(0, 1fr);
+ padding: 8px;
+ }
+
+ .game-layout-rail {
+ display: none;
+ }
+
+ .game-layout-stage {
+ grid-column: 1;
+ height: 100%;
+ border-radius: 10px;
+ }
+}
+
+@media (max-width: 479px) {
+ .game-layout {
+ padding: 0;
+ }
+
+ .game-layout-stage {
+ border-radius: 0;
+ }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+COMING SOON — the body of a game route that has no build yet
+════════════════════════════════════════════════════════════════════════════ */
+
+.coming-soon {
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ min-height: 400px;
+}
+
+.coming-soon-content {
+ text-align: center;
+ max-width: 400px;
+}
+
+.coming-soon-icon {
+ width: 80px;
+ height: 80px;
+ margin: 0 auto 20px;
+ border-radius: 20px;
+ background: var(--glass-fill);
+ border: 1px solid var(--glass-border);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ color: var(--text-low);
+}
+
+.coming-soon-title {
+ font-family: var(--font-display);
+ font-weight: 700;
+ font-size: 22px;
+ color: var(--text-hi);
+ margin: 0 0 8px 0;
+}
+
+.coming-soon-description {
+ font-size: 14px;
+ color: var(--text-mid);
+ margin: 0 0 24px 0;
+ line-height: 1.5;
+}
+
+.coming-soon-btn {
+ display: inline-flex;
+ align-items: center;
+ gap: 8px;
+ padding: 10px 20px;
+ border-radius: 10px;
+ border: 1px solid var(--glass-border);
+ background: var(--glass-fill);
+ color: var(--text-mid);
+ font-family: var(--font-body);
+ font-size: 13px;
+ font-weight: 500;
+ cursor: pointer;
+ transition: all 0.15s ease;
+}
+
+.coming-soon-btn:hover {
+ background: var(--glass-fill-strong);
+ color: var(--text-hi);
+ border-color: var(--glass-border-hi);
+}

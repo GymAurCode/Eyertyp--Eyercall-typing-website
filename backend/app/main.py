@@ -1,0 +1,190 @@
+import logging
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+
+from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.database import SessionLocal, get_db, init_db
+from app.models import Season
+from app.seed import run_seed
+from app.services.achievements import ensure_achievement_catalog
+from app.services.learning_achievements import ensure_learning_achievement_catalog
+from app.services.learning_course import ensure_learning_course
+from app.services.season import ensure_current_season, get_current_season
+from app.api import (
+    achievements,
+    admin,
+    admin_learning,
+    admin_seasons,
+    analytics,
+    auth,
+    games,
+    leaderboards,
+    learning,
+    prestige,
+    seasons,
+    settings as settings_api,
+    stats,
+    tests,
+    users,
+    ws,
+)
+
+settings = get_settings()
+logger = logging.getLogger("typeforge")
+
+
+class _MalformedHttpRequestNoise(logging.Filter):
+    """
+    Drop uvicorn's "Invalid HTTP request received." warning from the log.
+
+    This is not an application error and there is nothing in this service to
+    fix: it means a client spoke TLS, HTTP/2, or plain garbage at the plain-HTTP
+    port -- typically a browser or an extension that upgraded the scheme before
+    the request was made, or a scanner walking the port. Uvicorn logs it at
+    WARNING for every such handshake, which buries the lines worth reading.
+
+    Dropping the record keeps genuine protocol mistakes observable during
+    debugging (the connection is still refused) without letting a probe turn
+    the log into background noise.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return "Invalid HTTP request received" not in record.getMessage()
+
+
+logging.getLogger("uvicorn.error").addFilter(_MalformedHttpRequestNoise())
+
+
+def recover_seasons_for_request(db: Session = Depends(get_db)) -> None:
+    now = datetime.now(timezone.utc)
+    expired = (
+        db.query(Season.id)
+        .filter(Season.status == "active", Season.end_at <= now)
+        .first()
+    )
+    current = get_current_season(db, now)
+    if expired is not None or current is None:
+        upcoming = (
+            db.query(Season.id)
+            .filter(Season.status == "active", Season.start_at > now)
+            .first()
+        )
+        if expired is not None or upcoming is None:
+            ensure_current_season(db, now)
+            db.commit()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    session = SessionLocal()
+    try:
+        ensure_achievement_catalog(session)
+        ensure_learning_achievement_catalog(session)
+        ensure_learning_course(session)
+        if settings.SEED_ON_START and settings.is_production is False:
+            run_seed()
+    finally:
+        session.close()
+
+    logger.info("Application started (env=%s)", settings.ENVIRONMENT)
+    yield
+
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    version="1.0.0",
+    lifespan=lifespan,
+    dependencies=[Depends(recover_seasons_for_request)],
+    docs_url="/api/docs" if not settings.is_production else None,
+    redoc_url=None,
+    openapi_url="/api/openapi.json" if not settings.is_production else None,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    if settings.is_production:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'"
+        )
+    return response
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+
+
+@app.exception_handler(SQLAlchemyError)
+async def sqlalchemy_error_handler(request: Request, exc: SQLAlchemyError):
+    logger.exception("Database error on %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    """
+    The API answers on its own origin.
+
+    Browsers and uptime probes point at the bare host (http://127.0.0.1:8000/)
+    before they know about /api; without a route there uvicorn logs a 404 for
+    every such visit. A small, honest JSON summary is cheaper than a redirect
+    to the SPA, which this service does not serve.
+    """
+    return {
+        "app": settings.APP_NAME,
+        "status": "ok",
+        "environment": settings.ENVIRONMENT,
+        "docs": "/api/docs" if not settings.is_production else None,
+    }
+
+@app.get("/api/health")
+@app.get("/health", include_in_schema=False)
+def health():
+    return {"status": "ok", "app": settings.APP_NAME, "environment": settings.ENVIRONMENT}
+
+
+app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(tests.router)
+app.include_router(leaderboards.router)
+app.include_router(stats.router)
+app.include_router(analytics.router)
+app.include_router(achievements.router)
+app.include_router(prestige.router)
+app.include_router(seasons.router)
+app.include_router(settings_api.router)
+app.include_router(admin.router)
+app.include_router(admin_learning.router)
+app.include_router(admin_seasons.router)
+app.include_router(learning.router)
+# NOTE: multiplayer is no longer mounted here.
+#
+# It used to be `app.include_router(multiplayer.router)`, serving JWT-authed
+# rooms over /ws/multiplayer. Multiplayer now runs on the Node + Socket.IO
+# server in /server, which identifies players by nickname rather than a token.
+# The old endpoints and their state are unused and safe to delete; see
+# /server/STORAGE.md.
+app.include_router(games.router)
+app.include_router(ws.router)

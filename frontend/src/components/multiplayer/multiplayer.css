@@ -1,0 +1,1103 @@
+/* ============================================================
+   MULTIPLAYER — race lobby, lanes and results.
+
+   Every colour, radius and duration comes from the theme tokens in
+   styles/tokens.css. Nothing here hard-codes a hex value or an rgb()
+   tint: the old stylesheet did, which is why it could not follow a theme
+   change and why the page drifted away from the rest of the app.
+   ============================================================ */
+
+/* ── Page shell ─────────────────────────────────────────── */
+
+.mp-page {
+  /* Centres the whole feature: one max-width, auto margins. */
+  width: 100%;
+  max-width: var(--container-narrow);
+  margin-inline: auto;
+  padding-block: var(--space-6) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* ── Header ─────────────────────────────────────────────── */
+
+.mp-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.mp-title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.mp-subtitle {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  max-width: 52ch;
+}
+
+.mp-header-side {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* Live player count. */
+.mp-online {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mp-online-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--correct);
+  flex-shrink: 0;
+}
+
+.mp-online[data-status="connecting"] .mp-online-dot,
+.mp-online[data-status="reconnecting"] .mp-online-dot {
+  background: var(--warning);
+}
+
+.mp-online[data-status="disconnected"] .mp-online-dot {
+  background: var(--incorrect);
+}
+
+/* ── Nickname chip ──────────────────────────────────────── */
+
+.mp-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+}
+
+.mp-identity input {
+  width: 9ch;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.mp-identity input::placeholder {
+  color: var(--text-subtle);
+}
+
+/* ── Avatar ─────────────────────────────────────────────── */
+
+.mp-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: var(--weight-bold);
+  overflow: hidden;
+  user-select: none;
+}
+
+.mp-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mp-avatar[data-size="sm"] { width: 24px; height: 24px; font-size: var(--text-2xs); }
+.mp-avatar[data-size="md"] { width: 32px; height: 32px; font-size: var(--text-xs); }
+.mp-avatar[data-size="lg"] { width: 40px; height: 40px; font-size: var(--text-sm); }
+.mp-avatar[data-size="xl"] { width: 56px; height: 56px; font-size: var(--text-lg); }
+
+/* ── Guest badge ────────────────────────────────────────── */
+
+.mp-guest {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding-inline: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text-subtle);
+  font-size: 9px;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+/* ── Cards ──────────────────────────────────────────────── */
+
+.mp-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-5);
+}
+
+.mp-card-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.mp-card-desc {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.mp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.mp-card-head .mp-card-title { margin-bottom: 0; }
+.mp-card-head .mp-card-desc { margin-bottom: 0; }
+
+/* ── Main action cards ──────────────────────────────────── */
+
+.mp-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+.mp-actions > .mp-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.mp-action-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: auto;
+}
+
+.mp-action-hint {
+  font-size: var(--text-xs);
+  color: var(--text-subtle);
+}
+
+/* ── Join by id ─────────────────────────────────────────── */
+
+.mp-join-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.mp-join-row .field { flex: 1; margin-bottom: 0; }
+
+.mp-join-code {
+  font-family: var(--font-mono);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+/* ── Open rooms list ────────────────────────────────────── */
+
+.mp-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mp-room-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: border-color var(--transition-fast);
+}
+
+.mp-room-row:hover { border-color: var(--border-strong); }
+
+.mp-room-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text);
+}
+
+.mp-room-name span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-room-code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-subtle);
+  letter-spacing: 0.08em;
+}
+
+.mp-room-count {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Pills ──────────────────────────────────────────────── */
+
+.mp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 22px;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mp-pill[data-tone="accent"] {
+  border-color: var(--accent-a25);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.mp-pill[data-tone="warning"] {
+  border-color: var(--warning-a30);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.mp-pill[data-tone="correct"] {
+  border-color: var(--correct-a20);
+  background: var(--correct-soft);
+  color: var(--correct);
+}
+
+/* ── Empty / loading / error states ─────────────────────── */
+
+.mp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-7) var(--space-4);
+  text-align: center;
+  color: var(--text-subtle);
+}
+
+.mp-empty-title {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+
+.mp-empty-body {
+  font-size: var(--text-xs);
+  max-width: 40ch;
+}
+
+.mp-skeleton-row {
+  height: 52px;
+  border-radius: var(--radius);
+  background: linear-gradient(
+    90deg,
+    var(--skeleton) 25%,
+    var(--skeleton-hi) 37%,
+    var(--skeleton) 63%
+  );
+  background-size: 400% 100%;
+  animation: mpShimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes mpShimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+.mp-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--incorrect-a20);
+  border-radius: var(--radius);
+  background: var(--incorrect-soft);
+  color: var(--incorrect);
+  font-size: var(--text-sm);
+}
+
+.mp-error button {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* ── Privacy picker (create modal) ──────────────────────── */
+
+.mp-privacy {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.mp-privacy-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.mp-privacy-option:hover { border-color: var(--border-strong); }
+
+.mp-privacy-option[aria-checked="true"] {
+  border-color: var(--accent-a35);
+  background: var(--accent-a06);
+}
+
+.mp-privacy-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.mp-privacy-option[aria-checked="true"] .mp-privacy-marker {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.mp-privacy-text { min-width: 0; }
+
+.mp-privacy-label {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text);
+}
+
+.mp-privacy-desc {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   RACE
+   ============================================================ */
+
+/* ── Race box (the card in the screenshot) ──────────────── */
+
+.mp-race {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.mp-race-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.mp-race-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.mp-race-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-race-head-pills {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.mp-race-back {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mp-race-back:hover { color: var(--accent); text-decoration: underline; }
+
+/* ── Status row ─────────────────────────────────────────── */
+
+.mp-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.mp-status-left {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.mp-status-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.mp-status-count {
+  font-size: var(--text-xs);
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mp-status-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+/* Countdown / clock pill. */
+.mp-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 26px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mp-clock[data-phase="countdown"] { background: var(--warning-soft); color: var(--warning); }
+.mp-clock[data-phase="running"] { background: var(--accent-soft); color: var(--accent); }
+.mp-clock[data-phase="low"] { background: var(--incorrect-soft); color: var(--incorrect); }
+.mp-clock[data-phase="finished"] { background: var(--correct-soft); color: var(--correct); }
+
+/* Thin progress bar under the status row. */
+.mp-progress-track {
+  height: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.mp-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+/* ── Lanes ──────────────────────────────────────────────── */
+
+.mp-lanes {
+  max-height: 320px;
+  overflow-y: auto;
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  scrollbar-width: thin;
+}
+
+.mp-lane {
+  display: grid;
+  grid-template-columns: 132px 1fr 64px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius);
+  /* No transition on the row: only the avatar inside moves. */
+}
+
+.mp-lane[data-self="true"] { background: var(--accent-a06); }
+.mp-lane[data-connected="false"] { opacity: 0.45; }
+
+/* Left: rank, avatar, name. */
+.mp-lane-id {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.mp-lane-rank {
+  width: 22px;
+  flex-shrink: 0;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mp-lane-rank[data-place="1"] { color: var(--warning); }
+.mp-lane-rank[data-place="2"] { color: var(--text-muted); }
+.mp-lane-rank[data-place="3"] { color: var(--extra); }
+
+.mp-lane-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text);
+}
+
+.mp-lane-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-lane[data-self="true"] .mp-lane-name { color: var(--accent); }
+
+/* Middle: the track. */
+.mp-lane-track {
+  position: relative;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+/* Dashed centre line, as in the reference. */
+.mp-lane-track::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  border-top: 1px dashed var(--border-strong);
+}
+
+/* The moving avatar. Transform only — never width or left, so the browser
+   composites it on the GPU and never reflows the row. */
+.mp-lane-runner {
+  position: absolute;
+  top: 50%;
+  /* RTL mirrors the whole lane, so Urdu races run right to left. */
+  inset-inline-start: 0;
+  margin-inline-start: -14px;
+  transition: transform var(--transition-slow) linear;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-lane-runner { transition: none; }
+  .mp-progress-fill { transition: none !important; }
+  .mp-skeleton-row { animation: none; }
+}
+
+/* Checkered finish flag. */
+.mp-lane-finish {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background-image:
+    linear-gradient(45deg, var(--text-subtle) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--text-subtle) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--text-subtle) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--text-subtle) 75%);
+  background-size: 6px 6px;
+  background-position: 0 0, 0 3px, 3px -3px, -3px 0;
+  opacity: 0.5;
+}
+
+/* Right: live WPM. */
+.mp-lane-wpm {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mp-lane[data-self="true"] .mp-lane-wpm { color: var(--accent); }
+
+/* ── Control row ────────────────────────────────────────── */
+
+.mp-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.mp-controls-spacer { margin-left: auto; }
+
+.mp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.mp-icon-btn:hover { color: var(--text); border-color: var(--border-strong); }
+
+/* ── Divider + text area ────────────────────────────────── */
+
+.mp-divider {
+  height: 1px;
+  background: var(--border);
+  border: none;
+  margin: var(--space-2) 0;
+}
+
+/*
+ * Exactly two lines, always.
+ *
+ * Reuses the same clamp as the solo test (`.words-viewport`) so the race text
+ * behaves identically: the viewport is two line-heights tall and the content
+ * slides inside it.
+ */
+.mp-text-area {
+  position: relative;
+  width: 100%;
+  height: calc(var(--typing-line-height, 40px) * 2);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  outline: none;
+  transition: opacity var(--transition), filter var(--transition);
+}
+
+/* Blurred and inert until the countdown reaches zero. */
+.mp-text-area[data-locked="true"] {
+  opacity: 0.4;
+  filter: blur(2px);
+  cursor: not-allowed;
+}
+
+.mp-text-scroll {
+  position: absolute;
+  inset: 0;
+  padding: 0 var(--space-5);
+  font-family: var(--font-mono);
+  font-size: var(--typing-font-size, 22px);
+  line-height: var(--typing-line-height, 40px);
+  white-space: pre-wrap;
+  word-break: break-word;
+  will-change: transform;
+}
+
+.mp-text-scroll[data-dir="rtl"] {
+  direction: rtl;
+  /* Nastaliq needs far more leading than Latin or the next line clips. */
+  line-height: calc(var(--typing-line-height, 40px) * 1.4);
+  font-family: var(--font-urdu);
+}
+
+.mp-char { transition: color var(--transition-fast); }
+.mp-char[data-state="correct"] { color: var(--correct); }
+.mp-char[data-state="incorrect"] { color: var(--incorrect); text-decoration: underline; }
+.mp-char[data-state="pending"] { color: var(--text-subtle); }
+.mp-char[data-state="current"] { color: var(--text); background: var(--accent-a10); }
+
+/*
+ * A wrong key that was *rejected* rather than accepted: the character stays
+ * where it is and flashes, so the player sees which letter they missed.
+ */
+.mp-char[data-flash="true"] {
+  color: var(--incorrect);
+  background: color-mix(in srgb, var(--incorrect) 22%, transparent);
+  border-radius: 3px;
+  animation: mp-char-flash 0.32s ease-out;
+}
+
+@keyframes mp-char-flash {
+  0%   { background: color-mix(in srgb, var(--incorrect) 55%, transparent); }
+  100% { background: color-mix(in srgb, var(--incorrect) 22%, transparent); }
+}
+
+/* ============================================================
+   WRAP LAYOUT — the car race's fixed, vertically-scrolling box
+   ============================================================ */
+
+/*
+ * The box itself never scrolls; the viewport inside it does. The height comes
+ * from a custom property so a media query can cap it — on a phone the software
+ * keyboard takes most of the screen, and a four-line box would push the rest of
+ * the page out of view.
+ */
+.mp-text-area[data-layout="wrap"] {
+  height: min(var(--text-box-height, 200px), 40vh);
+  overflow: hidden;
+}
+
+.mp-text-viewport {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  outline: none;
+  /* Stops the browser's own scroll anchoring fighting the caret follower. */
+  overflow-anchor: none;
+  /* Kept in sync with the box so the fades land exactly on the edges. */
+  padding: 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* The scrollbar must never appear: the player cannot scroll manually. */
+.mp-text-viewport {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.mp-text-viewport::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/*
+ * The paragraph.
+ *
+ * A normal wrapped block: the browser owns the line breaks, nothing is
+ * precomputed, and no transform is applied — so the text cannot drift sideways
+ * as the caret advances.
+ */
+.mp-text-scroll--wrap {
+  position: relative;
+  inset: auto;
+  display: block;
+  min-height: 100%;
+  padding: 0 var(--space-5);
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
+  /* Fills the box so the top line is not flush against the fade. */
+  box-sizing: border-box;
+  padding-block: 2px;
+}
+
+.mp-text-scroll--wrap[data-dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+}
+
+/*
+ * Other racers' carets in wrap mode. Inside the scrolling block, so the browser
+ * carries them along with the scroll.
+ */
+.mp-text-cursor-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Soft top and bottom edges. Decorative and click-through. */
+.mp-text-fade {
+  position: absolute;
+  inset-inline: 0;
+  height: 1.1em;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.mp-text-fade--top {
+  top: 0;
+  background: linear-gradient(to bottom, var(--surface), transparent);
+}
+
+.mp-text-fade--bottom {
+  bottom: 0;
+  background: linear-gradient(to top, var(--surface), transparent);
+}
+
+/* Another player's caret inside the text. */
+.mp-cursor {
+  position: absolute;
+  width: 2px;
+  border-radius: 1px;
+  pointer-events: none;
+  transition: transform var(--transition) linear;
+}
+
+.mp-text-locked-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+/* ============================================================
+   RESULTS
+   ============================================================ */
+
+.mp-results { display: flex; flex-direction: column; gap: var(--space-4); }
+
+/* ── Podium ─────────────────────────────────────────────── */
+
+.mp-podium {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+}
+
+.mp-podium-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+
+.mp-podium-slot[data-place="1"] { border-color: var(--warning-a30); background: var(--warning-soft); }
+.mp-podium-slot[data-place="2"] { border-color: var(--border-strong); }
+.mp-podium-slot[data-place="3"] { border-color: var(--extra); }
+
+/* Second place is deliberately shorter, as on a real podium. */
+.mp-podium-slot[data-place="1"] { padding-block: var(--space-4); }
+.mp-podium-slot[data-place="2"] { padding-block: var(--space-2); }
+.mp-podium-slot[data-place="3"] { padding-block: var(--space-1); }
+
+.mp-podium-name {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-podium-wpm {
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-podium-meta {
+  font-size: var(--text-2xs);
+  color: var(--text-subtle);
+}
+
+/* ── Standings table ────────────────────────────────────── */
+
+.mp-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.mp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.mp-table th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+.mp-table th[data-align="right"], .mp-table td[data-align="right"] { text-align: right; }
+
+.mp-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mp-table tr:last-child td { border-bottom: none; }
+.mp-table tr[data-self="true"] td { background: var(--accent-a06); color: var(--text); }
+
+.mp-table-rank { font-weight: var(--weight-semibold); color: var(--text); }
+.mp-table-player { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.mp-table-name { overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.mp-table-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.mp-pb-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: var(--space-2);
+  padding-inline: var(--space-2);
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+/* ── Result actions ─────────────────────────────────────── */
+
+.mp-result-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.mp-copy-note { font-size: var(--text-xs); color: var(--correct); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+
+@media (max-width: 860px) {
+  .mp-actions { grid-template-columns: 1fr; }
+  .mp-podium { grid-template-columns: 1fr; }
+  .mp-podium-slot[data-place="2"],
+  .mp-podium-slot[data-place="3"] { padding-block: var(--space-3); }
+}
+
+@media (max-width: 720px) {
+  .mp-page { padding-block: var(--space-5) var(--space-6); }
+  .mp-title { font-size: var(--text-xl); }
+
+  /* Narrower lane columns so the track still has room. */
+  .mp-lane { grid-template-columns: 96px 1fr 52px; gap: var(--space-2); }
+  .mp-lanes { max-height: 240px; }
+  .mp-lane-rank { display: none; }
+
+  .mp-status { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+  .mp-status-right { width: 100%; justify-content: space-between; }
+  .mp-race-head { gap: var(--space-2); }
+  .mp-race-back { margin-left: 0; width: 100%; }
+  .mp-join-row { flex-direction: column; align-items: stretch; }
+  .mp-room-row { grid-template-columns: 1fr auto; }
+  .mp-room-code { display: none; }
+  .mp-result-actions { flex-direction: column; }
+  .mp-result-actions > * { width: 100%; }
+}
+
+/* ============================================================
+   REDUCED MOTION
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-lane-runner,
+  .mp-cursor,
+  .mp-progress-fill,
+  .mp-text-area,
+  .mp-char {
+    transition: none !important;
+  }
+  .mp-skeleton-row { animation: none; }
+  /* The flash still has to be readable, so it becomes a static tint. */
+  .mp-char[data-flash="true"] { animation: none; }
+}

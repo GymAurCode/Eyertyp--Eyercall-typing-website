@@ -1,0 +1,314 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   BASE — reset, document defaults, focus, scrollbars, selection
+   ════════════════════════════════════════════════════════════════════════════ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+p {
+  color: var(--text-muted);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--font-mono);
+}
+
+hr {
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+/* ── Focus ─────────────────────────────────────────────────── */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ── Selection ─────────────────────────────────────────────── */
+::selection {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* ── Scrollbars ────────────────────────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-subtle);
+  background-clip: content-box;
+}
+
+/* ── Screen-reader only ────────────────────────────────────── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* ── Numerals ──────────────────────────────────────────────── */
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* ── Reduced motion ────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   THE PAGE BACKGROUND
+   ════════════════════════════════════════════════════════════════════════════
+
+   There is exactly one gradient on this page and it is this one.
+
+   The brief for this redesign rules out floating spheres, coloured blobs and
+   decorative glow, and that is not only a taste constraint — it is a performance
+   and a legibility one. A large radial gradient is cheap, but three or four of
+   them stacked behind text is the thing that makes an interface read as a game
+   menu rather than as a tool.
+
+   So: one very soft, very dark pool of light at the top of the viewport, falling
+   off to nothing well before the fold. It exists to give the glass something to
+   refract. Without a value that varies across the surface, `backdrop-filter`
+   blurs a flat colour and the panels look like plain translucent rectangles — the
+   material needs a gradient behind it to be a material at all.
+
+   It is static. Nothing here animates, drifts or parallaxes, because this is an
+   application you spend hours in front of and the background must be the stillest
+   thing on screen. */
+
+body {
+  /* Replaces the flat `background: var(--bg)` in the reset above. */
+  background: var(--bg);
+  background-attachment: fixed;
+}
+
+/*
+ * The SVG background art, switched per theme.
+ *
+ * The liquid glass material needs a varying surface behind it to refract.
+ * `background-size: cover` keeps the art filling the viewport; `fixed` keeps it
+ * pinned so the glass panels stay locked to the art as the page scrolls.
+ */
+:is([data-theme="light"], [data-scheme="light"]) body {
+  background-image: url("/eyertype-assets/backgrounds/light.svg");
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+[data-theme="dark"] body,
+[data-theme="midnight"] body,
+[data-theme="nord"] body {
+  background-image: url("/eyertype-assets/backgrounds/dark.svg");
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/*
+ * A second pool of light behind the navbar band.
+ *
+ * This is *not* a second decorative gradient: it exists because the floating
+ * navigation needs something with a value gradient across it to refract. Without a
+ * backdrop that varies, `backdrop-filter` blurs a flat colour and the nav reads as
+ * a plain translucent rectangle rather than as glass.
+ *
+ * It is confined to the top 320px, at 4% — below the threshold of being seen as a
+ * gradient and above the threshold of making the glass legible, which is the whole
+ * job. Nothing animates, drifts or parallaxes.
+ */
+.app-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 320px;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    80% 100% at 50% 0%,
+    color-mix(in srgb, var(--accent) 4%, transparent) 0%,
+    transparent 70%
+  );
+}
+
+/*
+ * The shell's own stacking.
+ *
+ * `isolation: isolate` gives `.app-shell::before` a containing stack so its z-index
+ * of 0 cannot put it behind the page background, and it keeps the pseudo-element
+ * out of the stacking contexts of anything inside. Without this the light pool
+ * and the first card compete for the same level, and the card loses.
+ */
+.app-shell {
+  position: relative;
+  isolation: isolate;
+}
+
+/*
+ * Focus ring, once, for everything.
+ *
+ * The reset already declared `:focus-visible` (the stylesheet contract test
+ * asserts it); this is the *look*. A 2px accent ring with a 2px offset, so it
+ * clears the element it belongs to and stays visible against both glass and
+ * solid surfaces.
+ */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/*
+ * Scrollbars.
+ *
+ * Unstyled, a translucent-scrollbar page looks broken against a glass UI: the
+ * default scrollbar is opaque, sits on top of the blur, and is the one solid
+ * rectangle left on screen. Thin, themed, and only as opaque as the text.
+ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 18%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+  border-radius: var(--radius-full);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text) 28%, transparent);
+  background-clip: content-box;
+}

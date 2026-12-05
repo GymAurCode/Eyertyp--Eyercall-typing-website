@@ -1,0 +1,298 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   TYPING BUBBLE TROUBLE
+
+   Every rule here is prefixed `bt-`, and every rule that could reach outside
+   the game is scoped to `.bt-game`. Nothing in this file can change how the
+   rest of the site looks.
+
+   The canvas keeps the original's own identity — the red-to-pink sky, the
+   green bubbles, the yellow highlights — because all of that is drawn by the
+   renderer rather than by CSS. What CSS is responsible for is the frame
+   around it: the header, the overlay, and the on-screen keyboard, all of which
+   use the application's own glass tokens so the game reads as part of the
+   product rather than as a page inside a frame. */
+
+.bt-game {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  background: #090909;
+  color: #fff;
+  font-family: system-ui, Arial, sans-serif;
+  overflow: hidden;
+  /* The game owns the keyboard while it is played. */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── Header ────────────────────────────────────────────────────── */
+
+.bt-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex: 0 0 auto;
+  padding: var(--space-2) var(--space-4);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.bt-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  color: var(--text-mid);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.bt-back:hover {
+  background: var(--glass-fill-strong);
+  color: var(--text-hi);
+  border-color: var(--glass-border-hi);
+}
+
+.bt-top-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 2px;
+  color: var(--text-hi);
+  text-align: center;
+  /* The title never pushes the score off the end of the bar. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-top-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.bt-score {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--accent);
+  padding: 6px 12px;
+  background: rgba(113, 113, 113, 0.1);
+  border: 1px solid rgba(113, 113, 113, 0.2);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  min-width: 64px;
+  text-align: center;
+}
+
+.bt-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  color: var(--text-mid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.bt-icon-btn:hover {
+  background: var(--glass-fill-strong);
+  color: var(--text-hi);
+  border-color: var(--glass-border-hi);
+}
+
+/* ── The stage ─────────────────────────────────────────────────── */
+
+.bt-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bt-frame {
+  position: relative;
+  /* Sized in JavaScript from the space the stage has, so the 900 × 520 play
+     area is never cropped and never stretched. The rule below is only the
+     first frame's guess, before the measurement lands. */
+  width: 100%;
+  aspect-ratio: 900 / 520;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.8);
+}
+
+.bt-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #090909;
+  /* The canvas is a game board, not a scroll target. */
+  touch-action: manipulation;
+}
+
+/* ── The overlay ───────────────────────────────────────────────── */
+
+.bt-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  text-align: center;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 16px;
+  animation: btFadeIn 0.18s ease;
+}
+
+@keyframes btFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.bt-overlay-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(20px, 4.4vw, 40px);
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+.bt-overlay-text {
+  margin: 4px 12px;
+  font-size: clamp(12px, 2vw, 18px);
+  line-height: 1.45;
+  color: #EBEBEB;
+  max-width: 34em;
+}
+
+.bt-overlay-count {
+  opacity: 0.7;
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 1.6vw, 14px);
+}
+
+.bt-overlay-hint {
+  margin-top: 14px;
+  font-weight: 700;
+  color: #DBDBDB;
+}
+
+/* ── The on-screen keyboard ────────────────────────────────────── */
+
+.bt-keys {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: var(--space-2) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border-top: 1px solid var(--glass-border);
+}
+
+.bt-keys-row {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+}
+
+.bt-key {
+  width: 34px;
+  height: 38px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--key-text);
+  background: var(--key-fill);
+  border: 1px solid var(--key-border);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  /* No 300ms tap delay, no double-tap zoom, no scroll on a long press. */
+  touch-action: manipulation;
+  transition:
+    background 0.08s ease,
+    transform 0.08s ease;
+}
+
+.bt-key:hover {
+  background: var(--glass-fill-strong);
+  color: var(--text-hi);
+}
+
+.bt-key:active {
+  transform: translateY(2px);
+  background: var(--active-fill);
+  color: #fff;
+}
+
+/* ── Small screens ─────────────────────────────────────────────── */
+
+@media (max-width: 560px) {
+  .bt-top-bar {
+    padding: 6px 10px;
+  }
+
+  .bt-top-title {
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+
+  .bt-score {
+    font-size: 12px;
+    padding: 4px 8px;
+    min-width: 52px;
+  }
+
+  .bt-key {
+    width: 28px;
+    height: 34px;
+    font-size: 12px;
+  }
+
+  .bt-keys {
+    gap: 4px;
+  }
+
+  .bt-keys-row {
+    gap: 4px;
+  }
+}

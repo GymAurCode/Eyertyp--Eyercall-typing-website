@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Stack Typing</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3efe6; --lane:#e8e2d3; --ink:#1d2b3a; --panel:#fffdf7f2; --muted:#5d6b78; --danger:#e5484d; --hit:#ffd23f; --accent:#1f7a8c;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#14202b; --lane:#1b2a38; --ink:#eaf1f7; --panel:#1d2c3bf2; --muted:#9fb3c4; }
+}
+:root[data-theme="dark"]{ --bg:#14202b; --lane:#1b2a38; --ink:#eaf1f7; --panel:#1d2c3bf2; --muted:#9fb3c4; }
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;height:100%;font-family:"Rubik",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);overflow:hidden;user-select:none}
+#hud{position:absolute;inset:0 0 auto 0;display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-weight:700;font-size:18px;z-index:5}
+#hud span{background:var(--panel);padding:2px 12px;border-radius:8px}
+#field{position:absolute;inset:48px 0 0 0;overflow:hidden}
+#field.shake{animation:shake .18s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.divider{position:absolute;top:0;bottom:0;width:2px;background:var(--lane)}
+#danger{position:absolute;left:0;right:0;border-top:3px dashed var(--danger);opacity:.7;pointer-events:none}
+#danger::after{content:"Stack limit";position:absolute;right:8px;top:2px;font-size:12px;font-weight:700;color:var(--danger)}
+.block{position:absolute;left:0;top:0;height:44px;display:flex;align-items:center;justify-content:center;
+  border-radius:8px;font-weight:700;font-size:20px;color:#fff;letter-spacing:.5px;box-shadow:inset 0 -5px 0 #0003;text-shadow:0 1px 2px #0004;will-change:transform}
+.block.settled{transition:transform .22s ease-out}
+.block.target{outline:3px solid var(--hit);outline-offset:2px}
+.typed{color:var(--hit)}
+.block.pop{animation:pop .2s forwards}
+@keyframes pop{to{opacity:0;scale:1.25}}
+#typer{position:absolute;opacity:0;pointer-events:none;left:0;top:0;width:1px;height:1px}
+#screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;background:#0004}
+#card{background:var(--panel);border-radius:16px;padding:26px 30px;max-width:420px;width:calc(100% - 32px);text-align:center}
+#card h1{margin:0 0 6px;font-size:36px;line-height:1.1}
+#card p{margin:6px 0;color:var(--muted);font-size:16px}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+#stats b{display:block;font-size:26px}
+button{font:inherit;font-weight:800;font-size:20px;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:9px 30px;cursor:pointer;margin-top:10px}
+button:focus-visible{outline:3px solid var(--hit);outline-offset:3px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){#field.shake,.block.pop,.block.settled{animation:none;transition:none}}
+</style>
+</head>
+<body>
+<div id="hud" class="hidden"><span id="score">Score 0</span><span id="level">Level 1</span><span id="stack">Stack 0%</span></div>
+<div id="field"><div id="danger"></div></div>
+<input id="typer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the words here">
+<div id="screen">
+  <div id="card">
+    <h1 id="title">Word Stack</h1>
+    <p id="msg">Words fall and pile up. Type a word to clear it before any stack reaches the dashed line.</p>
+    <div id="stats" class="hidden">
+      <div><b id="sScore">0</b>Score</div><div><b id="sWpm">0</b>WPM</div><div><b id="sAcc">0%</b>Accuracy</div>
+    </div>
+    <p id="best"></p>
+    <button id="start">Start game</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var WORDS=["cat","sun","map","pen","red","bus","jam","cup","fox","hat","sky","dog","bee","ice","net",
+    "apple","tiger","green","house","plant","river","cloud","smile","bread","chair","happy","water","music","light","beach",
+    "window","garden","pencil","rocket","bridge","market","planet","orange","school","friend","yellow","button",
+    "keyboard","elephant","sunshine","mountain","calendar","computer","notebook","football","umbrella","triangle"];
+  var COLORS=["#1f7a8c","#e07a5f","#5b8e7d","#7b6cd9","#d1495b","#3d7ea6","#b5838d"];
+  var BH=44, field=document.getElementById("field"), typer=document.getElementById("typer"), screen=document.getElementById("screen");
+  var hud=document.getElementById("hud"), $=function(id){return document.getElementById(id)}, danger=$("danger");
+  var blocks,lanes,L,LW,H,rows,target,score,level,popped,correct,wrong,startT,last,spawnT,running=false,best=0;
+  try{best=parseInt(localStorage.getItem("wordStackBest")||"0",10)||0}catch(e){}
+
+  function pick(){
+    var max=Math.min(3+level,9), pool=WORDS.filter(function(w){return w.length<=max});
+    var used=blocks.map(function(b){return b.word[0]});
+    for(var i=0;i<12;i++){var w=pool[Math.floor(Math.random()*pool.length)]; if(used.indexOf(w[0])<0) return w;}
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  function floorY(i){return H-(lanes[i].length+1)*BH}
+  function place(b){b.el.style.transform="translate("+b.x+"px,"+b.y+"px)"}
+  function render(b){b.t.textContent=b.word.slice(0,b.typed);b.r.textContent=b.word.slice(b.typed)}
+  function spawn(){
+    var order=[],i; for(i=0;i<L;i++) order.push(i);
+    order.sort(function(a,b){return lanes[a].length-lanes[b].length+(Math.random()-.5)*2});
+    var lane=order[0], word=pick(), el=document.createElement("div");
+    el.className="block"; el.style.width=(LW-10)+"px"; el.style.background=COLORS[Math.floor(Math.random()*COLORS.length)];
+    el.innerHTML='<span class="typed"></span><span class="r">'+word+'</span>';
+    field.appendChild(el);
+    var b={el:el,word:word,typed:0,lane:lane,x:lane*LW+5,y:-BH,v:50+level*9,settled:false,t:el.firstChild,r:el.lastChild};
+    blocks.push(b); place(b);
+  }
+  function hudUpdate(){
+    var m=0,i; for(i=0;i<L;i++) m=Math.max(m,lanes[i].length);
+    $("score").textContent="Score "+score; $("level").textContent="Level "+level;
+    $("stack").textContent="Stack "+Math.min(100,Math.round(m/(rows-1)*100))+"%";
+  }
+  function relayout(i){
+    lanes[i].forEach(function(b,k){b.y=H-(k+1)*BH; place(b)});
+  }
+  function setTarget(b){ if(target) target.el.classList.remove("target"); target=b; if(b) b.el.classList.add("target"); }
+  function pop(b){
+    b.el.classList.add("pop"); setTimeout(function(){b.el.remove()},210);
+    blocks.splice(blocks.indexOf(b),1);
+    if(b.settled){ var s=lanes[b.lane]; s.splice(s.indexOf(b),1); relayout(b.lane); }
+    if(target===b) target=null;
+    score+=b.word.length*10; popped++; if(popped%8===0) level++;
+    hudUpdate();
+  }
+  function bad(){ field.classList.remove("shake"); void field.offsetWidth; field.classList.add("shake"); wrong++; }
+  function key(ch){
+    if(!running) return;
+    if(!target){
+      var c=blocks.filter(function(b){return b.word[0]===ch}).sort(function(a,b){return b.y-a.y});
+      if(c.length) setTarget(c[0]); else { bad(); return; }
+    }
+    if(target.word[target.typed]===ch){
+      target.typed++; correct++; render(target);
+      if(target.typed===target.word.length) pop(target);
+    } else bad();
+  }
+  function loop(t){
+    if(!running) return;
+    var dt=Math.min((t-last)/1000,0.1); last=t; spawnT-=dt*1000;
+    var falling=blocks.filter(function(b){return !b.settled}).length;
+    if(spawnT<=0 && falling<3){ spawn(); spawnT=Math.max(1000,2800-level*180); }
+    for(var i=0;i<blocks.length;i++){
+      var b=blocks[i]; if(b.settled) continue;
+      b.y+=b.v*dt; var fy=floorY(b.lane);
+      if(b.y>=fy){
+        b.y=fy; b.settled=true; lanes[b.lane].push(b); b.el.classList.add("settled");
+        hudUpdate();
+        if(lanes[b.lane].length>=rows-1){ place(b); end(); return; }
+      }
+      place(b);
+    }
+    requestAnimationFrame(loop);
+  }
+  function start(){
+    field.querySelectorAll(".block,.divider").forEach(function(n){n.remove()});
+    H=field.clientHeight; L=Math.max(3,Math.min(6,Math.floor(field.clientWidth/150))); LW=field.clientWidth/L;
+    rows=Math.floor(H/BH); danger.style.top=(H-(rows-1)*BH)+"px";
+    for(var i=1;i<L;i++){var d=document.createElement("div");d.className="divider";d.style.left=(i*LW-1)+"px";field.appendChild(d)}
+    blocks=[];lanes=[];for(i=0;i<L;i++) lanes.push([]);
+    target=null;score=0;level=1;popped=0;correct=0;wrong=0;spawnT=0;
+    startT=performance.now(); last=startT; running=true;
+    screen.classList.add("hidden"); hud.classList.remove("hidden"); hudUpdate();
+    typer.value=""; typer.focus(); requestAnimationFrame(loop);
+  }
+  function end(){
+    running=false;
+    var mins=(performance.now()-startT)/60000, wpm=Math.round((correct/5)/mins)||0;
+    var tot=correct+wrong, acc=tot?Math.round(correct/tot*100):0;
+    if(score>best){best=score;try{localStorage.setItem("wordStackBest",String(best))}catch(e){}}
+    $("title").textContent="Stack overflow"; $("msg").textContent="You cleared "+popped+" words.";
+    $("sScore").textContent=score;$("sWpm").textContent=wpm;$("sAcc").textContent=acc+"%";
+    $("stats").classList.remove("hidden"); $("best").textContent="Best score: "+best;
+    $("start").textContent="Play again"; screen.classList.remove("hidden"); hud.classList.add("hidden"); $("start").focus();
+  }
+  $("start").addEventListener("click",start);
+  document.addEventListener("keydown",function(e){
+    if(!running||e.ctrlKey||e.metaKey||e.altKey) return;
+    if(e.key.length===1){ key(e.key.toLowerCase()); e.preventDefault(); }
+    else if(e.key==="Escape"&&target){ target.typed=0; render(target); setTarget(null); }
+  });
+  typer.addEventListener("input",function(){ var v=typer.value; typer.value=""; if(v) key(v.slice(-1).toLowerCase()); });
+  field.addEventListener("pointerdown",function(){ if(running) typer.focus(); });
+  $("best").textContent=best?"Best score: "+best:"";
+})();
+</script>
+</body>
+</html>

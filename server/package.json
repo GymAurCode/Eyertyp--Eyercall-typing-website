@@ -1,0 +1,27 @@
+{
+  "name": "typemaster-race-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Real-time typing race server. Rooms live in memory only — see STORAGE.md before deploying.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "server": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node test/integration.js && node test/car-race.js",
+    "test:race": "node test/car-race.js",
+    "test:smoke": "node test/proxy-smoke.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}

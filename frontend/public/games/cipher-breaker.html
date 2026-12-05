@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cipher Breaker Typing</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e3eaf0; --ink:#12263a; --panel:#f6f9fbf2; --muted:#4d6275; --brass:#a87a0c; --ok:#1d8a5a; --bad:#c8374a; --cell:#fff; --line:#b9c7d3;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0f2236; --ink:#e7eef5; --panel:#162f48f2; --muted:#9db3c7; --brass:#e2b43b; --ok:#4fd195; --bad:#ff6b7d; --cell:#1b3956; --line:#2f4d69; }
+}
+:root[data-theme="dark"]{ --bg:#0f2236; --ink:#e7eef5; --panel:#162f48f2; --muted:#9db3c7; --brass:#e2b43b; --ok:#4fd195; --bad:#ff6b7d; --cell:#1b3956; --line:#2f4d69; }
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;height:100%;font-family:"Special Elite","Courier New",monospace;color:var(--ink);background:var(--bg);overflow:hidden;user-select:none}
+#hud{display:flex;justify-content:space-between;gap:10px;padding:12px 16px;font-size:18px}
+#hud span{background:var(--panel);padding:2px 12px;border-radius:6px}
+#timer{height:8px;margin:0 16px;background:var(--line);border-radius:4px;overflow:hidden}
+#bar{height:100%;width:100%;background:var(--brass)}
+#bar.low{background:var(--bad)}
+#play{padding:18px 12px;text-align:center}
+#hint{min-height:28px;margin:6px 0 18px;color:var(--muted);font-size:18px}
+#cells{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.cell{width:clamp(34px,9vw,56px);border:2px solid var(--line);border-radius:8px;background:var(--cell);overflow:hidden}
+.cell.cur{border-color:var(--brass)}
+.cell .c{font-size:clamp(22px,6vw,34px);padding:6px 0;border-bottom:2px dashed var(--line)}
+.cell .p{height:clamp(36px,9vw,50px);line-height:clamp(36px,9vw,50px);font-size:clamp(22px,6vw,34px);color:var(--ok)}
+.cell .p.miss{color:var(--bad)}
+#strip{margin:26px auto 0;display:inline-grid;grid-template-columns:repeat(26,minmax(16px,1fr));max-width:100%;overflow-x:auto;font-size:14px;border:2px solid var(--line);border-radius:8px;background:var(--cell)}
+#strip div{padding:3px 2px}
+#strip .t{border-bottom:2px solid var(--line)}
+#strip .on{background:var(--brass);color:#fff}
+#strip .lbl{display:none}
+#flash{height:30px;margin-top:16px;font-size:20px}
+#field.shake{animation:shake .18s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#typer{position:absolute;opacity:0;pointer-events:none;left:0;top:0;width:1px;height:1px}
+#screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;background:#0005}
+#card{background:var(--panel);border-radius:14px;padding:26px 30px;max-width:440px;width:calc(100% - 32px);text-align:center}
+#card h1{margin:0 0 8px;font-size:34px;line-height:1.1}
+#card p{margin:6px 0;color:var(--muted);font-size:16px}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+#stats b{display:block;font-size:26px}
+button{font:inherit;font-size:20px;background:var(--brass);color:#fff;border:0;border-radius:8px;padding:9px 30px;cursor:pointer;margin-top:10px}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){#field.shake{animation:none}}
+</style>
+</head>
+<body>
+<div id="field">
+  <div id="hud" class="hidden"><span id="score">Score 0</span><span id="level">Level 1</span><span id="lives">♥♥♥</span></div>
+  <div id="timer" class="hidden"><div id="bar"></div></div>
+  <div id="play">
+    <div id="hint"></div>
+    <div id="cells"></div>
+    <div id="strip" class="hidden"></div>
+    <div id="flash"></div>
+  </div>
+</div>
+<input id="typer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the decoded word">
+<div id="screen">
+  <div id="card">
+    <h1 id="title">Cipher Breaker</h1>
+    <p id="msg">A secret word is shifted along the alphabet. Work out the real word and type it before time runs out.</p>
+    <p id="how">Levels 1–3 show the full decoder strip. Levels 4–6 give one letter pair. After that, only the first letter is free.</p>
+    <div id="stats" class="hidden">
+      <div><b id="sScore">0</b>Score</div><div><b id="sSolved">0</b>Decoded</div><div><b id="sAcc">0%</b>Accuracy</div>
+    </div>
+    <p id="best"></p>
+    <button id="start">Start game</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var WORDS=["cat","sun","map","pen","red","bus","jam","cup","fox","hat","sky","dog","bee","ice","net",
+    "apple","tiger","green","house","plant","river","cloud","smile","bread","chair","happy","water","music","light","beach",
+    "window","garden","pencil","rocket","bridge","market","planet","orange","school","friend","yellow","button",
+    "keyboard","elephant","sunshine","mountain","calendar","computer","notebook","football","umbrella","triangle"];
+  var $=function(id){return document.getElementById(id)}, field=$("field"), typer=$("typer");
+  var A="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  var word,shift,pos,tLeft,tMax,lives,level,solved,score,streak,correct,wrong,startT,last,running=false,locked=false,best=0,cellEls;
+  try{best=parseInt(localStorage.getItem("cipherBest")||"0",10)||0}catch(e){}
+
+  function enc(ch){return A[(A.indexOf(ch.toUpperCase())+shift)%26]}
+  function hudUpdate(){
+    $("score").textContent="Score "+score; $("level").textContent="Level "+level;
+    $("lives").textContent=new Array(lives+1).join("♥")||"–";
+  }
+  function newRound(){
+    var max=Math.min(3+level,10), min=Math.min(3+Math.floor(level/2),7);
+    var pool=WORDS.filter(function(w){return w.length<=max&&w.length>=Math.min(min,max)});
+    word=pool[Math.floor(Math.random()*pool.length)].toUpperCase();
+    shift=1+Math.floor(Math.random()*25); pos=0; locked=false;
+    tMax=tLeft=Math.max(word.length*1.6+4, word.length*2.4+6-level*0.6);
+    var cells=$("cells"); cells.innerHTML=""; cellEls=[];
+    for(var i=0;i<word.length;i++){
+      var d=document.createElement("div"); d.className="cell";
+      d.innerHTML='<div class="c">'+enc(word[i])+'</div><div class="p"></div>';
+      cells.appendChild(d); cellEls.push(d);
+    }
+    var strip=$("strip"), hint=$("hint");
+    if(level<=3){
+      var used={}; word.split("").forEach(function(c){used[enc(c)]=1});
+      var top="",bot="";
+      for(i=0;i<26;i++){var on=used[A[(i+shift)%26]]?" on":"";
+        top+='<div class="t'+on+'">'+A[(i+shift)%26]+'</div>'; bot+='<div class="'+on.trim()+'">'+A[i]+'</div>';}
+      strip.innerHTML=top+bot; strip.classList.remove("hidden");
+      hint.textContent="Top row is what you see. Bottom row is the real letter.";
+    } else if(level<=6){
+      strip.classList.add("hidden"); var k=Math.floor(Math.random()*26);
+      hint.textContent="Hint: the real letter "+A[k]+" shows up as "+A[(k+shift)%26]+".";
+    } else {
+      strip.classList.add("hidden"); hint.textContent="No hint. The first letter is free.";
+      fill(0); pos=1;
+    }
+    mark(); $("flash").textContent="";
+  }
+  function fill(i,miss){var p=cellEls[i].lastChild; p.textContent=word[i]; if(miss)p.classList.add("miss")}
+  function mark(){cellEls.forEach(function(c,i){c.classList.toggle("cur",i===pos)})}
+  function shake(){field.classList.remove("shake");void field.offsetWidth;field.classList.add("shake")}
+  function key(ch){
+    if(!running||locked) return;
+    ch=ch.toUpperCase(); if(ch.length!==1||A.indexOf(ch)<0) return;
+    if(ch===word[pos]){
+      fill(pos); pos++; correct++; mark();
+      if(pos===word.length) win();
+    } else { wrong++; streak=0; tLeft-=1; shake(); }
+  }
+  function win(){
+    locked=true;
+    var gain=100+word.length*10+Math.ceil(tLeft)*5+streak*15; score+=gain; streak++; solved++;
+    if(solved%3===0) level++;
+    $("flash").textContent="Decoded! +"+gain; hudUpdate();
+    setTimeout(function(){ if(running) newRound(); },700);
+  }
+  function timeout(){
+    locked=true; streak=0; lives--; hudUpdate();
+    for(var i=pos;i<word.length;i++) fill(i,true);
+    $("flash").textContent="Time’s up. The word was "+word+".";
+    setTimeout(function(){ if(!running) return; if(lives<=0) end(); else newRound(); },1400);
+  }
+  function loop(t){
+    if(!running) return;
+    var dt=Math.min((t-last)/1000,0.1); last=t;
+    if(!locked){
+      tLeft-=dt; var pct=Math.max(0,tLeft/tMax*100);
+      $("bar").style.width=pct+"%"; $("bar").classList.toggle("low",pct<25);
+      if(tLeft<=0) timeout();
+    }
+    requestAnimationFrame(loop);
+  }
+  function start(){
+    score=0;lives=3;level=1;solved=0;streak=0;correct=0;wrong=0;running=true;
+    startT=performance.now(); last=startT;
+    $("screen").classList.add("hidden"); $("hud").classList.remove("hidden"); $("timer").classList.remove("hidden");
+    hudUpdate(); newRound(); typer.value=""; typer.focus(); requestAnimationFrame(loop);
+  }
+  function end(){
+    running=false;
+    var tot=correct+wrong, acc=tot?Math.round(correct/tot*100):0;
+    if(score>best){best=score;try{localStorage.setItem("cipherBest",String(best))}catch(e){}}
+    $("title").textContent="Code locked"; $("msg").textContent="You reached level "+level+".";
+    $("how").classList.add("hidden");
+    $("sScore").textContent=score;$("sSolved").textContent=solved;$("sAcc").textContent=acc+"%";
+    $("stats").classList.remove("hidden"); $("best").textContent="Best score: "+best;
+    $("start").textContent="Play again"; $("screen").classList.remove("hidden");
+    $("hud").classList.add("hidden"); $("timer").classList.add("hidden"); $("start").focus();
+  }
+  $("start").addEventListener("click",start);
+  document.addEventListener("keydown",function(e){
+    if(!running||e.ctrlKey||e.metaKey||e.altKey) return;
+    if(e.key.length===1){ key(e.key); e.preventDefault(); }
+  });
+  typer.addEventListener("input",function(){ var v=typer.value; typer.value=""; if(v) key(v.slice(-1)); });
+  field.addEventListener("pointerdown",function(){ if(running) typer.focus(); });
+  $("best").textContent=best?"Best score: "+best:"";
+})();
+</script>
+</body>
+</html>

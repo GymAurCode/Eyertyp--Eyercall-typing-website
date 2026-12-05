@@ -1,0 +1,198 @@
+/*
+ * The splash overlay.
+ *
+ * The experience inside is a full-viewport 3D scene that paints its own dark
+ * #0e1015 stage. This host only has to sit above the site, keep the scene on
+ * its own compositing layer while the intro fades, and disappear completely
+ * once `onComplete` fires.
+ */
+
+.eyertype-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  overflow: hidden;
+  background: #0e1015;
+  /* The attached experience is designed around Plus Jakarta Sans. */
+  font-family: "Plus Jakarta Sans", var(--font-body);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.9s ease,
+    visibility 0.9s ease;
+}
+
+.eyertype-splash.is-closing {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* The experience owns the whole frame; nothing else should scroll or show. */
+.eyertype-splash > main {
+  width: 100%;
+  height: 100%;
+}
+
+/* Matches the stage while the lazily loaded 3D module is fetched. */
+.eyertype-splash__boot {
+  width: 100%;
+  height: 100%;
+  background: #0e1015;
+}
+
+/* The intro honours reduced motion itself; the host should not out-wait it. */
+@media (prefers-reduced-motion: reduce) {
+  .eyertype-splash {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* HUD chrome fades away as the studio dims. The black curtain, not a card,
+   carries the handoff. */
+.splash-hud {
+  transition:
+    opacity 320ms ease-out,
+    visibility 320ms ease-out;
+}
+
+.splash-hud--hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Post-intro handoff: a full black fade, then two buttons only. */
+.splash-choice {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  pointer-events: auto;
+}
+
+.splash-choice[data-phase="leaving"] {
+  pointer-events: none;
+}
+
+.splash-choice__curtain {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  contain: strict;
+  transition: opacity 700ms linear;
+  will-change: opacity;
+}
+
+.splash-choice[data-phase="ready"] .splash-choice__curtain {
+  opacity: 1;
+}
+
+.splash-choice[data-phase="leaving"] .splash-choice__curtain {
+  opacity: 0;
+  transition-duration: 620ms;
+}
+
+.splash-choice__actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: min(100%, 340px);
+  animation: splashChoiceIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-choice__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateZ(0);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.splash-choice__button--primary {
+  color: #04110f;
+  background: #2dd4bf;
+  border: 1px solid #5eead4;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.18) inset,
+    0 18px 44px -22px rgba(45, 212, 191, 0.9);
+}
+
+.splash-choice__button--primary:hover {
+  background: #5eead4;
+  transform: translateY(-1px);
+}
+
+.splash-choice__button--secondary {
+  color: #d1d5db;
+  background: rgba(18, 21, 27, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.splash-choice__button--secondary:hover {
+  color: #ffffff;
+  background: rgba(28, 32, 41, 0.9);
+  border-color: rgba(45, 212, 191, 0.45);
+  transform: translateY(-1px);
+}
+
+.splash-choice[data-phase="leaving"] .splash-choice__actions {
+  opacity: 0;
+  transform: translate3d(0, 6px, 0) scale(0.99);
+  transition:
+    opacity 220ms ease,
+    transform 220ms ease;
+}
+
+.splash-choice__button:focus-visible {
+  outline: 2px solid #99f6e4;
+  outline-offset: 3px;
+}
+
+@keyframes splashChoiceIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-hud,
+  .splash-choice__curtain {
+    transition-duration: 0.01ms;
+  }
+
+  .splash-choice__actions {
+    animation: none;
+  }
+
+  .splash-choice__button {
+    transition: none;
+  }
+}

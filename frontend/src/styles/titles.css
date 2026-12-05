@@ -1,0 +1,592 @@
+/* ═══════════════════════════════════════════════════════════════
+   TITLE SYSTEM
+   Premium metal treatments. Only the sheen layer moves: a single
+   translate on a pseudo element, which keeps long lists cheap. All
+   motion is disabled under prefers-reduced-motion.
+   ═══════════════════════════════════════════════════════════════ */
+
+.title-badge {
+  --title-color: #dcdce2;
+  --title-secondary: #a5a5ac;
+  --title-glow: transparent;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--title-color) 55%, transparent);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--title-color) 32%, #07070a), #0b0b0f 55%, color-mix(in srgb, var(--title-secondary) 24%, #07070a));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--title-color) 8%, transparent) inset,
+    0 4px 14px -8px var(--title-glow);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+  font-weight: 800;
+}
+
+.title-badge--sm {
+  padding: 2px 7px 2px 6px;
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.title-badge--md {
+  padding: 4px 10px 4px 8px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.title-badge__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title-badge__shine {
+  position: absolute;
+  top: -60%;
+  bottom: -60%;
+  left: -35%;
+  width: 28%;
+  pointer-events: none;
+  transform: translateX(-140%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.52), transparent);
+  opacity: 0.55;
+  animation: titleSheen 6.8s linear infinite;
+}
+
+/* Label and icon sit above the animated sheen and particle layers. */
+.title-badge > svg,
+.title-badge__label {
+  position: relative;
+  z-index: 2;
+}
+
+.title-badge__shine,
+.title-badge__particles {
+  z-index: 1;
+}
+
+/* Inline identity: rank/crown, avatar, username, then the compact title. */
+.player-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.lb-podium-name-row,
+.profile-name-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.profile-name-row {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+}
+
+.lb-podium-name-row .lb-podium-name {
+  min-width: 0;
+}
+
+.navbar-user-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.player-name__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-name__badge {
+  /* The title is the inline identity mark; let a long username shrink first
+     instead of cutting the title's last word off mid-badge. */
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.title-badge--xs {
+  padding: 2px 7px;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.title-badge__particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.title-badge__particles i {
+  position: absolute;
+  bottom: 10%;
+  left: var(--particle-x);
+  width: 2px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  opacity: 0;
+  animation: titlePixelFloat 2.8s ease-in-out infinite;
+  animation-delay: var(--particle-delay);
+}
+
+/* Global No. 1: deep royal blue metal with a cold silver-blue sheen. */
+.title-badge[data-tier="global_rank1"] {
+  border-color: rgba(147, 197, 253, 0.9);
+  background:
+    radial-gradient(120% 160% at 50% -30%, rgba(96, 165, 250, 0.28), transparent 55%),
+    linear-gradient(160deg, #030b22 0%, #0b2a63 38%, #071b42 70%, #020617 100%);
+  box-shadow:
+    0 0 0 1px rgba(219, 234, 254, 0.2) inset,
+    0 0 0 1px rgba(59, 130, 246, 0.28),
+    0 0 14px -2px rgba(37, 99, 235, 0.7),
+    0 6px 22px -12px rgba(37, 99, 235, 0.95);
+  color: #dbeafe;
+}
+
+.title-badge[data-tier="global_rank1"] .title-badge__label {
+  overflow: visible;
+  text-overflow: clip;
+  background: linear-gradient(100deg, #ffffff 0%, #dbeafe 18%, #93c5fd 34%, #ffffff 48%, #60a5fa 64%, #bfdbfe 80%, #ffffff 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 5px rgba(59, 130, 246, 0.55)) drop-shadow(0 1px 1px rgba(2, 6, 23, 0.9));
+  animation: titleMetalShift 5.2s ease-in-out infinite;
+}
+
+.title-badge[data-tier="global_rank1"] .title-badge__shine {
+  opacity: 0.9;
+  width: 24%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.98), rgba(96, 165, 250, 0.7), transparent);
+  animation-duration: 4.6s;
+}
+
+.title-badge[data-tier="global_rank1"] .title-badge__particles i {
+  color: #93c5fd;
+}
+
+.title-badge[data-tier="season_global_rank1"] .title-badge__particles i {
+  color: #ff8d99;
+}
+
+.title-badge[data-tier="season_champion"] .title-badge__particles i {
+  color: #ffe08a;
+}
+
+/* Global No. 2 / No. 3: restrained premium violet with a slow sheen. */
+.title-badge[data-tier="global_rank2"],
+.title-badge[data-tier="global_rank3"],
+.title-badge[data-tier="season_podium"] {
+  border-color: rgba(216, 180, 254, 0.72);
+  background:
+    radial-gradient(130% 160% at 50% -40%, rgba(216, 180, 254, 0.22), transparent 60%),
+    linear-gradient(160deg, #130821 0%, #35145d 38%, #1b0b30 72%, #0b0414 100%);
+  box-shadow:
+    0 0 0 1px rgba(243, 232, 255, 0.13) inset,
+    0 0 12px -5px rgba(168, 85, 247, 0.55),
+    0 5px 18px -12px rgba(139, 92, 246, 0.75);
+  color: #e9d5ff;
+}
+
+.title-badge[data-tier="global_rank2"] .title-badge__label,
+.title-badge[data-tier="global_rank3"] .title-badge__label,
+.title-badge[data-tier="season_podium"] .title-badge__label {
+  background: linear-gradient(105deg, #f5eaff 0%, #d8b4fe 28%, #ffffff 43%, #c084fc 58%, #f3e8ff 100%);
+  background-size: 210% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 4px rgba(168, 85, 247, 0.3));
+  animation: titleMetalShift 7.5s ease-in-out infinite;
+}
+
+.title-badge[data-tier="global_rank2"] .title-badge__shine,
+.title-badge[data-tier="global_rank3"] .title-badge__shine,
+.title-badge[data-tier="season_podium"] .title-badge__shine {
+  opacity: 0.4;
+  animation-duration: 8.5s;
+}
+
+/* Mythical: iridescent pink-violet metal with an offset shimmer. */
+.title-badge[data-tier="mythical"] {
+  border-color: rgba(240, 171, 252, 0.85);
+  background:
+    radial-gradient(120% 180% at 50% -40%, rgba(240, 171, 252, 0.3), transparent 62%),
+    linear-gradient(145deg, #21051f 0%, #5b1256 34%, #2a0631 70%, #120214 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 225, 255, 0.16) inset,
+    0 0 15px -4px rgba(217, 70, 239, 0.62),
+    0 0 28px -16px rgba(236, 72, 153, 0.75),
+    0 6px 22px -13px rgba(217, 70, 239, 0.9);
+  color: #f5d0fe;
+}
+
+.title-badge[data-tier="mythical"] .title-badge__label {
+  background: linear-gradient(100deg, #fdf4ff 0%, #f0abfc 20%, #f9a8d4 38%, #ffffff 51%, #d946ef 68%, #f5d0fe 100%);
+  background-size: 230% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 6px rgba(217, 70, 239, 0.48));
+  animation: titleMetalShift 6.2s ease-in-out infinite;
+}
+
+.title-badge[data-tier="mythical"] .title-badge__shine {
+  opacity: 0.62;
+  animation-duration: 6.4s;
+}
+
+.title-badge[data-tier="mythical"] .title-badge__particles i {
+  color: #f5a6ff;
+}
+
+/* S1 Global No. 1: metallic crimson with a bright, high-contrast face. */
+.title-badge[data-tier="season_global_rank1"] {
+  border-color: rgba(255, 164, 174, 0.95);
+  background:
+    radial-gradient(120% 160% at 50% -30%, rgba(255, 133, 145, 0.3), transparent 55%),
+    linear-gradient(160deg, #260309 0%, #6b0c1c 38%, #360510 70%, #160105 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 214, 220, 0.2) inset,
+    0 0 0 1px rgba(255, 59, 78, 0.24),
+    0 0 14px -2px rgba(255, 35, 58, 0.65),
+    0 6px 22px -12px rgba(255, 59, 78, 0.95);
+  color: #ffd6db;
+}
+
+.title-badge[data-tier="season_global_rank1"] .title-badge__label {
+  overflow: visible;
+  text-overflow: clip;
+  background: linear-gradient(100deg, #ffffff 0%, #ffe1e5 15%, #ff9aa7 29%, #ffffff 43%, #ff7588 57%, #ffc5cc 72%, #ffffff 100%);
+  background-size: 230% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 5px rgba(255, 45, 71, 0.65)) drop-shadow(0 1px 1px rgba(32, 0, 6, 0.95));
+  animation: titleMetalShift 5.5s ease-in-out infinite;
+}
+
+.title-badge[data-tier="season_global_rank1"] .title-badge__shine {
+  opacity: 0.9;
+  width: 26%;
+  background: linear-gradient(90deg, transparent, rgba(255, 245, 246, 0.98), rgba(255, 116, 132, 0.65), transparent);
+  animation-duration: 4.8s;
+}
+
+/* S# Global Champion: the highest seasonal title, in radiant gold. */
+.title-badge[data-tier="season_champion"] {
+  border-color: rgba(255, 226, 136, 0.98);
+  background:
+    radial-gradient(130% 170% at 50% -35%, rgba(255, 236, 163, 0.4), transparent 58%),
+    linear-gradient(155deg, #2a1902 0%, #7a5207 36%, #3c2503 70%, #160d01 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 250, 220, 0.28) inset,
+    0 0 0 1px rgba(255, 196, 0, 0.32),
+    0 0 18px -2px rgba(255, 196, 0, 0.78),
+    0 0 34px -12px rgba(255, 170, 0, 0.7),
+    0 7px 24px -12px rgba(255, 196, 0, 0.95);
+  color: #fff0b8;
+  animation: championGlow 3.4s ease-in-out infinite;
+}
+
+.title-badge[data-tier="season_champion"] .title-badge__label {
+  overflow: visible;
+  text-overflow: clip;
+  background: linear-gradient(100deg, #ffffff 0%, #fff7d1 14%, #ffd166 28%, #ffffff 42%, #f5b700 56%, #ffe9a3 70%, #ffffff 84%, #ffd166 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 6px rgba(255, 196, 0, 0.8)) drop-shadow(0 1px 1px rgba(50, 30, 0, 0.95));
+  animation: titleMetalShift 3.8s ease-in-out infinite;
+}
+
+.title-badge[data-tier="season_champion"] .title-badge__shine {
+  opacity: 1;
+  width: 32%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 1), rgba(255, 214, 102, 0.9), transparent);
+  animation-duration: 3.4s;
+}
+
+.title-badge[data-tier="season_top10"] {
+  border-color: rgba(94, 234, 212, 0.55);
+  background: linear-gradient(145deg, #042f2e, #115e59, #042f2e);
+}
+
+/* One-shot unlock burst for Mythical and seasonal reveals. */
+.title-unlock-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+}
+
+.title-unlock-burst i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--title-color);
+  box-shadow: 0 0 8px var(--title-color);
+  opacity: 0;
+  animation: titleParticle 900ms ease-out forwards;
+  animation-delay: var(--particle-delay);
+  transform: rotate(var(--particle-angle)) translateX(0) scale(0.8);
+}
+
+/* Title Studio preview surface */
+.title-studio-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .title-studio-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .title-studio-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.title-showcase {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--title-color) 24%, var(--glass-border));
+  background:
+    radial-gradient(130% 100% at 50% -10%, color-mix(in srgb, var(--title-color) 12%, transparent), transparent 58%),
+    color-mix(in srgb, var(--surface) 86%, black);
+}
+
+.title-showcase.is-locked {
+  opacity: 0.72;
+}
+
+.title-showcase.is-equipped {
+  border-color: color-mix(in srgb, var(--title-color) 60%, var(--glass-border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--title-color) 20%, transparent) inset;
+}
+
+.title-showcase__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title-showcase__name {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title-showcase__desc {
+  min-height: 30px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.title-showcase__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 10px;
+  color: var(--text-subtle);
+}
+
+.title-showcase__actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@keyframes titleSheen {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  62%, 100% { transform: translateX(420%) skewX(-18deg); }
+}
+
+@keyframes titleParticle {
+  0% {
+    opacity: 0.95;
+    transform: rotate(var(--particle-angle)) translateX(0) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--particle-angle)) translateX(var(--particle-distance)) scale(0.15);
+  }
+}
+
+@keyframes titleMetalShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes titlePixelFloat {
+  0% { opacity: 0; transform: translateY(3px) scale(0.6); }
+  35% { opacity: 0.9; }
+  75% { opacity: 0.55; }
+  100% { opacity: 0; transform: translateY(-11px) scale(1.1); }
+}
+
+@keyframes championGlow {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(255, 250, 220, 0.28) inset,
+      0 0 0 1px rgba(255, 196, 0, 0.32),
+      0 0 15px -2px rgba(255, 196, 0, 0.7),
+      0 0 30px -14px rgba(255, 170, 0, 0.58),
+      0 7px 24px -12px rgba(255, 196, 0, 0.9);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(255, 250, 220, 0.42) inset,
+      0 0 0 1px rgba(255, 218, 94, 0.5),
+      0 0 24px 0 rgba(255, 204, 40, 0.82),
+      0 0 40px -10px rgba(255, 184, 0, 0.7),
+      0 7px 28px -10px rgba(255, 204, 54, 0.98);
+  }
+}
+
+/* A legendary profile gets its own living surface, not just a bigger badge. */
+.profile-card--prestige {
+  --prestige-color: #ffd166;
+  --prestige-soft: rgba(255, 196, 0, 0.22);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--prestige-color) 70%, transparent) !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--prestige-color) 30%, transparent) inset,
+    inset 0 0 64px -22px var(--prestige-soft),
+    0 16px 44px -30px var(--prestige-color);
+  animation: prestigeBorderPulse 4.2s ease-in-out infinite;
+}
+
+.profile-card--prestige--season {
+  --prestige-color: #ff4d61;
+  --prestige-soft: rgba(255, 59, 78, 0.24);
+}
+
+.profile-prestige-aura {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120% 105% at 50% 0%, var(--prestige-soft), transparent 62%);
+}
+
+.profile-prestige-aura__orbit {
+  position: absolute;
+  inset: -55%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 38deg,
+    color-mix(in srgb, var(--prestige-color) 60%, transparent) 72deg,
+    transparent 108deg 232deg,
+    color-mix(in srgb, var(--prestige-color) 48%, transparent) 274deg,
+    transparent 310deg
+  );
+  opacity: 0.32;
+  animation: prestigeOrbit 9s linear infinite;
+}
+
+.profile-prestige-aura__sparkles {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 25% 35%, rgba(255, 255, 255, 0.9) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 70% 65%, color-mix(in srgb, var(--prestige-color) 82%, white) 0 1.2px, transparent 1.8px);
+  background-size: 74px 74px, 118px 118px;
+  opacity: 0.46;
+  animation: prestigeTwinkle 5.6s ease-in-out infinite alternate;
+}
+
+.profile-prestige-aura--champion .profile-prestige-aura__orbit {
+  opacity: 0.42;
+}
+
+.profile-card--prestige > *:not(.profile-prestige-aura) {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes prestigeBorderPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--prestige-color) 26%, transparent) inset,
+      inset 0 0 64px -22px var(--prestige-soft),
+      0 16px 44px -30px var(--prestige-color);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--prestige-color) 44%, transparent) inset,
+      inset 0 0 74px -18px var(--prestige-soft),
+      0 0 26px -12px var(--prestige-color),
+      0 18px 48px -28px var(--prestige-color);
+  }
+}
+
+@keyframes prestigeOrbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes prestigeTwinkle {
+  from { opacity: 0.26; background-position: 0 0, 30px 45px; }
+  to { opacity: 0.62; background-position: 22px -18px, 4px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-badge__shine { animation: none; opacity: 0; }
+  .title-badge__particles i { animation: none; opacity: 0; }
+  .title-badge__label { animation: none !important; background-position: 50% 50%; }
+  .title-unlock-burst i { animation: none; opacity: 0; }
+  .title-badge[data-tier="season_champion"] { animation: none; }
+  .profile-card--prestige,
+  .profile-prestige-aura__orbit,
+  .profile-prestige-aura__sparkles { animation: none; }
+}
