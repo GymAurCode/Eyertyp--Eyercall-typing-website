@@ -21,7 +21,7 @@ class Settings(BaseSettings):
 
     REDIS_URL: str = ""
 
-    CORS_ORIGINS: str = "http://localhost:5173"
+    CORS_ORIGINS: str = ""
 
     RATE_LIMIT_AUTH_PER_MINUTE: int = 15
     RATE_LIMIT_TEST_START_PER_MINUTE: int = 30
@@ -43,21 +43,35 @@ class Settings(BaseSettings):
         Railway variables are easy to paste with a trailing slash or quotes.
         Browsers never send those characters in an Origin header, so normalize
         them here rather than silently rejecting every preflight request.
+
+        Production also keeps this deployment's two canonical origins as a
+        safety net. The environment variable remains the source of truth and
+        can add more origins, but a missing/mistyped Railway variable must not
+        take the public site down.
         """
         origins: List[str] = []
         for raw in self.CORS_ORIGINS.split(","):
             origin = raw.strip().strip('"').strip("'").rstrip("/").lower()
-            if origin:
+            if origin and origin not in origins:
                 origins.append(origin)
+
+        if not origins and not self.is_production:
+            origins.append("http://localhost:5173")
+
+        if self.is_production:
+            canonical = ["https://www.eyertype.com", "https://eyertype.com"]
+            extra = [origin for origin in origins if origin not in canonical]
+            return canonical + extra
+
         return origins
 
     @property
     def is_production(self) -> bool:
-        return self.ENVIRONMENT.lower() == "production"
+        return self.ENVIRONMENT.strip().lower() == "production"
 
     @property
     def is_test(self) -> bool:
-        return self.ENVIRONMENT.lower() == "test"
+        return self.ENVIRONMENT.strip().lower() == "test"
 
     @property
     def is_sqlite(self) -> bool:
