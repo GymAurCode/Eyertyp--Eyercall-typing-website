@@ -19,6 +19,7 @@ from app.models import (
     EquippedTitle,
     LeaderboardEntry,
     Season,
+    TestResult,
     SeasonCoordinator,
     TitleAwardEvent,
     User,
@@ -242,14 +243,29 @@ def _boards() -> list[dict]:
 def _board_rows(db: Session, board: dict, limit: int = SNAPSHOT_SIZE):
     # The all-time board is virtual: entries store a concrete mode/duration, so
     # "overall" ranks the best entry per user across every board.
+    # Human-only: bots never earn achievements, prestige, snapshots, or titles.
+    synthetic_result = (
+        db.query(TestResult.id)
+        .filter(
+            TestResult.id == LeaderboardEntry.result_id,
+            TestResult.is_synthetic.is_(True),
+        )
+        .exists()
+    )
+    human_only = [
+        LeaderboardEntry.user_id.isnot(None),
+        LeaderboardEntry.bot_id.is_(None),
+        LeaderboardEntry.flagged.is_(False),
+        ~synthetic_result,
+    ]
     if board["mode"] == "overall":
-        filters = [LeaderboardEntry.flagged.is_(False)]
+        filters = human_only
     else:
         filters = [
             LeaderboardEntry.mode == board["mode"],
             LeaderboardEntry.duration_seconds == board["duration_seconds"],
             LeaderboardEntry.word_count == board["word_count"],
-            LeaderboardEntry.flagged.is_(False),
+            *human_only,
         ]
     best_sq = (
         db.query(

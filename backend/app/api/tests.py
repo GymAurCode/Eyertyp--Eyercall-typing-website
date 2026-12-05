@@ -130,6 +130,7 @@ def test_history(
     query = db.query(TestResult).filter(
         TestResult.user_id == user.id,
         TestResult.result_status == "valid",
+        TestResult.is_synthetic.is_(False),
     )
     if mode:
         query = query.filter(TestResult.mode == mode)
@@ -182,7 +183,15 @@ def test_detail(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    result = db.query(TestResult).filter(TestResult.id == result_id, TestResult.user_id == user.id).first()
+    result = (
+        db.query(TestResult)
+        .filter(
+            TestResult.id == result_id,
+            TestResult.user_id == user.id,
+            TestResult.is_synthetic.is_(False),
+        )
+        .first()
+    )
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Result not found")
     return result

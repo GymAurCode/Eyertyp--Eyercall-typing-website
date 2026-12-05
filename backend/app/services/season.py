@@ -95,6 +95,8 @@ def _finalize_season(db: Session, season: Season) -> bool:
         .filter(
             LeaderboardEntry.season_id == season.id,
             LeaderboardEntry.flagged.is_(False),
+            LeaderboardEntry.user_id.isnot(None),
+            LeaderboardEntry.bot_id.is_(None),
             LeaderboardEntry.result_date >= season.start_at,
             LeaderboardEntry.result_date < season.end_at,
         )

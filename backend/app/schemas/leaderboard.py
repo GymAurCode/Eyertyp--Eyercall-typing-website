@@ -36,6 +36,9 @@ class LeaderboardItem(BaseModel):
     result_date: str | None = None
     prestige: PrestigeInfo | None = None
     title: TitleBadgeInfo | None = None
+    # Public bot marker. The internal bot_id is deliberately never exposed.
+    is_bot: bool = False
+    bot_title: str | None = None
 
 
 class UserBest(BaseModel):

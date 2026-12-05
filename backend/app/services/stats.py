@@ -11,6 +11,7 @@ from app.models import (
     TestResult,
     TypingStatistic,
 )
+from app.services.ranking import best_entry_subquery, rank_for_entry
 
 
 def update_stats(db: Session, user_id: str, result: TestResult) -> None:
@@ -108,21 +109,19 @@ def update_personal_best(db: Session, user_id: str, result: TestResult) -> tuple
 
 
 def compute_rank(db: Session, result: TestResult) -> int | None:
-    """Rank of a result within its leaderboard (1-based) counting valid entries."""
-    base = (
-        db.query(LeaderboardEntry)
-        .filter(
-            LeaderboardEntry.mode == result.mode,
-            LeaderboardEntry.duration_seconds == result.duration_seconds,
-            LeaderboardEntry.word_count == result.word_count,
-            LeaderboardEntry.language == result.language,
-            LeaderboardEntry.punctuation == result.punctuation,
-            LeaderboardEntry.numbers == result.numbers,
-        )
-    )
-    ahead = base.filter(LeaderboardEntry.adjusted_wpm > result.adjusted_wpm).count()
-    equal = base.filter(LeaderboardEntry.adjusted_wpm == result.adjusted_wpm).count()
-    return ahead + equal + 1
+    """Rank of a result against one best entry per human or AI competitor."""
+    filters = [
+        LeaderboardEntry.mode == result.mode,
+        LeaderboardEntry.duration_seconds == result.duration_seconds,
+        LeaderboardEntry.word_count == result.word_count,
+        LeaderboardEntry.language == result.language,
+        LeaderboardEntry.punctuation == result.punctuation,
+        LeaderboardEntry.numbers == result.numbers,
+    ]
+    entry = db.query(LeaderboardEntry).filter(LeaderboardEntry.result_id == result.id).first()
+    if entry is None:
+        return None
+    return rank_for_entry(db, best_entry_subquery(db, filters), entry)
 
 
 def add_leaderboard_entry(db: Session, result: TestResult, username: str) -> None:

@@ -12,6 +12,7 @@ from app.models import TestResult, TestSession, User, SuspiciousResult
 from app.services import anti_cheat, stats as stats_service
 from app.services.achievements import evaluate_achievements
 from app.services.prestige import evaluate_prestige_after_result, PrestigeTier
+from app.services.ranking import participant_count
 from app.services.replay import KeystrokeEvent
 from app.services.textgen import generate_test_text
 from app.config import get_settings
@@ -122,20 +123,18 @@ def complete_session(
     stats_service.add_leaderboard_entry(db, result, user.username)
     rank = stats_service.compute_rank(db, result)
 
-    # Get total players for this config
-    from sqlalchemy import func, distinct
+    # Include AI opponents in the field size shown to the player.
     from app.models import LeaderboardEntry
-    total_players = (
-        db.query(func.count(distinct(LeaderboardEntry.user_id)))
-        .filter(
+    total_players = participant_count(
+        db,
+        [
             LeaderboardEntry.mode == result.mode,
             LeaderboardEntry.duration_seconds == result.duration_seconds,
             LeaderboardEntry.word_count == result.word_count,
             LeaderboardEntry.language == result.language,
             LeaderboardEntry.punctuation == result.punctuation,
             LeaderboardEntry.numbers == result.numbers,
-        )
-        .scalar() or 0
+        ],
     )
 
     # Evaluate prestige tier
@@ -225,6 +224,7 @@ def result_response_for_existing(db: Session, session: TestSession, result: Test
                 TestResult.user_id == result.user_id,
                 TestResult.id != result.id,
                 TestResult.result_status == "valid",
+                TestResult.is_synthetic.is_(False),
                 TestResult.mode == result.mode,
                 TestResult.duration_seconds == result.duration_seconds,
                 TestResult.word_count == result.word_count,

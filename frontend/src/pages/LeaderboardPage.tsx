@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Trophy, Zap, RefreshCw, X, Clock, Target, BarChart3, Crown, ArrowUp, ArrowDown, CalendarDays, Languages, Medal, Sparkles } from "lucide-react";
+import { Trophy, Zap, RefreshCw, X, Clock, Target, BarChart3, Crown, ArrowUp, ArrowDown, CalendarDays, Languages, Medal, Sparkles, Bot } from "lucide-react";
 import { leaderboardApi, playersApi, seasonsApi } from "../api/endpoints";
 import { useAuthStore } from "../stores/authStore";
 import type { EarnedTitle, LeaderboardResponse, LeaderboardItem, PublicPlayerProfile, SeasonInfo } from "../lib/types";
@@ -62,6 +62,19 @@ function Avatar({ username, avatar_url, size = 32 }: { username: string; avatar_
 
 export const PODIUM_ORDER = [2, 1, 3] as const;
 
+function BotBadge({ title }: { title?: string | null }) {
+  return (
+    <span
+      className="lb-bot-badge"
+      title={title ? `AI opponent · ${title}` : "AI opponent"}
+      aria-label={title ? `AI opponent: ${title}` : "AI opponent"}
+    >
+      <Bot size={10} aria-hidden="true" />
+      AI
+    </span>
+  );
+}
+
 function RankChange({ value }: { value?: number | null }) {
   if (value == null || value === 0) {
     return (
@@ -95,12 +108,12 @@ function PodiumCard({
   place: 1 | 2 | 3;
   item: LeaderboardItem | undefined;
   isCurrentUser: boolean;
-  onSelect: (username: string) => void;
+  onSelect: (item: LeaderboardItem) => void;
 }) {
   const label =
     place === 1 ? "Champion" : place === 2 ? "Runner-up" : "Third place";
   const select = () => {
-    if (item) onSelect(item.username);
+    if (item) onSelect(item);
   };
 
   return (
@@ -147,8 +160,12 @@ function PodiumCard({
       <div className="lb-podium-body">
         <span className="lb-podium-name-row">
           <span className="lb-podium-name">{item?.username ?? "Open slot"}</span>
+          {item?.is_bot && <BotBadge title={item.bot_title} />}
           {item?.title && <TitleBadge title={item.title} size="xs" />}
         </span>
+        {item?.is_bot && item.bot_title && (
+          <span className="lb-bot-title">{item.bot_title}</span>
+        )}
         {item ? (
           <>
             <span className="lb-podium-wpm">
@@ -186,7 +203,7 @@ export default function LeaderboardPage() {
   const [seasonLoadFailed, setSeasonLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedPlayer, setSelectedPlayer] = useState<string | null>(null);
+  const [selectedEntry, setSelectedEntry] = useState<LeaderboardItem | null>(null);
   const [showMobilePanel, setShowMobilePanel] = useState(false);
   const [titles, setTitles] = useState<EarnedTitle[]>([]);
   const [equippedTitleId, setEquippedTitleId] = useState<string | null>(null);
@@ -261,6 +278,13 @@ export default function LeaderboardPage() {
     void fetchData();
   }, [fetchData]);
 
+  // A detail panel describes one board. Close it when the board changes so a
+  // bot's old WPM is never shown under a newly selected duration.
+  useEffect(() => {
+    setSelectedEntry(null);
+    setShowMobilePanel(false);
+  }, [configIndex, language, selectedSeasonId]);
+
   const userInTopList = useMemo(() => {
     if (!user || !data) return false;
     return data.items.some((i) => i.username === user.username);
@@ -277,13 +301,13 @@ export default function LeaderboardPage() {
     return null;
   }, [user, data, userInTopList]);
 
-  const handleRowClick = (username: string) => {
-    setSelectedPlayer(username);
+  const handleRowClick = (item: LeaderboardItem) => {
+    setSelectedEntry(item);
     setShowMobilePanel(true);
   };
 
   const handleClosePanel = () => {
-    setSelectedPlayer(null);
+    setSelectedEntry(null);
     setShowMobilePanel(false);
   };
 
@@ -466,7 +490,7 @@ export default function LeaderboardPage() {
                 <div>
                   <h2 className="lb-board-title">{currentConfig.label}</h2>
                   <p className="lb-board-sub">
-                    Best verified result per player
+                    Best verified result per player · AI opponents are marked AI
                     {language !== "all" ? ` · ${language === "ur" ? "Urdu" : "English"} boards` : ""}
                   </p>
                 </div>
@@ -514,7 +538,7 @@ export default function LeaderboardPage() {
                         className={`lb-row lg-table-row cursor-pointer transition-colors ${
                           user?.username === item.username ? "is-you" : ""
                         }`}
-                        onClick={() => handleRowClick(item.username)}
+                        onClick={() => handleRowClick(item)}
                       >
                         <GlassTableCell className="w-12 text-center text-[var(--text-muted)]">
                           {String(item.rank).padStart(2, "0")}
@@ -525,6 +549,7 @@ export default function LeaderboardPage() {
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
                                 <span className="text-sm font-medium truncate text-[var(--text)]">{item.username}</span>
+                                {item.is_bot && <BotBadge title={item.bot_title} />}
                                 {item.title && <TitleBadge title={item.title} size="xs" />}
                                 {item.prestige && (
                                   <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded" style={{ color: "var(--accent)", backgroundColor: "color-mix(in srgb, var(--accent) 12%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 28%, transparent)" }}>
@@ -535,6 +560,9 @@ export default function LeaderboardPage() {
                                   <GlassBadge tone="accent">You</GlassBadge>
                                 )}
                               </div>
+                              {item.is_bot && item.bot_title && (
+                                <div className="lb-bot-title">{item.bot_title}</div>
+                              )}
                             </div>
                           </div>
                         </GlassTableCell>
@@ -557,17 +585,21 @@ export default function LeaderboardPage() {
                 </GlassCard>
 
                 {/* Right panel — desktop */}
-                {selectedPlayer && (
+                {selectedEntry && (
                   <GlassCard
                     padding="none"
                     className="lb-detail sticky top-[calc(var(--navbar-height)+16px)] hidden w-80 shrink-0 self-start overflow-hidden xl:block"
                   >
-                    <PlayerPanel
-                      key={selectedPlayer}
-                      username={selectedPlayer}
-                      currentConfig={currentConfig}
-                      onClose={handleClosePanel}
-                    />
+                    {selectedEntry.is_bot ? (
+                      <BotPanel item={selectedEntry} currentConfig={currentConfig} onClose={handleClosePanel} />
+                    ) : (
+                      <PlayerPanel
+                        key={selectedEntry.username}
+                        username={selectedEntry.username}
+                        currentConfig={currentConfig}
+                        onClose={handleClosePanel}
+                      />
+                    )}
                   </GlassCard>
                 )}
               </div>
@@ -601,7 +633,7 @@ export default function LeaderboardPage() {
 
       {/* Player detail overlay — below the xl breakpoint the inline panel
           would squeeze the table, so details open as a sheet instead. */}
-      {showMobilePanel && selectedPlayer && (
+      {showMobilePanel && selectedEntry && (
         <div className="fixed inset-0 z-[var(--z-overlay)] xl:hidden">
           <button
             type="button"
@@ -617,16 +649,75 @@ export default function LeaderboardPage() {
             <div className="flex justify-center pt-3 pb-1" aria-hidden="true">
               <div className="h-1 w-10 rounded-full bg-[var(--glass-border)]" />
             </div>
-            <PlayerPanel
-              key={selectedPlayer}
-              username={selectedPlayer}
-              currentConfig={currentConfig}
-              onClose={handleClosePanel}
-            />
+            {selectedEntry.is_bot ? (
+              <BotPanel item={selectedEntry} currentConfig={currentConfig} onClose={handleClosePanel} />
+            ) : (
+              <PlayerPanel
+                key={selectedEntry.username}
+                username={selectedEntry.username}
+                currentConfig={currentConfig}
+                onClose={handleClosePanel}
+              />
+            )}
           </div>
         </div>
       )}
     </PageShell>
+  );
+}
+
+function BotPanel({
+  item,
+  currentConfig,
+  onClose,
+}: {
+  item: LeaderboardItem;
+  currentConfig: ConfigDef;
+  onClose: () => void;
+}) {
+  return (
+    <GlassCard padding="none">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--glass-border)]">
+        <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">AI Opponent</span>
+        <button onClick={onClose} className="p-1 rounded-lg hover:bg-[var(--glass-border)] hover:text-[var(--text)] text-[var(--text-muted)]" aria-label="Close AI opponent panel">
+          <X size={16} />
+        </button>
+      </div>
+      <div className="p-6">
+        <div className="flex flex-col items-center mb-5">
+          <Avatar username={item.username} avatar_url={item.avatar_url} size={48} />
+          <span className="profile-name-row mt-2">
+            <p className="text-sm font-semibold text-[var(--text)]">@{item.username}</p>
+            <BotBadge title={item.bot_title} />
+          </span>
+          {item.bot_title && <p className="lb-bot-title mt-1">{item.bot_title}</p>}
+        </div>
+
+        <div className="flex items-center justify-center gap-2 mb-5">
+          <Trophy size={14} style={{ color: "var(--accent)" }} />
+          <span className="font-mono text-sm text-[var(--accent)]">#{item.rank.toLocaleString()}</span>
+          <span className="text-[11px] text-[var(--text-muted)]">on this board</span>
+        </div>
+
+        <div className="space-y-2">
+          {[
+            { label: "Board", value: currentConfig.label },
+            { label: "Best WPM", value: String(Math.round(item.wpm)) },
+            { label: "Accuracy", value: `${item.accuracy.toFixed(1)}%` },
+            { label: "Rated attempts", value: item.tests.toLocaleString() },
+          ].map((row) => (
+            <div key={row.label} className="flex items-center justify-between py-2 border-b border-[var(--glass-border)]/50">
+              <span className="text-[11px] text-[var(--text-muted)]">{row.label}</span>
+              <span className="font-mono text-xs text-[var(--text)]">{row.value}</span>
+            </div>
+          ))}
+        </div>
+
+        <p className="lb-bot-panel-note">
+          This is a simulated AI opponent, not a registered player. Its scores are generated and persisted by the server.
+        </p>
+      </div>
+    </GlassCard>
   );
 }
 

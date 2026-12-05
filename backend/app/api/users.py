@@ -58,7 +58,11 @@ def profile(username: str, db: Session = Depends(get_db)):
     )
     recent = (
         db.query(TestResult)
-        .filter(TestResult.user_id == user.id, TestResult.result_status == "valid")
+        .filter(
+            TestResult.user_id == user.id,
+            TestResult.result_status == "valid",
+            TestResult.is_synthetic.is_(False),
+        )
         .order_by(TestResult.created_at.desc())
         .limit(10)
         .all()
@@ -186,7 +190,7 @@ def public_profile(
 
     # Compute rank for the requested config
     from app.models import LeaderboardEntry
-    from sqlalchemy import func, distinct
+    from app.services.ranking import best_entry_subquery, participant_count, rank_for_entry
 
     if mode and mode != "overall":
         filters = [
@@ -213,18 +217,10 @@ def public_profile(
             if word_count is not None:
                 all_filters.append(LeaderboardEntry.word_count == word_count)
 
-            ahead = (
-                db.query(func.count(distinct(LeaderboardEntry.user_id)))
-                .filter(*all_filters)
-                .filter(LeaderboardEntry.adjusted_wpm > user_best_entry.adjusted_wpm)
-                .scalar() or 0
+            profile.rank = rank_for_entry(
+                db, best_entry_subquery(db, all_filters), user_best_entry
             )
-            total = (
-                db.query(func.count(distinct(LeaderboardEntry.user_id)))
-                .filter(*all_filters)
-                .scalar() or 0
-            )
-            profile.rank = ahead + 1
+            total = participant_count(db, all_filters)
             profile.total_players = total
             if total > 0:
                 profile.percentile = round((1 - (profile.rank - 1) / total) * 100, 1)

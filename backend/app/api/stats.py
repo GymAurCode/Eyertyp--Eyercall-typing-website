@@ -72,6 +72,7 @@ def stats_history(
         .filter(
             TestResult.user_id == user.id,
             TestResult.result_status == "valid",
+            TestResult.is_synthetic.is_(False),
             TestResult.completed_at >= cutoff,
         )
         .order_by(TestResult.completed_at.asc())

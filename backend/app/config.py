@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import List
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,6 +31,11 @@ class Settings(BaseSettings):
     MAX_HUMAN_WPM: int = 250
     MAX_WORDS_MODE_DURATION_MINUTES: int = 10
     DUPLICATE_RESULT_FINGERPRINT_WINDOW_MINUTES: int = 1440
+
+    # AI opponents are product data, not demo seed data. They are enabled in
+    # production but never create user accounts or authentication records.
+    ENABLE_BOT_OPPONENTS: bool = True
+    BOT_REFRESH_HOURS: int = Field(default=6, ge=1, le=168)
 
     SEED_ON_START: bool = False
     ADMIN_USERNAME: str = "admin"
@@ -72,6 +78,15 @@ class Settings(BaseSettings):
     @property
     def is_test(self) -> bool:
         return self.ENVIRONMENT.strip().lower() == "test"
+
+    @property
+    def is_staging(self) -> bool:
+        return self.ENVIRONMENT.strip().lower() == "staging"
+
+    @property
+    def allows_synthetic_qa(self) -> bool:
+        """Synthetic typing attempts are never allowed in production."""
+        return self.ENVIRONMENT.strip().lower() in {"staging", "test"}
 
     @property
     def is_sqlite(self) -> bool:

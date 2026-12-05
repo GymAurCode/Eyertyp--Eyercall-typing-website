@@ -5,6 +5,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Float,
     ForeignKey,
     Integer,
@@ -95,6 +96,11 @@ class TestResult(Base, TimestampMixin):
     fingerprint: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     rejection_reasons: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    # QA/test-environment records. These are never exposed as public flags and
+    # are excluded from production generation entirely.
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, index=True, nullable=False)
+    synthetic_batch_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+
 
 class PersonalBest(Base, TimestampMixin):
     __tablename__ = "personal_bests"
@@ -132,11 +138,19 @@ class LeaderboardEntry(Base, TimestampMixin):
     __table_args__ = (
         Index("ix_lb_config_date", "mode", "duration_seconds", "word_count", "created_at"),
         Index("ix_lb_config_wpm", "mode", "duration_seconds", "word_count", "adjusted_wpm"),
+        CheckConstraint(
+            "(user_id IS NOT NULL AND result_id IS NOT NULL AND bot_id IS NULL) OR "
+            "(user_id IS NULL AND result_id IS NULL AND bot_id IS NOT NULL)",
+            name="ck_leaderboard_entries_participant",
+        ),
     )
 
     id: Mapped[str] = mapped_column(CHAR(36), primary_key=True, default=new_uuid)
-    user_id: Mapped[str] = mapped_column(CHAR(36), ForeignKey("users.id"), index=True, nullable=False)
-    result_id: Mapped[str] = mapped_column(CHAR(36), ForeignKey("test_results.id"), unique=True, nullable=False)
+    # Exactly one of user_id (human) or bot_id (AI) is set. Bot entries have no
+    # test_results row, so they cannot affect personal bests or achievements.
+    user_id: Mapped[str | None] = mapped_column(CHAR(36), ForeignKey("users.id"), index=True, nullable=True)
+    result_id: Mapped[str | None] = mapped_column(CHAR(36), ForeignKey("test_results.id"), unique=True, nullable=True)
+    bot_id: Mapped[str | None] = mapped_column(CHAR(36), ForeignKey("bot_profiles.id"), index=True, nullable=True)
     username: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
 
     mode: Mapped[str] = mapped_column(String(16), nullable=False)

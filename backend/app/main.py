@@ -13,6 +13,7 @@ from app.database import SessionLocal, get_db, init_db
 from app.models import Season
 from app.seed import run_seed
 from app.services.achievements import ensure_achievement_catalog
+from app.services.bots import ensure_bot_opponents, refresh_bot_scores
 from app.services.learning_achievements import ensure_learning_achievement_catalog
 from app.services.learning_course import ensure_learning_course
 from app.services.season import ensure_current_season, get_current_season
@@ -88,6 +89,15 @@ async def lifespan(app: FastAPI):
         ensure_achievement_catalog(session)
         ensure_learning_achievement_catalog(session)
         ensure_learning_course(session)
+        if settings.ENABLE_BOT_OPPONENTS:
+            try:
+                ensure_bot_opponents(session)
+                refresh_bot_scores(session)
+            except Exception:
+                # A bot snapshot failure must not take the API down. The next
+                # leaderboard read retries the deterministic refresh.
+                session.rollback()
+                logger.exception("Could not prepare AI opponents")
         if settings.SEED_ON_START and settings.is_production is False:
             run_seed()
     finally:

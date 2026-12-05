@@ -3,12 +3,12 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import and_, distinct, func, or_
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_optional_user
 from app.database import get_db
-from app.models import LeaderboardEntry, PrestigeTitle, User, Season
+from app.models import LeaderboardEntry, User, Season
 from app.schemas.leaderboard import (
     LeaderboardItem,
     LeaderboardOut,
@@ -16,7 +16,14 @@ from app.schemas.leaderboard import (
     TitleBadgeInfo,
     UserBest,
 )
+from app.services.bots import maybe_refresh_bot_scores
 from app.services.prestige import TIER_CONFIG, PrestigeTier
+from app.services.ranking import (
+    best_entry_subquery,
+    fetch_best_rows,
+    participant_count,
+    rank_for_entry,
+)
 from app.services.titles import active_equipped_titles, evaluate_titles
 
 router = APIRouter(prefix="/api/leaderboards", tags=["leaderboards"])
@@ -44,32 +51,6 @@ def _validate_config(mode: str, duration: int | None, word_count: int | None) ->
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="duration_seconds required")
     if mode in ("words", "custom") and word_count is None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="word_count required")
-
-
-def _rank_for_best_entry(db: Session, best_sq, entry: LeaderboardEntry) -> int:
-    ahead = (
-        db.query(func.count())
-        .select_from(LeaderboardEntry)
-        .join(best_sq, LeaderboardEntry.id == best_sq.c.entry_id)
-        .filter(best_sq.c.user_entry_rank == 1)
-        .filter(
-            or_(
-                LeaderboardEntry.adjusted_wpm > entry.adjusted_wpm,
-                and_(
-                    LeaderboardEntry.adjusted_wpm == entry.adjusted_wpm,
-                    LeaderboardEntry.result_date < entry.result_date,
-                ),
-                and_(
-                    LeaderboardEntry.adjusted_wpm == entry.adjusted_wpm,
-                    LeaderboardEntry.result_date == entry.result_date,
-                    LeaderboardEntry.user_id < entry.user_id,
-                ),
-            )
-        )
-        .scalar()
-        or 0
-    )
-    return ahead + 1
 
 
 @router.get("/configs")
@@ -101,6 +82,8 @@ def leaderboard(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid language")
 
     now = datetime.now(timezone.utc)
+    # At most once per configured window; reads never reroll bot scores.
+    maybe_refresh_bot_scores(db, now)
     evaluate_titles(db, now)
     db.commit()
 
@@ -149,46 +132,10 @@ def _config_leaderboard(
             ]
         )
 
-    # Subquery: best adjusted_wpm per user.
-    best_sq = (
-        db.query(
-            LeaderboardEntry.id.label("entry_id"),
-            func.row_number().over(
-                partition_by=LeaderboardEntry.user_id,
-                order_by=(
-                    LeaderboardEntry.adjusted_wpm.desc(),
-                    LeaderboardEntry.result_date.asc(),
-                    LeaderboardEntry.id.asc(),
-                ),
-            ).label("user_entry_rank"),
-        )
-        .filter(*base_filters)
-        .subquery()
-    )
-    best_rows = (
-        db.query(LeaderboardEntry, User.avatar_url, PrestigeTitle.current_tier)
-        .join(best_sq, LeaderboardEntry.id == best_sq.c.entry_id)
-        .join(User, LeaderboardEntry.user_id == User.id, isouter=True)
-        .join(PrestigeTitle, LeaderboardEntry.user_id == PrestigeTitle.user_id, isouter=True)
-        .filter(best_sq.c.user_entry_rank == 1)
-        .order_by(
-            LeaderboardEntry.adjusted_wpm.desc(),
-            LeaderboardEntry.result_date.asc(),
-            LeaderboardEntry.user_id.asc(),
-        )
-        .limit(limit)
-        .all()
-    )
+    deduped = fetch_best_rows(db, base_filters, limit)
+    total_players = participant_count(db, base_filters)
 
-    deduped = best_rows
-
-    total_players = (
-        db.query(func.count(distinct(LeaderboardEntry.user_id)))
-        .filter(*base_filters)
-        .scalar() or 0
-    )
-
-    visible_user_ids = [entry.user_id for entry, _, _ in deduped]
+    visible_user_ids = [entry.user_id for entry, *_ in deduped if entry.user_id]
     tc_rows = (
         db.query(LeaderboardEntry.user_id, func.count().label("cnt"))
         .filter(*base_filters, LeaderboardEntry.user_id.in_(visible_user_ids))
@@ -199,8 +146,9 @@ def _config_leaderboard(
     title_map = active_equipped_titles(db, visible_user_ids, now)
 
     items: list[LeaderboardItem] = []
-    for rank, (entry, avatar_url, current_tier) in enumerate(deduped, start=1):
-        title_data = title_map.get(entry.user_id)
+    for rank, (entry, user_avatar, current_tier, bot_avatar, bot_title, bot_tests) in enumerate(deduped, start=1):
+        is_bot = entry.bot_id is not None
+        title_data = title_map.get(entry.user_id) if not is_bot else None
         title_info = None
         if title_data:
             title_info = TitleBadgeInfo(
@@ -216,7 +164,7 @@ def _config_leaderboard(
                 expires_at=title_data.get("expires_at"),
             )
         prestige_info = None
-        if current_tier:
+        if current_tier and not is_bot:
             tier_enum = PrestigeTier(current_tier)
             tier_config = TIER_CONFIG[tier_enum]
             prestige_info = PrestigeInfo(
@@ -228,13 +176,15 @@ def _config_leaderboard(
             LeaderboardItem(
                 rank=rank,
                 username=entry.username,
-                avatar_url=avatar_url,
+                avatar_url=bot_avatar if is_bot else user_avatar,
                 wpm=round(entry.adjusted_wpm, 1),
                 accuracy=round(entry.accuracy, 1),
-                tests=user_test_counts.get(entry.user_id, 1),
+                tests=bot_tests if is_bot else user_test_counts.get(entry.user_id, 1),
                 result_date=entry.result_date.isoformat() if entry.result_date else None,
                 prestige=prestige_info,
                 title=title_info,
+                is_bot=is_bot,
+                bot_title=bot_title if is_bot else None,
             )
         )
 
@@ -260,7 +210,7 @@ def _config_leaderboard(
                 duration_seconds=duration_seconds,
                 word_count=word_count,
             )
-            user_rank = _rank_for_best_entry(db, best_sq, user_best_entry)
+            user_rank = rank_for_entry(db, best_entry_subquery(db, base_filters), user_best_entry)
             user_best.rank = user_rank
 
     return LeaderboardOut(
@@ -300,45 +250,10 @@ def _overall_leaderboard(
             ]
         )
 
-    best_sq = (
-        db.query(
-            LeaderboardEntry.id.label("entry_id"),
-            func.row_number().over(
-                partition_by=LeaderboardEntry.user_id,
-                order_by=(
-                    LeaderboardEntry.adjusted_wpm.desc(),
-                    LeaderboardEntry.result_date.asc(),
-                    LeaderboardEntry.id.asc(),
-                ),
-            ).label("user_entry_rank"),
-        )
-        .filter(*base_filters)
-        .subquery()
-    )
-    best_rows = (
-        db.query(LeaderboardEntry, User.avatar_url, PrestigeTitle.current_tier)
-        .join(best_sq, LeaderboardEntry.id == best_sq.c.entry_id)
-        .join(User, LeaderboardEntry.user_id == User.id, isouter=True)
-        .join(PrestigeTitle, LeaderboardEntry.user_id == PrestigeTitle.user_id, isouter=True)
-        .filter(best_sq.c.user_entry_rank == 1)
-        .order_by(
-            LeaderboardEntry.adjusted_wpm.desc(),
-            LeaderboardEntry.result_date.asc(),
-            LeaderboardEntry.user_id.asc(),
-        )
-        .limit(limit)
-        .all()
-    )
+    deduped = fetch_best_rows(db, base_filters, limit)
+    total_players = participant_count(db, base_filters)
 
-    deduped = best_rows
-
-    total_players = (
-        db.query(func.count(distinct(LeaderboardEntry.user_id)))
-        .filter(*base_filters)
-        .scalar() or 0
-    )
-
-    visible_user_ids = [entry.user_id for entry, _, _ in deduped]
+    visible_user_ids = [entry.user_id for entry, *_ in deduped if entry.user_id]
     tc_rows = (
         db.query(LeaderboardEntry.user_id, func.count().label("cnt"))
         .filter(*base_filters, LeaderboardEntry.user_id.in_(visible_user_ids))
@@ -349,8 +264,9 @@ def _overall_leaderboard(
     title_map = active_equipped_titles(db, visible_user_ids, now)
 
     items: list[LeaderboardItem] = []
-    for rank, (entry, avatar_url, current_tier) in enumerate(deduped, start=1):
-        title_data = title_map.get(entry.user_id)
+    for rank, (entry, user_avatar, current_tier, bot_avatar, bot_title, bot_tests) in enumerate(deduped, start=1):
+        is_bot = entry.bot_id is not None
+        title_data = title_map.get(entry.user_id) if not is_bot else None
         title_info = None
         if title_data:
             title_info = TitleBadgeInfo(
@@ -366,7 +282,7 @@ def _overall_leaderboard(
                 expires_at=title_data.get("expires_at"),
             )
         prestige_info = None
-        if current_tier:
+        if current_tier and not is_bot:
             tier_enum = PrestigeTier(current_tier)
             tier_config = TIER_CONFIG[tier_enum]
             prestige_info = PrestigeInfo(
@@ -378,13 +294,15 @@ def _overall_leaderboard(
             LeaderboardItem(
                 rank=rank,
                 username=entry.username,
-                avatar_url=avatar_url,
+                avatar_url=bot_avatar if is_bot else user_avatar,
                 wpm=round(entry.adjusted_wpm, 1),
                 accuracy=round(entry.accuracy, 1),
-                tests=user_test_counts.get(entry.user_id, 1),
+                tests=bot_tests if is_bot else user_test_counts.get(entry.user_id, 1),
                 result_date=entry.result_date.isoformat() if entry.result_date else None,
                 prestige=prestige_info,
                 title=title_info,
+                is_bot=is_bot,
+                bot_title=bot_title if is_bot else None,
             )
         )
 
@@ -410,7 +328,7 @@ def _overall_leaderboard(
                 duration_seconds=user_best_entry.duration_seconds,
                 word_count=user_best_entry.word_count,
             )
-            user_rank = _rank_for_best_entry(db, best_sq, user_best_entry)
+            user_rank = rank_for_entry(db, best_entry_subquery(db, base_filters), user_best_entry)
             user_best.rank = user_rank
 
     return LeaderboardOut(

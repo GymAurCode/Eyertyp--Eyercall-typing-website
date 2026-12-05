@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, distinct, case
+from sqlalchemy import case
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_optional_user
@@ -22,11 +22,16 @@ from app.models import (
     User,
 )
 from app.schemas.stats import StatSummary
+from app.services.ranking import (
+    best_entry_subquery,
+    participant_count,
+    rank_for_entry,
+)
 from app.services.titles import active_equipped_titles
 
 router = APIRouter(prefix="/api/stats", tags=["analytics"])
 
-TIME_OPTIONS = [15, 30, 60, 120]
+TIME_OPTIONS = [15, 30, 60, 120, 300]
 WORD_OPTIONS = [10, 25, 50, 100]
 
 
@@ -93,6 +98,7 @@ def get_analytics(
     base = db.query(TestResult).filter(
         TestResult.user_id == user.id,
         TestResult.result_status == "valid",
+        TestResult.is_synthetic.is_(False),
     )
     if cutoff is not None:
         base = base.filter(TestResult.created_at >= cutoff)
@@ -192,16 +198,17 @@ def _leaderboard_ranks(db: Session, user_id: str) -> list[dict]:
 
     results = []
     for cfg in configs:
-        # Find user's best in this config
+        config_filters = [
+            LeaderboardEntry.mode == cfg["mode"],
+            LeaderboardEntry.duration_seconds == cfg["duration_seconds"],
+            LeaderboardEntry.word_count == cfg["word_count"],
+        ]
+        best_sq = best_entry_subquery(db, config_filters)
         best = (
-            db.query(func.max(LeaderboardEntry.adjusted_wpm))
-            .filter(
-                LeaderboardEntry.user_id == user_id,
-                LeaderboardEntry.mode == cfg["mode"],
-                LeaderboardEntry.duration_seconds == cfg["duration_seconds"],
-                LeaderboardEntry.word_count == cfg["word_count"],
-            )
-            .scalar()
+            db.query(LeaderboardEntry)
+            .join(best_sq, LeaderboardEntry.id == best_sq.c.entry_id)
+            .filter(best_sq.c.entry_rank == 1, LeaderboardEntry.user_id == user_id)
+            .first()
         )
         if best is None:
             results.append({
@@ -215,27 +222,8 @@ def _leaderboard_ranks(db: Session, user_id: str) -> list[dict]:
             })
             continue
 
-        # Count players with better WPM
-        ahead = (
-            db.query(func.count(distinct(LeaderboardEntry.user_id)))
-            .filter(
-                LeaderboardEntry.mode == cfg["mode"],
-                LeaderboardEntry.duration_seconds == cfg["duration_seconds"],
-                LeaderboardEntry.word_count == cfg["word_count"],
-                LeaderboardEntry.adjusted_wpm > best,
-            )
-            .scalar() or 0
-        )
-        total = (
-            db.query(func.count(distinct(LeaderboardEntry.user_id)))
-            .filter(
-                LeaderboardEntry.mode == cfg["mode"],
-                LeaderboardEntry.duration_seconds == cfg["duration_seconds"],
-                LeaderboardEntry.word_count == cfg["word_count"],
-            )
-            .scalar() or 0
-        )
-        rank = ahead + 1
+        rank = rank_for_entry(db, best_sq, best)
+        total = participant_count(db, config_filters)
         percentile = round((1 - (rank - 1) / max(total, 1)) * 100, 1) if total > 0 else None
 
         results.append({

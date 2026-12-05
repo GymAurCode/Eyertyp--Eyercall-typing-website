@@ -123,6 +123,7 @@ def validate_completion(
         .filter(
             TestResult.user_id == user_id,
             TestResult.fingerprint == fingerprint,
+            TestResult.is_synthetic.is_(False),
             TestResult.created_at >= cutoff,
         )
         .count()

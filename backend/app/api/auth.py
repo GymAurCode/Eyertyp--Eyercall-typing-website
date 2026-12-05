@@ -1,13 +1,13 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.config import get_settings
 from app.database import get_db
-from app.models import RefreshSession, User
+from app.models import BotProfile, RefreshSession, User
 from app.rate_limit import client_key, get_rate_limiter
 from app.schemas.auth import LoginRequest, MessageResponse, RefreshRequest, RegisterRequest, TokenResponse, UserOut
 from app.schemas.title import TitleVisualOut
@@ -68,6 +68,16 @@ def register(body: RegisterRequest, request: Request, db: Session = Depends(get_
 
     existing = db.query(User).filter(or_(User.username == username, User.email == email)).first()
     if existing:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username or email already taken")
+
+    # AI opponents are leaderboard identities, not accounts. Reserve their
+    # display names so a human cannot impersonate one or create a duplicate row.
+    bot_name = (
+        db.query(BotProfile.id)
+        .filter(func.lower(BotProfile.username) == username.lower())
+        .first()
+    )
+    if bot_name is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username or email already taken")
 
     user = User(

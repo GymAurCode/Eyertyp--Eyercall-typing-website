@@ -186,6 +186,9 @@ export interface LeaderboardItem {
     color: string;
   } | null;
   title?: TitleVisualInfo | null;
+  /** AI opponents are real leaderboard participants, not user accounts. */
+  is_bot?: boolean;
+  bot_title?: string | null;
 }
 
 export interface UserBest {
