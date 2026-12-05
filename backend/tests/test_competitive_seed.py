@@ -52,9 +52,9 @@ def test_seed_plan_calculates_targets_with_the_replay_engine():
     assert sum(row.mode == "time" and row.duration_seconds == 30 for row in plan) == 10
     assert sum(row.mode == "time" and row.duration_seconds == 60 for row in plan) == 10
     expected = [
-        ("words", None, 10, 112.0, 100.0),
-        ("time", 30, None, 98.0, 98.0),
-        ("time", 60, None, 89.0, 98.02),
+        ("words", None, 10, 112.01, 100.0),
+        ("time", 30, None, 94.0, 92.16),
+        ("time", 60, None, 89.0, 96.95),
     ]
     for mode, duration, word_count, wpm, accuracy in expected:
         rows = [
@@ -137,8 +137,8 @@ def test_seed_is_synthetic_idempotent_and_title_is_equipable(client, db, season_
     board = client.get("/api/leaderboards/?mode=time&duration_seconds=30&limit=100")
     assert board.status_code == 200, board.text
     seeded_entry = next(item for item in board.json()["items"] if item["username"] == "1umermughal")
-    assert seeded_entry["wpm"] == 98.0
-    assert seeded_entry["accuracy"] == 98.0
+    assert seeded_entry["wpm"] == 94.0
+    assert seeded_entry["accuracy"] == 92.2
     assert seeded_entry["is_synthetic"] is True
     assert seeded_entry["title"]["name"] == "S1 Global Champion"
     assert seeded_entry["title"]["is_synthetic"] is True
@@ -163,6 +163,53 @@ def test_seed_is_synthetic_idempotent_and_title_is_equipable(client, db, season_
         UserTitle.season_id == season_one.id,
     ).count() == 1
 
+
+def test_seed_refresh_replaces_intact_batch_scores(db, season_one):
+    season_one.status = "active"
+    db.commit()
+    first = seed_competitive_user(
+        db, email="seeded@example.com", password="secure-test-password"
+    )
+    user_id = first["user_id"]
+    row = (
+        db.query(TypingResult)
+        .filter(
+            TypingResult.user_id == user_id,
+            TypingResult.mode == "time",
+            TypingResult.duration_seconds == 30,
+        )
+        .order_by(TypingResult.adjusted_wpm.desc())
+        .first()
+    )
+    assert row is not None
+    entry = db.query(LeaderboardEntry).filter(LeaderboardEntry.result_id == row.id).one()
+    row.adjusted_wpm = 1.0
+    entry.adjusted_wpm = 1.0
+    db.commit()
+
+    refreshed = seed_competitive_user(
+        db,
+        email="seeded@example.com",
+        password="secure-test-password",
+        refresh_existing=True,
+    )
+    assert refreshed["status"] == "refreshed"
+    assert refreshed["results_updated"] == 30
+    assert refreshed["results_created"] == 0
+    best = (
+        db.query(TypingResult)
+        .filter(
+            TypingResult.user_id == user_id,
+            TypingResult.mode == "time",
+            TypingResult.duration_seconds == 30,
+        )
+        .order_by(TypingResult.adjusted_wpm.desc())
+        .first()
+    )
+    assert best.adjusted_wpm == 94.0
+    assert best.accuracy == 92.16
+    assert db.query(LeaderboardEntry).filter(LeaderboardEntry.result_id == best.id).one().adjusted_wpm == 94.0
+    assert db.query(TypingResult).filter(TypingResult.synthetic_batch_id == SEED_BATCH_ID).count() == 30
 
 def test_seed_refuses_unrelated_existing_account_without_mutation(db, season_one):
     existing = User(

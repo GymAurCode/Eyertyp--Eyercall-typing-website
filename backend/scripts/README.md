@@ -84,3 +84,8 @@ This command is not part of the service Start Command or a pre-deploy hook.
 prints created/already-existing status and counts, title status, and skipped
 work; connection details and the password are not printed. Railway PostgreSQL
 URLs are normalized to the installed psycopg v3 driver.
+
+If an intact 30-result batch already exists and the score plan has changed,
+rerun the command with `--refresh-existing`. It updates those synthetic rows
+and their leaderboard entries in place, preserves the account, title, timestamps,
+and any organic tests, and refuses if the batch is incomplete or altered.

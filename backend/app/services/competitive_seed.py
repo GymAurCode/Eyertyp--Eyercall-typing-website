@@ -38,17 +38,17 @@ SEED_RNG = 20261205
 
 _TIME_SPECS = {
     30: (
-        (59, 95), (66, 96), (72, 97), (78, 98), (84, 96),
-        (88, 99), (93, 97), (96, 98), (97, 99), (98, 98),
+        (78, 95), (94, 92), (63, 94), (88, 96), (69, 93),
+        (81, 97), (74, 95), (91, 95), (57, 96), (85, 94),
     ),
     60: (
-        (54, 95), (61, 96), (68, 97), (74, 98), (79, 96),
-        (83, 99), (86, 97), (87, 98), (88, 99), (89, 98),
+        (73, 97), (58, 96), (86, 94), (64, 95), (89, 97),
+        (51, 94), (80, 96), (69, 93), (83, 95), (77, 94),
     ),
 }
 _WORD_SPECS = (
-    (62, 95), (70, 96), (78, 97), (84, 98), (90, 96),
-    (96, 99), (101, 97), (104, 98), (108, 99), (112, 100),
+    (88, 95), (61, 94), (112, 100), (74, 92), (105, 97),
+    (68, 96), (101, 96), (81, 97), (109, 99), (95, 98),
 )
 
 
@@ -197,8 +197,8 @@ def build_seed_plan() -> list[PlannedAttempt]:
         raise RuntimeError(f"Seed plan has {len(plan)} attempts, expected exactly 30.")
     for mode, duration, word_count, target_wpm, target_accuracy in (
         ("words", None, 10, 112, 100),
-        ("time", 30, None, 98, 98),
-        ("time", 60, None, 89, 98),
+        ("time", 30, None, 94, 92),
+        ("time", 60, None, 89, 97),
     ):
         matching = [
             row for row in plan
@@ -300,6 +300,106 @@ def _validate_repeat(
     )
 
 
+def _group_key(mode: str, duration: int | None, word_count: int | None) -> tuple:
+    return (mode, duration, word_count)
+
+
+def _refresh_existing(
+    db: Session,
+    user: User,
+    email: str,
+    password: str,
+    plan: list[PlannedAttempt],
+    rows: list[TestResult],
+) -> dict:
+    """Replace scores in an intact existing batch without changing its identity."""
+    if user.email.strip().lower() != email:
+        raise RuntimeError("Seeded account email differs from the configured seed email; refusing updates.")
+    if not verify_password(password, user.password_hash):
+        raise RuntimeError("Configured password does not authenticate the existing seeded account.")
+    if len(rows) != 30 or any(not row.is_synthetic or row.user_id != user.id for row in rows):
+        raise RuntimeError("Existing seed batch is incomplete or altered; refusing score refresh.")
+
+    grouped_rows: dict[tuple, list[TestResult]] = {}
+    for row in rows:
+        grouped_rows.setdefault(_group_key(row.mode, row.duration_seconds, row.word_count), []).append(row)
+    grouped_plan: dict[tuple, list[PlannedAttempt]] = {}
+    for planned in plan:
+        grouped_plan.setdefault(
+            _group_key(planned.mode, planned.duration_seconds, planned.word_count), []
+        ).append(planned)
+
+    if set(grouped_rows) != set(grouped_plan):
+        raise RuntimeError("Existing seed batch configurations do not match the refresh plan.")
+    for key, planned_rows in grouped_plan.items():
+        stored_rows = grouped_rows[key]
+        if len(stored_rows) != len(planned_rows):
+            raise RuntimeError(f"Existing seed batch has an invalid count for {key}.")
+
+    entries = (
+        db.query(LeaderboardEntry)
+        .filter(LeaderboardEntry.result_id.in_([row.id for row in rows]))
+        .all()
+    )
+    entries_by_result = {entry.result_id: entry for entry in entries}
+    if len(entries_by_result) != 30 or len(entries) != 30:
+        raise RuntimeError("Existing seed batch does not have exactly one leaderboard entry per result.")
+
+    updated = 0
+    for key, planned_rows in grouped_plan.items():
+        stored_rows = sorted(grouped_rows[key], key=lambda row: (row.created_at, row.id))
+        planned_rows = sorted(planned_rows, key=lambda row: row.metrics["adjusted_wpm"])
+        for stored, planned in zip(stored_rows, planned_rows):
+            session = db.get(TestSession, stored.session_id)
+            if session is None or session.user_id != user.id:
+                raise RuntimeError("Existing seed result is missing its owned test session.")
+            metrics = planned.metrics
+            completed_at = stored.started_at + timedelta(milliseconds=planned.elapsed_ms)
+            session.expected_text = planned.expected_text
+            session.text_hash = hashlib.sha256(planned.expected_text.encode("utf-8")).hexdigest()
+            session.completed_at = completed_at
+            stored.raw_wpm = metrics["raw_wpm"]
+            stored.adjusted_wpm = metrics["adjusted_wpm"]
+            stored.accuracy = metrics["accuracy"]
+            stored.consistency = metrics["consistency"]
+            stored.correct_chars = metrics["correct_chars"]
+            stored.incorrect_chars = metrics["incorrect_chars"]
+            stored.extra_chars = metrics["extra_chars"]
+            stored.missed_chars = metrics["missed_chars"]
+            stored.backspaces = metrics["backspaces"]
+            stored.errors = metrics["errors"]
+            stored.total_keystrokes = metrics["total_keystrokes"]
+            stored.total_words = metrics["total_words"]
+            stored.elapsed_ms = planned.elapsed_ms
+            stored.completed_at = completed_at
+            stored.result_status = "valid"
+            stored.is_perfect = metrics["accuracy"] >= 99.99 and metrics["incorrect_chars"] == 0
+            stored.is_personal_best = False
+            stored.fingerprint = planned.fingerprint
+            entry = entries_by_result[stored.id]
+            entry.adjusted_wpm = stored.adjusted_wpm
+            entry.accuracy = stored.accuracy
+            entry.result_date = completed_at
+            entry.reviewed = True
+            entry.flagged = False
+            updated += 1
+
+    if updated != 30:
+        raise RuntimeError(f"Only {updated} seed results were refreshed.")
+    db.flush()
+    _verify_title_and_leaderboard(db, user, rows)
+    return _result_report(
+        db,
+        user,
+        rows,
+        records_created=False,
+        user_created=False,
+        title_created=False,
+        records_updated=updated,
+        status="refreshed",
+    )
+
+
 def _verify_title_and_leaderboard(db: Session, user: User, results: list[TestResult]) -> None:
     season = db.query(Season).filter(Season.season_number == 1).one_or_none()
     if season is None:
@@ -359,6 +459,8 @@ def _result_report(
     records_created: bool,
     user_created: bool,
     title_created: bool,
+    records_updated: int = 0,
+    status: str | None = None,
 ) -> dict:
     counts = {
         "10 Words": 0,
@@ -375,9 +477,13 @@ def _result_report(
             maxima[label] = {"wpm": result.adjusted_wpm, "accuracy": result.accuracy}
     equipped = db.get(EquippedTitle, user.id)
     write_count = len(results) if records_created else 0
-    skipped = [] if records_created else ["Complete seed batch already exists; no rows changed."]
+    if status is None:
+        status = "seeded" if records_created else "already exists"
+    skipped = [] if records_created or status == "refreshed" else [
+        "Complete seed batch already exists; no rows changed."
+    ]
     return {
-        "status": "seeded" if records_created else "already exists",
+        "status": status,
         "username": user.username,
         "user_id": user.id,
         "batch_id": SEED_BATCH_ID,
@@ -386,6 +492,9 @@ def _result_report(
         "sessions_created": write_count,
         "results_created": write_count,
         "leaderboard_entries_created": write_count,
+        "sessions_updated": records_updated,
+        "results_updated": records_updated,
+        "leaderboard_entries_updated": records_updated,
         "counts": counts,
         "highest": maxima,
         "title_id": TITLE_ID,
@@ -405,6 +514,7 @@ def seed_competitive_user(
     password: str,
     now: datetime | None = None,
     allow_production: bool = False,
+    refresh_existing: bool = False,
 ) -> dict:
     """Create or safely reuse the account and add its marked batch atomically."""
     _assert_allowed(allow_production)
@@ -461,6 +571,12 @@ def seed_competitive_user(
                     raise RuntimeError(
                         "An incomplete or altered seed batch already exists; refusing repair."
                     )
+                if refresh_existing:
+                    report = _refresh_existing(
+                        db, user, normalized_email, payload.password, plan, batch_rows
+                    )
+                    db.commit()
+                    return report
                 report = _validate_repeat(
                     db, user, normalized_email, payload.password, plan
                 )

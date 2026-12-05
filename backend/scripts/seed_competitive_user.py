@@ -68,7 +68,7 @@ def _preview() -> int:
     return 0
 
 
-def _apply() -> int:
+def _apply(refresh_existing: bool = False) -> int:
     settings = get_settings()
     if settings.ENVIRONMENT.strip().lower() != "production":
         print(
@@ -94,6 +94,7 @@ def _apply() -> int:
             email=email,
             password=password,
             allow_production=True,
+            refresh_existing=refresh_existing,
         )
     except (RuntimeError, ValueError) as exc:
         db.rollback()
@@ -123,12 +124,17 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="explicitly authorize the production write",
     )
+    apply_parser.add_argument(
+        "--refresh-existing",
+        action="store_true",
+        help="replace the scores of an intact existing batch while keeping its rows",
+    )
     args = parser.parse_args(argv)
     if args.command == "preview":
         return _preview()
     if not args.confirm_production:
         parser.error("apply requires --confirm-production after reviewing the exact preview")
-    return _apply()
+    return _apply(refresh_existing=args.refresh_existing)
 
 
 if __name__ == "__main__":
