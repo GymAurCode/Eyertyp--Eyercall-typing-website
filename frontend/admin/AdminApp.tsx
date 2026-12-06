@@ -452,7 +452,7 @@ function UsersView({ setError }: { setError: (message: string) => void }) {
   const positions = (profile?.leaderboard_positions ?? []) as Array<Record<string, unknown>>;
 
   const recalculate = async () => {
-    const confirmation = "Rebuild cached stats and personal bests from standard test results for this account? Competition entries remain separate.";
+    const confirmation = "Rebuild cached stats and personal bests for this account? Approved competition entries count as verified results.";
     if (!selected || !window.confirm(confirmation)) return;
     const reason = window.prompt("Enter an audit reason (at least 8 characters):");
     if (!reason || reason.trim().length < 8) return;
@@ -567,7 +567,7 @@ function UsersView({ setError }: { setError: (message: string) => void }) {
       : timed
         ? `${attemptDuration}-second`
         : `${attemptWordCount}-word`;
-    if (!window.confirm(`Generate a ${configLabel} competition attempt for @${selected.username} at ${targetWpm} target WPM and ${targetAccuracy}% target accuracy? It will stay out of public rankings until approved.`)) return;
+    if (!window.confirm(`Generate a ${configLabel} competition attempt for @${selected.username} at ${targetWpm} target WPM and ${targetAccuracy}% target accuracy? It will be verified immediately: it counts in statistics and personal bests and appears on the public leaderboards.`)) return;
     const reason = window.prompt("Enter an audit reason (at least 8 characters):");
     if (!reason || reason.trim().length < 8) return;
     setWorking(true);
@@ -657,7 +657,7 @@ function UsersView({ setError }: { setError: (message: string) => void }) {
                 <div className="cache-note">
                   <span className="eyebrow">STANDARD STATS CACHE</span>
                   <span>{String((profile?.verified_stats_cache as Record<string, unknown> | undefined)?.total_tests ?? 0)} tests · {Number((profile?.verified_stats_cache as Record<string, unknown> | undefined)?.best_wpm ?? 0).toFixed(1)} WPM best</span>
-                  <small>Competition entries do not change this cache or personal bests. Recalculate refreshes standard statistics.</small>
+                  <small>Approved competition entries count in this cache and personal bests. Recalculate rebuilds both from verified results.</small>
                 </div>
                 <div className="panel-divider" />
                 <div className="profile-extras">
@@ -683,7 +683,7 @@ function UsersView({ setError }: { setError: (message: string) => void }) {
                   </div>
                 </div>
                 <form className="competition-attempt-form" onSubmit={(event) => void createCompetitionAttempt(event)}>
-                  <div><p className="eyebrow">ADMIN-GENERATED RESULT</p><h3>Create competition attempt</h3><p className="muted">Uses the server replay scorer, retains its origin, and stays excluded until you approve it.</p></div>
+                  <div><p className="eyebrow">ADMIN-GENERATED RESULT</p><h3>Create competition attempt</h3><p className="muted">Uses the server replay scorer and is verified immediately, so it counts in statistics and public rankings.</p></div>
                   <div className="attempt-controls">
                     <label>Mode<select value={attemptMode} onChange={(event) => setAttemptMode(event.target.value as "time" | "words" | "quote" | "custom")}><option value="time">Time</option><option value="words">Words</option><option value="quote">Quote</option><option value="custom">Custom</option></select></label>
                     {attemptMode === "custom" && <label>Custom configuration<select value={customConfigType} onChange={(event) => setCustomConfigType(event.target.value as "time" | "words")}><option value="time">Duration</option><option value="words">Word count</option></select></label>}

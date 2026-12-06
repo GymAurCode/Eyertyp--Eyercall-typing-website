@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -18,8 +19,15 @@ from app.services.ranking import (
 )
 
 
+def counts_toward_verified_stats(result: TestResult) -> bool:
+    """A result counts like a verified test unless it is an unapproved synthetic row."""
+    if result.competition_approved_at is not None:
+        return True
+    return not result.is_synthetic and result.synthetic_batch_id is None
+
+
 def update_stats(db: Session, user_id: str, result: TestResult) -> None:
-    if result.is_synthetic or result.synthetic_batch_id is not None:
+    if not counts_toward_verified_stats(result):
         return
     stat = db.query(TypingStatistic).filter(TypingStatistic.user_id == user_id).first()
     if stat is None:
@@ -69,7 +77,7 @@ def update_personal_best(db: Session, user_id: str, result: TestResult) -> tuple
         - is_new_pb: True if a new PB was set
         - previous_best_wpm: The previous best WPM (None if this is the first test for this config)
     """
-    if result.is_synthetic or result.synthetic_batch_id is not None:
+    if not counts_toward_verified_stats(result):
         return False, None
 
     config_query = (
@@ -196,8 +204,13 @@ def rebuild_user_aggregates(db: Session, user_id: str) -> None:
         .filter(
             TestResult.user_id == user_id,
             TestResult.result_status == "valid",
-            TestResult.is_synthetic.is_(False),
-            TestResult.synthetic_batch_id.is_(None),
+            or_(
+                and_(
+                    TestResult.is_synthetic.is_(False),
+                    TestResult.synthetic_batch_id.is_(None),
+                ),
+                TestResult.competition_approved_at.is_not(None),
+            ),
         )
         .order_by(TestResult.completed_at.asc(), TestResult.created_at.asc(), TestResult.id.asc())
         .all()

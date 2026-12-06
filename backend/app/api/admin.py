@@ -445,7 +445,9 @@ def user_detail(
         .all()
     )
     standard_test_rows = [
-        result for result in test_rows if not _is_competition_result(result)
+        result
+        for result in test_rows
+        if not _is_competition_result(result) or result.competition_approved_at is not None
     ]
     stat = db.get(TypingStatistic, user_id)
     grouped_bests: dict[tuple, TestResult] = {}
@@ -920,12 +922,19 @@ def create_competition_result(
         is_synthetic=True,
         synthetic_batch_id=batch_id,
     )
+    # Owner-created attempts are verified immediately: they count in stats and PBs
+    # and appear on the public boards without a separate approval step.
+    result.competition_approved_at = now
+    result.competition_approved_by = admin.id
     db.add(result)
     db.flush()
     stats_service.add_leaderboard_entry(db, result, user.username)
     entry = db.query(LeaderboardEntry).filter(LeaderboardEntry.result_id == result.id).one()
-    entry.flagged = True
-    entry.reviewed = False
+    entry.flagged = False
+    entry.reviewed = True
+    is_new_pb, _previous_best = stats_service.update_personal_best(db, user.id, result)
+    result.is_personal_best = is_new_pb
+    stats_service.update_stats(db, user.id, result)
     _add_audit(
         db,
         admin,
@@ -938,7 +947,7 @@ def create_competition_result(
             **_result_values(result),
             "target_wpm": body.target_wpm,
             "target_accuracy": body.target_accuracy,
-            "leaderboard_eligible": False,
+            "leaderboard_eligible": True,
         },
     )
     db.commit()
@@ -946,7 +955,7 @@ def create_competition_result(
         "result": _result_values(result),
         "target_wpm": body.target_wpm,
         "target_accuracy": body.target_accuracy,
-        "leaderboard_eligible": False,
+        "leaderboard_eligible": True,
     }
 
 
@@ -989,6 +998,7 @@ def set_competition_approval(
         result.competition_approved_by = None
         entry.flagged = True
     entry.reviewed = True
+    stats_service.rebuild_user_aggregates(db, result.user_id)
     new_values = {
         "approved_at": (
             result.competition_approved_at.isoformat()

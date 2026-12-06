@@ -193,21 +193,15 @@ def test_admin_competition_attempts_use_replay_scoring_and_existing_boards(clien
         result = response.json()["result"]
         assert result["is_synthetic"] is True
         assert result["is_competition"] is True
-        assert result["competition_approved_at"] is None
+        assert result["competition_approved_at"] is not None
         assert result["adjusted_wpm"] == pytest.approx(target_wpm, abs=0.1)
         assert result["accuracy"] == pytest.approx(target_accuracy, abs=1.0)
-        assert response.json()["leaderboard_eligible"] is False
-        before_approval = client.get(board_path)
-        assert all(item["username"] != "1umermughal" for item in before_approval.json()["items"])
+        assert response.json()["leaderboard_eligible"] is True
+        listed = client.get(board_path)
+        item = next(row for row in listed.json()["items"] if row["username"] == "1umermughal")
+        assert item["is_competition"] is True
+        assert item["wpm"] == pytest.approx(result["adjusted_wpm"], abs=0.1)
         created.append((result, board_path))
-
-    pending = created[1][0]
-    include_before_approval = client.patch(
-        f"/api/admin/results/{pending['id']}/eligibility",
-        headers=admin_headers,
-        json={"eligible": True, "confirm": True, "reason": "Approval is required"},
-    )
-    assert include_before_approval.status_code == 409
 
     for result, board_path in created:
         approval = client.patch(
@@ -244,8 +238,9 @@ def test_admin_competition_attempts_use_replay_scoring_and_existing_boards(clien
     assert db.query(LeaderboardEntry).filter_by(user_id=target_id).count() == 3
     owner_profile = client.get(f"/api/admin/users/{target_id}", headers=admin_headers)
     assert owner_profile.status_code == 200
-    assert owner_profile.json()["stats"] is None
-    assert owner_profile.json()["personal_bests"] == []
+    assert owner_profile.json()["stats"] is not None
+    assert owner_profile.json()["stats"]["total_tests"] == 3
+    assert len(owner_profile.json()["personal_bests"]) == 3
 
 
 def test_eligibility_changes_are_audited_and_affect_public_rankings(client, db):
