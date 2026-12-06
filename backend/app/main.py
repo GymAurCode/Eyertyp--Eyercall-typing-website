@@ -92,7 +92,10 @@ async def lifespan(app: FastAPI):
         if settings.ENABLE_BOT_OPPONENTS:
             try:
                 ensure_bot_opponents(session)
-                refresh_bot_scores(session)
+                # Force the snapshot at startup so a scoring change (for
+                # example the widened speed band) reaches an existing board
+                # immediately instead of waiting for the refresh window.
+                refresh_bot_scores(session, force=True)
             except Exception:
                 # A bot snapshot failure must not take the API down. The next
                 # leaderboard read retries the deterministic refresh.

@@ -24,12 +24,12 @@ def my_achievements(user: User = Depends(get_current_user), db: Session = Depend
         .order_by(UserAchievement.unlocked_at.desc())
         .all()
     )
-    unlocked_by_id = {ua.achievement_id: ua for ua in unlocked_rows}
+    unlocked_by_id = {ua.achievement_id.rstrip(): ua for ua in unlocked_rows}
     catalog = db.query(Achievement).order_by(Achievement.created_at).all()
 
     items = []
     for ach in catalog:
-        ua = unlocked_by_id.get(ach.id)
+        ua = unlocked_by_id.get(ach.id.rstrip())
         progress = achievement_progress(db, user.id, ach)
         if ua is not None and ach.target_value:
             progress = float(ach.target_value)

@@ -49,6 +49,25 @@ def get_catalog(db: Session) -> list[Achievement]:
     return db.query(Achievement).order_by(Achievement.created_at).all()
 
 
+def get_unlocked_achievement_keys(
+    db: Session,
+    user_id: str,
+    catalog: list[Achievement],
+) -> set[str]:
+    key_by_id = {achievement.id.rstrip(): achievement.key for achievement in catalog}
+    unlocked_ids = (
+        row[0]
+        for row in db.query(UserAchievement.achievement_id)
+        .filter(UserAchievement.user_id == user_id)
+        .all()
+    )
+    return {
+        key_by_id[achievement_id.rstrip()]
+        for achievement_id in unlocked_ids
+        if achievement_id.rstrip() in key_by_id
+    }
+
+
 def evaluate_achievements(
     db: Session,
     user_id: str,
@@ -57,10 +76,9 @@ def evaluate_achievements(
     leaderboard_rank: int | None,
 ) -> list[Achievement]:
     """Evaluate and unlock achievements for a freshly saved valid result."""
-    catalog = {a.key: a for a in get_catalog(db)}
-    unlocked_keys = {
-        ua.achievement_id for ua in db.query(UserAchievement).filter(UserAchievement.user_id == user_id).all()
-    }
+    catalog_rows = get_catalog(db)
+    catalog = {achievement.key: achievement for achievement in catalog_rows}
+    unlocked_keys = get_unlocked_achievement_keys(db, user_id, catalog_rows)
 
     stat = db.query(TypingStatistic).filter(TypingStatistic.user_id == user_id).first()
     tests = stat.total_tests if stat else 1
@@ -102,11 +120,9 @@ def evaluate_achievements(
 
 def evaluate_title_achievements(db: Session, user_id: str, now: datetime) -> list[Achievement]:
     """Unlock title achievements from server-owned title records."""
-    catalog = {a.key: a for a in get_catalog(db)}
-    unlocked_keys = {
-        ua.achievement_id
-        for ua in db.query(UserAchievement).filter(UserAchievement.user_id == user_id).all()
-    }
+    catalog_rows = get_catalog(db)
+    catalog = {achievement.key: achievement for achievement in catalog_rows}
+    unlocked_keys = get_unlocked_achievement_keys(db, user_id, catalog_rows)
     active = {
         row[0]
         for row in (

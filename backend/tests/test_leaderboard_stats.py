@@ -1,6 +1,10 @@
 """Leaderboard, stats, profile, achievements, settings integration tests."""
 
-from app.models import TestResult as ModelTestResult
+from app.models import (
+    Achievement,
+    TestResult as ModelTestResult,
+    UserAchievement,
+)
 from tests.conftest import perfect_run, start_test
 
 
@@ -103,8 +107,27 @@ def test_profile_404(client):
     assert client.get("/api/users/nobody").status_code == 404
 
 
-def test_achievements_unlock_on_valid_result(client, auth_headers):
+def test_achievements_unlock_on_valid_result(client, auth_headers, db, registered_user):
     _submit_clean(client, auth_headers, wpm=120, mode="time", duration_seconds=15)
+    user_id = registered_user["user"]["id"]
+    first_test = db.query(Achievement).filter_by(key="first_test").one()
+    unlocked = (
+        db.query(UserAchievement)
+        .filter_by(user_id=user_id, achievement_id=first_test.id)
+        .one()
+    )
+    unlocked.achievement_id = first_test.id.ljust(36)
+    db.commit()
+
+    retry = _submit_clean(client, auth_headers, wpm=100, mode="time", duration_seconds=15)
+    assert retry["status"] == "valid"
+    assert sum(
+        row.achievement_id.rstrip() == first_test.id.rstrip()
+        for row in db.query(UserAchievement)
+        .filter_by(user_id=user_id)
+        .all()
+    ) == 1
+
     res = client.get("/api/achievements", headers=auth_headers)
     assert res.status_code == 200
     body = res.json()

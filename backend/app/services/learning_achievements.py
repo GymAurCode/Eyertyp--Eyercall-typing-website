@@ -13,6 +13,7 @@ from app.models import (
     UserAchievement,
     UserLearningProgress,
 )
+from app.services.achievements import get_unlocked_achievement_keys
 from app.services.learning_course import get_config_value
 
 LEARNING_ACHIEVEMENTS: list[dict] = [
@@ -44,10 +45,8 @@ def ensure_learning_achievement_catalog(db: Session) -> None:
 
 def evaluate_learning_achievements(db: Session, user_id: str) -> list[dict]:
     """Unlock any learning achievements the user now qualifies for."""
-    unlocked_keys = {
-        ua.achievement_id
-        for ua in db.query(UserAchievement).filter(UserAchievement.user_id == user_id).all()
-    }
+    catalog = db.query(Achievement).filter(Achievement.category == "learning").all()
+    unlocked_keys = get_unlocked_achievement_keys(db, user_id, catalog)
 
     mastered = {r[0] for r in db.query(KeyMastery.key).filter(KeyMastery.user_id == user_id, KeyMastery.mastered.is_(True)).all()}
 
@@ -88,7 +87,7 @@ def evaluate_learning_achievements(db: Session, user_id: str) -> list[dict]:
         "typing_graduate": bool(progress and progress.certificate_awarded),
     }
 
-    catalog = {a.key: a for a in db.query(Achievement).filter(Achievement.category == "learning").all()}
+    catalog = {achievement.key: achievement for achievement in catalog}
     newly: list[dict] = []
     for key, met in conditions.items():
         if met and key not in unlocked_keys:

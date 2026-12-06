@@ -89,3 +89,21 @@ rerun the command with `--refresh-existing`. It updates those rows, their
 leaderboard entries, and the account's cached stats/personal bests in place,
 preserves the account, title, timestamps, and any organic tests, and refuses if
 the batch is incomplete or altered.
+## Verify every result for one account
+
+`verify_user_results.py` promotes an account's flagged (`suspicious`) results
+to `valid`, closes their review rows, writes any missing leaderboard entries,
+and rebuilds the cached statistics and personal bests. It is the same end state
+a result reaches when anti-cheat passes, so the account ranks like any other
+player. It never creates accounts, edits scores, or awards titles.
+
+From `backend/`, with the real database in place:
+
+```powershell
+..\.venv\Scripts\python.exe scripts\verify_user_results.py --username 1umermughal
+```
+
+Add `--dry-run` first to see the result, flagged, review, and missing-entry
+counts without writing. On Railway, run the same command through `railway ssh`
+against the backend service, then reload the leaderboard.
+

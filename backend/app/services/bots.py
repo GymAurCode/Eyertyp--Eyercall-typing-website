@@ -26,9 +26,13 @@ from app.services.season import get_current_season
 settings = get_settings()
 logger = logging.getLogger("typeforge")
 
-BOT_MIN_WPM = 25.0
-BOT_MAX_WPM = 80.0
-BOT_VARIATION_WPM = 8.0
+BOT_MIN_WPM = 22.0
+# The old 80 WPM ceiling made every elite bot collide on exactly 80 and the
+# dedupe pass then produced a suspicious run of 80.0, 79.9, 79.8 ... Values are
+# now free to land anywhere in this band, so each refresh reads as real speed
+# variation instead of one clipped plateau.
+BOT_MAX_WPM = 118.0
+BOT_VARIATION_WPM = 9.0
 
 # (username, bot title, skill, base 60s WPM, base accuracy, colour pair)
 BOT_SPECS = [
@@ -252,9 +256,12 @@ def _score(
 ) -> tuple[float, float]:
     factor, accuracy_offset, spread = DURATION_PROFILES[duration]
     rng = _rng(bot, duration, now)
+    # Per-refresh jitter around the bot's own base, plus a small identity
+    # offset so two bots with neighbouring bases never move in lockstep.
+    identity_offset = rng.uniform(-2.5, 2.5)
     target_base = rng.uniform(
-        max(BOT_MIN_WPM, bot.base_wpm - BOT_VARIATION_WPM),
-        min(BOT_MAX_WPM, bot.base_wpm + BOT_VARIATION_WPM),
+        max(BOT_MIN_WPM, bot.base_wpm - BOT_VARIATION_WPM + identity_offset),
+        min(BOT_MAX_WPM, bot.base_wpm + BOT_VARIATION_WPM + identity_offset),
     )
     target_wpm = target_base * factor
     if previous_wpm is None:

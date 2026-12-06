@@ -14,7 +14,12 @@ from app.models import (
     TestSession,
     User,
 )
-from app.services.bots import ensure_bot_opponents, refresh_bot_scores
+from app.services.bots import (
+    BOT_MAX_WPM,
+    BOT_MIN_WPM,
+    ensure_bot_opponents,
+    refresh_bot_scores,
+)
 from app.services.qa_attempts import (
     SyntheticQARefused,
     cleanup_qa_attempts,
@@ -88,7 +93,7 @@ def test_bot_roster_scores_are_persisted_and_stable(db):
     assert len(entries) == 130
     assert all(entry.user_id is None and entry.result_id is None for entry in entries)
     assert all(entry.season_id is None for entry in entries)
-    assert all(25.0 <= entry.adjusted_wpm <= 80.0 for entry in entries)
+    assert all(BOT_MIN_WPM <= entry.adjusted_wpm <= BOT_MAX_WPM for entry in entries)
     assert all(entry.accuracy < 100 for entry in entries)
     assert db.query(TestResult).filter(TestResult.is_synthetic.is_(False)).count() == 0
 
@@ -142,7 +147,7 @@ def test_bots_rank_with_humans_and_stay_distinguishable(client, db):
     alice = next(item for item in board["items"] if item["username"] == "alice")
     assert alice["is_bot"] is False
     assert all(
-        not item["is_bot"] or item["wpm"] <= 80
+        not item["is_bot"] or item["wpm"] <= BOT_MAX_WPM
         for item in board["items"]
     )
     assert alice["rank"] == completion["rank"]["rank"]
