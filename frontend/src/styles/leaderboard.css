@@ -262,24 +262,6 @@
   background: color-mix(in srgb, var(--accent) 11%, transparent);
 }
 
-.lb-change {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 28px;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  color: var(--text-subtle);
-}
-
-.lb-change.is-up {
-  color: var(--correct);
-}
-
-.lb-change.is-down {
-  color: var(--danger, #e5484d);
-}
-
 /* Responsive -------------------------------------------------------- */
 
 @media (max-width: 760px) {

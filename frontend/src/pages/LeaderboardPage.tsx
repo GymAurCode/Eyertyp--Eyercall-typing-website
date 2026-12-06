@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Trophy, Zap, RefreshCw, X, Clock, Target, BarChart3, Crown, ArrowUp, ArrowDown, CalendarDays, Languages, Medal, Sparkles, Bot } from "lucide-react";
+import { Trophy, Zap, RefreshCw, X, Clock, Target, BarChart3, Crown, CalendarDays, Languages, Medal, Sparkles, Bot } from "lucide-react";
 import { leaderboardApi, playersApi, seasonsApi } from "../api/endpoints";
 import { useAuthStore } from "../stores/authStore";
 import type { EarnedTitle, LeaderboardResponse, LeaderboardItem, PublicPlayerProfile, SeasonInfo } from "../lib/types";
@@ -72,30 +72,6 @@ function BotBadge({ title }: { title?: string | null }) {
     >
       <Bot size={10} aria-hidden="true" />
       AI
-    </span>
-  );
-}
-
-function RankChange({ value }: { value?: number | null }) {
-  if (value == null || value === 0) {
-    return (
-      <span
-        className="lb-change"
-        title="No rank-change data for this period"
-        aria-label="No rank change data"
-      >
-        —
-      </span>
-    );
-  }
-  const up = value > 0;
-  return (
-    <span
-      className={`lb-change ${up ? "is-up" : "is-down"}`}
-      aria-label={`${up ? "Up" : "Down"} ${Math.abs(value)} places`}
-    >
-      {up ? <ArrowUp size={11} aria-hidden="true" /> : <ArrowDown size={11} aria-hidden="true" />}
-      {Math.abs(value)}
     </span>
   );
 }
@@ -525,7 +501,6 @@ export default function LeaderboardPage() {
                         <GlassTableHeadCell className="w-12 text-center">Rank</GlassTableHeadCell>
                         <GlassTableHeadCell className="flex-1 min-w-0">Player</GlassTableHeadCell>
                         <GlassTableHeadCell className="w-20 text-right">WPM</GlassTableHeadCell>
-                        <GlassTableHeadCell className="w-14 text-right hidden lg:table-cell">Δ</GlassTableHeadCell>
                         <GlassTableHeadCell className="w-16 text-right hidden xl:table-cell">Acc</GlassTableHeadCell>
                         <GlassTableHeadCell className="w-20 text-right hidden xl:table-cell">Tests</GlassTableHeadCell>
                       </GlassTableRow>
@@ -568,9 +543,6 @@ export default function LeaderboardPage() {
                         </GlassTableCell>
                         <GlassTableCell numeric className="w-20 text-right font-mono text-[var(--text)]">
                           {Math.round(item.wpm)}
-                        </GlassTableCell>
-                        <GlassTableCell numeric className="w-14 text-right hidden lg:table-cell">
-                          <RankChange value={item.rank_change} />
                         </GlassTableCell>
                         <GlassTableCell numeric className="w-16 text-right hidden xl:table-cell text-[var(--text-muted)] text-xs">
                           {item.accuracy.toFixed(1)}%

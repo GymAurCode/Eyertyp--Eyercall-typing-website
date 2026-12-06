@@ -190,8 +190,6 @@ export interface LeaderboardItem {
   accuracy: number;
   tests: number;
   result_date: string | null;
-  /** Places moved since the previous period; null when not available. */
-  rank_change?: number | null;
   prestige?: {
     tier: string;
     name: string;
