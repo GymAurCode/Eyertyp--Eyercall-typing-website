@@ -5,45 +5,47 @@ import { ArrowRight } from "lucide-react";
 import { LottiePlayer } from "../components/liquid-glass";
 import heroAnimation from "../assets/web-design-lottie.json";
 
-const PRACTICE_STEPS = [
+const FEATURE_CARDS = [
   {
-    title: "Choose a session",
-    text: "Pick time, words, a quote, or your own text. Each option is one click away.",
+    title: "Typing Test",
+    description:
+      "60-second typing tests with words from different languages. Improve your typing speed and accuracy.",
+    to: "/test",
+    image: "/eyertype-assets/illustrations/feature-badges/typing-test.webp",
+    alt: "Typing Test badge with a stopwatch, checklist and keyboard",
   },
   {
-    title: "Type at your pace",
-    text: "Follow the live speed, accuracy, and timer readouts without leaving the page.",
+    title: "Competition",
+    description:
+      "See how your speed stacks up against other typists on the EyerType leaderboard.",
+    to: "/leaderboard",
+    image: "/eyertype-assets/illustrations/feature-badges/competition.webp",
+    alt: "Typing Competition badge with checkered flags, trophies and a stopwatch",
   },
   {
-    title: "Read the result",
-    text: "See what changed in your pace and accuracy, then run the next attempt.",
-  },
-] as const;
-
-const PRACTICE_MODES = [
-  {
-    name: "Time",
-    detail: "15, 30, 60, or 120 seconds, plus a custom duration.",
+    title: "Multiplayer",
+    description:
+      "Race against other players in real-time typing battles and challenge typists worldwide.",
+    to: "/multiplayer",
+    image: "/eyertype-assets/illustrations/feature-badges/multiplayer.webp",
+    alt: "Multiplayer badge with two typists facing off across a globe",
   },
   {
-    name: "Words",
-    detail: "10 to 500 words, or set the exact count you want.",
+    title: "Text Practice",
+    description:
+      "Practice with your own text, from short passages to longer content. Build consistency at your own pace.",
+    to: "/learn",
+    image: "/eyertype-assets/illustrations/feature-badges/text-practice.webp",
+    alt: "Text Practice badge with a keyboard, practice page and letter keys",
   },
   {
-    name: "Quote",
-    detail: "Short, medium, long, or a mix of all three lengths.",
+    title: "Custom Mode",
+    description:
+      "Create personalized typing tests by selecting your own duration and words.",
+    to: "/test",
+    image: "/eyertype-assets/illustrations/feature-badges/custom-mode.webp",
+    alt: "Custom Mode badge with sliders, a gear and a pencil",
   },
-  {
-    name: "Custom",
-    detail: "Paste your own passage, or choose a custom word count.",
-  },
-] as const;
-
-const PROGRESS_METRICS = [
-  { value: "WPM", label: "Words per minute, measured as you type." },
-  { value: "Accuracy", label: "Correct keystrokes against the target text." },
-  { value: "Results", label: "Each finished test, ready to review." },
-  { value: "History", label: "Past runs kept together when you are signed in." },
 ] as const;
 
 const keyboardPoster = (
@@ -117,7 +119,8 @@ export default function HomePage() {
             </h1>
             <p className="public-lede">
               A calm, focused place to build real typing speed and accuracy —
-              one keystroke at a time.
+              one keystroke at a time. No noise, no pressure, just steady
+              progress you can measure.
             </p>
 
             <div className="public-hero-actions">
@@ -147,6 +150,15 @@ export default function HomePage() {
                 <span>Start typing</span>
                 <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
               </Link>
+
+              <ul
+                className="public-hero-pills"
+                aria-label="What you can improve"
+              >
+                <li>Speed</li>
+                <li>Accuracy</li>
+                <li>Consistency</li>
+              </ul>
             </div>
           </div>
 
@@ -168,85 +180,31 @@ export default function HomePage() {
 
       <div className="public-home-content">
         <section
-          className="public-practice-loop"
-          aria-labelledby="public-practice-loop-title"
+          className="public-feature-list"
+          aria-label="More ways to practise typing"
         >
-          <div className="public-section-intro">
-            <p className="public-eyebrow">How practice works</p>
-            <h2 className="public-section-title" id="public-practice-loop-title">
-              One loop, repeated until typing feels automatic.
-            </h2>
-            <p className="public-section-lede">
-              Every session follows the same simple structure, so you can spend
-              your attention on the keys instead of the interface.
-            </p>
-          </div>
-
-          <ol className="public-loop-list">
-            {PRACTICE_STEPS.map((step, index) => (
-              <li key={step.title}>
-                <span className="public-loop-number" aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
+          <div className="public-feature-rows">
+            {FEATURE_CARDS.map((card) => (
+              <Link
+                key={card.title}
+                className="public-feature-row"
+                to={card.to}
+              >
+                <span className="public-feature-thumb">
+                  <img src={card.image} alt={card.alt} loading="lazy" />
                 </span>
-                <h3>{step.title}</h3>
-                <p>{step.text}</p>
-              </li>
+                <span className="public-feature-copy">
+                  <span className="public-feature-title">{card.title}</span>
+                  <span className="public-feature-description">
+                    {card.description}
+                  </span>
+                </span>
+                <span className="public-feature-arrow" aria-hidden="true">
+                  <ArrowRight size={18} strokeWidth={1.8} />
+                </span>
+              </Link>
             ))}
-          </ol>
-        </section>
-
-        <section
-          className="public-practice-modes"
-          aria-labelledby="public-practice-modes-title"
-        >
-          <div className="public-modes-copy">
-            <p className="public-eyebrow">Practice modes</p>
-            <h2 className="public-section-title" id="public-practice-modes-title">
-              A session for the way you want to practise.
-            </h2>
-            <p className="public-section-lede">
-              Switch modes without leaving the test. Your choice is remembered
-              the next time you open it.
-            </p>
-            <Link to="/test" className="public-text-link">
-              Open the typing test
-              <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
-            </Link>
           </div>
-
-          <dl className="public-mode-list">
-            {PRACTICE_MODES.map((mode) => (
-              <div key={mode.name}>
-                <dt>{mode.name}</dt>
-                <dd>{mode.detail}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        <section
-          className="public-progress-section"
-          aria-labelledby="public-progress-title"
-        >
-          <div className="public-progress-intro">
-            <p className="public-eyebrow">Measure what matters</p>
-            <h2 className="public-section-title" id="public-progress-title">
-              Numbers that describe the run you just finished.
-            </h2>
-            <p className="public-section-lede">
-              Speed and accuracy are shown together, because one without the
-              other never tells the full story.
-            </p>
-          </div>
-
-          <ul className="public-metric-row">
-            {PROGRESS_METRICS.map((metric) => (
-              <li key={metric.value}>
-                <strong>{metric.value}</strong>
-                <span>{metric.label}</span>
-              </li>
-            ))}
-          </ul>
         </section>
       </div>
 

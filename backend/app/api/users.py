@@ -8,12 +8,22 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_optional_user
 from app.database import get_db
-from app.models import PersonalBest, TestResult, TypingStatistic, User, UserSetting
+from app.models import (
+    Achievement,
+    PersonalBest,
+    TestResult,
+    TypingStatistic,
+    User,
+    UserAchievement,
+    UserSetting,
+)
 from app.schemas.auth import UserOut
 from app.schemas.user import PersonalBestOut, ProfileOut, ProfileStats, UserSummary
 from app.schemas.settings import SettingsOut
 from app.schemas.title import TitleVisualOut
+from app.services.ranking import eligible_leaderboard_filters
 from app.services.titles import active_equipped_titles
+from app.services.result_classification import verified_personal_best_filter
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 
@@ -50,18 +60,18 @@ def profile(username: str, db: Session = Depends(get_db)):
         stats.avg_accuracy = round(stat.accuracy_sum / stat.total_tests, 2) if stat.total_tests else 0.0
         stats.best_accuracy = round(stat.best_accuracy, 2)
 
-    bests = (
+    bests = verified_personal_best_filter(
         db.query(PersonalBest)
         .filter(PersonalBest.user_id == user.id)
         .order_by(PersonalBest.mode, PersonalBest.duration_seconds, PersonalBest.word_count)
-        .all()
-    )
+    ).all()
     recent = (
         db.query(TestResult)
         .filter(
             TestResult.user_id == user.id,
             TestResult.result_status == "valid",
             TestResult.is_synthetic.is_(False),
+            TestResult.synthetic_batch_id.is_(None),
         )
         .order_by(TestResult.created_at.desc())
         .limit(10)
@@ -107,6 +117,8 @@ class PublicPlayerProfile(BaseModel):
     avg_accuracy: float | None = None
     best_accuracy: float | None = None
     personal_bests: list[dict] = []
+    achievements: list[dict] = []
+    achievements_total: int = 0
     title: TitleVisualOut | None = None
     # Leaderboard rank info
     rank: int | None = None
@@ -171,12 +183,11 @@ def public_profile(
         profile.best_accuracy = round(stat.best_accuracy, 2)
 
     # Fetch personal bests
-    bests = (
+    bests = verified_personal_best_filter(
         db.query(PersonalBest)
         .filter(PersonalBest.user_id == user.id)
         .order_by(PersonalBest.mode, PersonalBest.duration_seconds, PersonalBest.word_count)
-        .all()
-    )
+    ).all()
     profile.personal_bests = [
         {
             "mode": b.mode,
@@ -186,6 +197,30 @@ def public_profile(
             "accuracy": round(b.accuracy, 1),
         }
         for b in bests
+    ]
+
+    # Unlocked achievements, newest first, so the profile card can show badges.
+    unlocked = (
+        db.query(Achievement, UserAchievement.unlocked_at)
+        .join(UserAchievement, UserAchievement.achievement_id == Achievement.id)
+        .filter(UserAchievement.user_id == user.id)
+        .order_by(UserAchievement.unlocked_at.desc())
+        .limit(12)
+        .all()
+    )
+    profile.achievements_total = (
+        db.query(UserAchievement).filter(UserAchievement.user_id == user.id).count()
+    )
+    profile.achievements = [
+        {
+            "key": ach.key,
+            "name": ach.name,
+            "description": ach.description,
+            "category": ach.category,
+            "icon": ach.icon,
+            "unlocked_at": unlocked_at.isoformat() if unlocked_at else None,
+        }
+        for ach, unlocked_at in unlocked
     ]
 
     # Compute rank for the requested config
@@ -204,7 +239,7 @@ def public_profile(
 
         user_best_entry = (
             db.query(LeaderboardEntry)
-            .filter(*filters)
+            .filter(*eligible_leaderboard_filters(filters))
             .order_by(LeaderboardEntry.adjusted_wpm.desc())
             .first()
         )
@@ -217,6 +252,7 @@ def public_profile(
             if word_count is not None:
                 all_filters.append(LeaderboardEntry.word_count == word_count)
 
+            all_filters = eligible_leaderboard_filters(all_filters)
             profile.rank = rank_for_entry(
                 db, best_entry_subquery(db, all_filters), user_best_entry
             )

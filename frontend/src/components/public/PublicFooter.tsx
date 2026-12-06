@@ -19,7 +19,7 @@ export default function PublicFooter() {
       <div className="public-footer-inner">
         <div className="public-footer-brand">
           <Link to="/" className="public-footer-logo" aria-label="EyerType home">
-            <ThemeLogo variant="dark" />
+            <ThemeLogo />
             <span>EyerType</span>
           </Link>
           <p>

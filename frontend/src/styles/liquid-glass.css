@@ -827,8 +827,9 @@
     left: 50%;
     transform: translateX(-50%);
     z-index: var(--z-navbar);
+    /* Wider than the content column so every route label fits on one line. */
     width: calc(100% - var(--space-6));
-    max-width: calc(var(--container-max) - var(--space-6));
+    max-width: min(1460px, calc(100vw - var(--space-6)));
     height: 56px;
     display: flex;
     align-items: center;
@@ -847,10 +848,40 @@
     pointer-events: auto;
   }
 
+  /* Three equal tracks keep the route cluster centred on the bar itself, with
+     a little extra air on the right for the account title badge. */
+  .lg-navbar-row {
+    display: grid;
+    flex: 1 1 auto;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    /* Extra trailing air, so the action cluster sits a touch left of the edge
+       and the account title badge has room to breathe. */
+    padding-right: calc(var(--space-4) + var(--space-5));
+  }
+
+  .lg-navbar-row > .lg-navbar-leading {
+    justify-self: start;
+  }
+
+  .lg-navbar-row > .lg-navbar-links {
+    justify-self: center;
+    margin-inline: 0;
+  }
+
+  .lg-navbar-row > .lg-navbar-actions {
+    justify-self: end;
+    /* Nudge the account button and its title badge a little further in from
+       the pill's right edge. */
+    margin-right: var(--space-3);
+  }
+
   .lg-navbar-leading {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-2);
     min-width: 0;
   }
 
@@ -881,8 +912,8 @@
   .lg-navbar-brand {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    padding-left: var(--space-2);
+    gap: var(--space-3);
+    padding-left: var(--space-3);
     color: var(--text);
     font-weight: var(--weight-semibold);
     font-size: var(--text-md);
@@ -1032,7 +1063,80 @@
     display: none;
   }
 
-  @media (max-width: 1180px) {
+  /* Drawer rows share one geometry: identical height, padding and gap, with a
+     fixed box for the icon, so every icon lines up with its label and with the
+     other rows regardless of which route is active. */
+  .lg-navbar-drawer-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 42px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    line-height: 1.2;
+    text-align: left;
+    text-decoration: none;
+    background: transparent;
+    cursor: pointer;
+    transition:
+      color 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+
+  .lg-navbar-drawer-link > svg {
+    display: block;
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+  }
+
+  .lg-navbar-drawer-link > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lg-navbar-drawer-divider {
+    height: 1px;
+    margin: var(--space-2) var(--space-3);
+    background: var(--glass-border);
+  }
+
+  /* Icons keep their box in every nav control instead of being compressed by
+     a long label or a narrow flex row. */
+  .lg-navbar-link > svg,
+  .lg-navbar-home > svg,
+  .lg-navbar-icon-btn > svg,
+  .lg-navbar-user-btn > svg,
+  .lg-menu-item > svg {
+    display: block;
+    flex: 0 0 auto;
+  }
+
+  /* Between tablet and desktop the labels tighten a little rather than
+     disappearing. */
+  @media (max-width: 1360px) {
+    .lg-navbar-link {
+      gap: 5px;
+      padding: 0 10px;
+      font-size: 12.5px;
+    }
+
+    .lg-navbar-links {
+      gap: 0;
+    }
+  }
+
+  /* Only phones and small tablets fall back to the burger, where the six
+     labels genuinely cannot fit beside the brand and the account controls. */
+  @media (max-width: 1024px) {
     .lg-navbar-links {
       display: none;
     }

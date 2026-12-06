@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Trophy, Zap, RefreshCw, X, Clock, Target, BarChart3, Crown, ArrowUp, ArrowDown, CalendarDays, Languages, Medal, Sparkles, Bot } from "lucide-react";
 import { leaderboardApi, playersApi, seasonsApi } from "../api/endpoints";
@@ -11,7 +11,8 @@ import {
   PageShell,
 } from "../components/ui";
 
-import { GlassCard, GlassButton, GlassTable, GlassTableHeader, GlassTableBody, GlassTableHeadCell, GlassTableRow, GlassTableCell, GlassBadge } from "../components/liquid-glass";
+import { GlassCard, GlassButton, GlassTable, GlassTableHeader, GlassTableBody, GlassTableHeadCell, GlassTableRow, GlassTableCell, GlassBadge, GlassModal } from "../components/liquid-glass";
+import { iconByName } from "../lib/icons";
 import {
   ProfilePrestigeAura,
   TitleBadge,
@@ -161,6 +162,7 @@ function PodiumCard({
         <span className="lb-podium-name-row">
           <span className="lb-podium-name">{item?.username ?? "Open slot"}</span>
           {item?.is_bot && <BotBadge title={item.bot_title} />}
+          {item?.is_competition && <GlassBadge tone="accent">Competition</GlassBadge>}
           {item?.title && <TitleBadge title={item.title} size="xs" />}
         </span>
         {item?.is_bot && item.bot_title && (
@@ -204,12 +206,10 @@ export default function LeaderboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<LeaderboardItem | null>(null);
-  const [showMobilePanel, setShowMobilePanel] = useState(false);
   const [titles, setTitles] = useState<EarnedTitle[]>([]);
   const [equippedTitleId, setEquippedTitleId] = useState<string | null>(null);
   const [selectedTitleId, setSelectedTitleId] = useState("");
   const [titleError, setTitleError] = useState<string | null>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
 
   const currentConfig = ALL_CONFIGS[configIndex];
 
@@ -278,11 +278,10 @@ export default function LeaderboardPage() {
     void fetchData();
   }, [fetchData]);
 
-  // A detail panel describes one board. Close it when the board changes so a
-  // bot's old WPM is never shown under a newly selected duration.
+  // The profile dialog describes one board. Close it when the board changes so
+  // a bot's old WPM is never shown under a newly selected duration.
   useEffect(() => {
     setSelectedEntry(null);
-    setShowMobilePanel(false);
   }, [configIndex, language, selectedSeasonId]);
 
   const userInTopList = useMemo(() => {
@@ -303,12 +302,10 @@ export default function LeaderboardPage() {
 
   const handleRowClick = (item: LeaderboardItem) => {
     setSelectedEntry(item);
-    setShowMobilePanel(true);
   };
 
   const handleClosePanel = () => {
     setSelectedEntry(null);
-    setShowMobilePanel(false);
   };
 
   const handleEquipTitle = async () => {
@@ -490,13 +487,13 @@ export default function LeaderboardPage() {
                 <div>
                   <h2 className="lb-board-title">{currentConfig.label}</h2>
                   <p className="lb-board-sub">
-                    Best verified result per player · AI opponents are marked AI
+                    Best eligible result per player · Competition entries and AI opponents are marked
                     {language !== "all" ? ` · ${language === "ur" ? "Urdu" : "English"} boards` : ""}
                   </p>
                 </div>
                 <span className="lb-live-chip">
                   <span className="lb-live-dot" aria-hidden="true" />
-                  Server verified
+                  Eligibility checked
                 </span>
               </div>
 
@@ -550,6 +547,7 @@ export default function LeaderboardPage() {
                               <div className="flex items-center gap-2">
                                 <span className="text-sm font-medium truncate text-[var(--text)]">{item.username}</span>
                                 {item.is_bot && <BotBadge title={item.bot_title} />}
+                                {item.is_competition && <GlassBadge tone="accent">Competition</GlassBadge>}
                                 {item.title && <TitleBadge title={item.title} size="xs" />}
                                 {item.prestige && (
                                   <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded" style={{ color: "var(--accent)", backgroundColor: "color-mix(in srgb, var(--accent) 12%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 28%, transparent)" }}>
@@ -584,24 +582,6 @@ export default function LeaderboardPage() {
                   </GlassTable>
                 </GlassCard>
 
-                {/* Right panel — desktop */}
-                {selectedEntry && (
-                  <GlassCard
-                    padding="none"
-                    className="lb-detail sticky top-[calc(var(--navbar-height)+16px)] hidden w-80 shrink-0 self-start overflow-hidden xl:block"
-                  >
-                    {selectedEntry.is_bot ? (
-                      <BotPanel item={selectedEntry} currentConfig={currentConfig} onClose={handleClosePanel} />
-                    ) : (
-                      <PlayerPanel
-                        key={selectedEntry.username}
-                        username={selectedEntry.username}
-                        currentConfig={currentConfig}
-                        onClose={handleClosePanel}
-                      />
-                    )}
-                  </GlassCard>
-                )}
               </div>
 
               {/* User position (when not in top list) */}
@@ -631,114 +611,84 @@ export default function LeaderboardPage() {
         </main>
       </div>
 
-      {/* Player detail overlay — below the xl breakpoint the inline panel
-          would squeeze the table, so details open as a sheet instead. */}
-      {showMobilePanel && selectedEntry && (
-        <div className="fixed inset-0 z-[var(--z-overlay)] xl:hidden">
-          <button
-            type="button"
-            className="absolute inset-0 w-full cursor-default"
-            style={{ background: "var(--overlay)" }}
-            aria-label="Close player panel"
-            onClick={handleClosePanel}
-          />
-          <div
-            ref={panelRef}
-            className="absolute bottom-0 left-0 right-0 max-h-[80vh] overflow-y-auto rounded-t-[var(--glass-radius-xl)] border-t border-[var(--glass-border)] bg-[var(--surface)]"
-          >
-            <div className="flex justify-center pt-3 pb-1" aria-hidden="true">
-              <div className="h-1 w-10 rounded-full bg-[var(--glass-border)]" />
-            </div>
-            {selectedEntry.is_bot ? (
-              <BotPanel item={selectedEntry} currentConfig={currentConfig} onClose={handleClosePanel} />
-            ) : (
-              <PlayerPanel
-                key={selectedEntry.username}
-                username={selectedEntry.username}
-                currentConfig={currentConfig}
-                onClose={handleClosePanel}
-              />
-            )}
-          </div>
-        </div>
+      {/* One centered profile dialog for every breakpoint. */}
+      {selectedEntry && (
+        <PlayerProfileDialog
+          key={`${selectedEntry.username}-${currentConfig.label}`}
+          entry={selectedEntry}
+          currentConfig={currentConfig}
+          onClose={handleClosePanel}
+        />
       )}
     </PageShell>
   );
 }
 
-function BotPanel({
-  item,
-  currentConfig,
-  onClose,
+function formatTypingTime(ms: number | null): string {
+  if (ms == null) return "—";
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/** "15s", "50 words", or the mode name when it has no configurable size. */
+function bestConfigLabel(mode: string, duration: number | null, words: number | null): string {
+  if (mode === "time" && duration != null) return `${duration}s`;
+  if (mode === "words" && words != null) return `${words} words`;
+  if (mode === "quote") return "Quote";
+  if (mode === "custom") return "Custom";
+  return mode;
+}
+
+function ProfileStat({
+  icon,
+  label,
+  value,
 }: {
-  item: LeaderboardItem;
-  currentConfig: ConfigDef;
-  onClose: () => void;
+  icon: React.ReactNode;
+  label: string;
+  value: string;
 }) {
   return (
-    <GlassCard padding="none">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--glass-border)]">
-        <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">AI Opponent</span>
-        <button onClick={onClose} className="p-1 rounded-lg hover:bg-[var(--glass-border)] hover:text-[var(--text)] text-[var(--text-muted)]" aria-label="Close AI opponent panel">
-          <X size={16} />
-        </button>
-      </div>
-      <div className="p-6">
-        <div className="flex flex-col items-center mb-5">
-          <Avatar username={item.username} avatar_url={item.avatar_url} size={48} />
-          <span className="profile-name-row mt-2">
-            <p className="text-sm font-semibold text-[var(--text)]">@{item.username}</p>
-            <BotBadge title={item.bot_title} />
-          </span>
-          {item.bot_title && <p className="lb-bot-title mt-1">{item.bot_title}</p>}
-        </div>
-
-        <div className="flex items-center justify-center gap-2 mb-5">
-          <Trophy size={14} style={{ color: "var(--accent)" }} />
-          <span className="font-mono text-sm text-[var(--accent)]">#{item.rank.toLocaleString()}</span>
-          <span className="text-[11px] text-[var(--text-muted)]">on this board</span>
-        </div>
-
-        <div className="space-y-2">
-          {[
-            { label: "Board", value: currentConfig.label },
-            { label: "Best WPM", value: String(Math.round(item.wpm)) },
-            { label: "Accuracy", value: `${item.accuracy.toFixed(1)}%` },
-            { label: "Rated attempts", value: item.tests.toLocaleString() },
-          ].map((row) => (
-            <div key={row.label} className="flex items-center justify-between py-2 border-b border-[var(--glass-border)]/50">
-              <span className="text-[11px] text-[var(--text-muted)]">{row.label}</span>
-              <span className="font-mono text-xs text-[var(--text)]">{row.value}</span>
-            </div>
-          ))}
-        </div>
-
-        <p className="lb-bot-panel-note">
-          This is a simulated AI opponent, not a registered player. Its scores are generated and persisted by the server.
-        </p>
-      </div>
-    </GlassCard>
+    <div className="lb-profile-stat">
+      <span className="lb-profile-stat__icon" aria-hidden="true">
+        {icon}
+      </span>
+      <span className="lb-profile-stat__value">{value}</span>
+      <span className="lb-profile-stat__label">{label}</span>
+    </div>
   );
 }
 
-function PlayerPanel({
-  username,
+/**
+ * One centered dialog for every player on the board. Humans load their public
+ * profile (stats, title, achievements, personal bests); AI opponents show the
+ * server-generated numbers they were ranked with.
+ */
+function PlayerProfileDialog({
+  entry,
   currentConfig,
   onClose,
 }: {
-  username: string;
+  entry: LeaderboardItem;
   currentConfig: ConfigDef;
   onClose: () => void;
 }) {
+  const isBot = Boolean(entry.is_bot);
+  const isCompetition = Boolean(entry.is_competition);
   const [profile, setProfile] = useState<PublicPlayerProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isBot && !isCompetition);
   const [error, setError] = useState<string | null>(null);
 
   const fetchProfile = useCallback(async () => {
+    if (isBot || isCompetition) return;
     setLoading(true);
     setError(null);
     try {
-      const res = await playersApi.publicProfile(username, {
+      const res = await playersApi.publicProfile(entry.username, {
         mode: currentConfig.mode === "overall" ? undefined : currentConfig.mode,
         duration_seconds: currentConfig.duration_seconds,
         word_count: currentConfig.word_count,
@@ -749,120 +699,205 @@ function PlayerPanel({
     } finally {
       setLoading(false);
     }
-  }, [username, currentConfig]);
+  }, [entry.username, isBot, isCompetition, currentConfig]);
 
   useEffect(() => {
     void fetchProfile();
   }, [fetchProfile]);
 
-  if (loading) {
-    return (
-      <GlassCard padding="none">
-        <div className="p-6 flex flex-col items-center justify-center h-64">
-          <div className="h-6 w-24 rounded bg-[var(--skeleton)] animate-pulse" />
-        </div>
-      </GlassCard>
-    );
-  }
+  const username = profile?.username ?? entry.username;
+  const avatarUrl = profile?.avatar_url ?? entry.avatar_url;
+  const title = profile?.title ?? entry.title ?? null;
+  const rank = profile?.rank ?? entry.rank;
+  const totalPlayers = profile?.total_players ?? null;
+  const bestWpm = profile?.best_wpm ?? entry.wpm;
+  const accuracy = profile?.avg_accuracy ?? entry.accuracy;
+  const tests = profile?.total_tests ?? entry.tests;
+  const achievements = profile?.achievements ?? [];
+  const achievementsTotal = profile?.achievements_total ?? achievements.length;
+  const bests = useMemo(
+    () => [...(profile?.personal_bests ?? [])].sort((a, b) => b.wpm - a.wpm).slice(0, 4),
+    [profile],
+  );
 
-  if (error) {
-    return (
-      <GlassCard padding="lg">
-        <EmptyState
-          icon={<X size={20} aria-hidden="true" />}
-          title="Unable to load player statistics"
-          body={error}
-          action={
-            <GlassButton variant="secondary" onClick={() => void fetchProfile()}>
-              <RefreshCw size={14} className="mr-2" />
-              Retry
-            </GlassButton>
-          }
-        />
-      </GlassCard>
-    );
-  }
-
-  if (!profile) return null;
-
-  if (profile.is_private) {
-    return (
-      <GlassCard padding="lg">
-        <div className="flex flex-col items-center justify-center py-8 text-center">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4" style={{ background: "var(--bg-secondary)", border: "1px solid var(--glass-border)" }}>
-            <X size={24} style={{ color: "var(--text-muted)" }} />
-          </div>
-          <p className="text-sm font-semibold mb-1 text-[var(--text)]">This player is private</p>
-          <p className="text-xs text-[var(--text-muted)]">This player's profile statistics are not publicly available.</p>
-        </div>
-      </GlassCard>
-    );
-  }
-
-  const joinedDate = profile.created_at
-    ? new Date(profile.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })
+  const joinedDate = profile?.created_at
+    ? new Date(profile.created_at).toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+      })
     : null;
 
-  const formatTime = (ms: number | null) => {
-    if (ms == null) return "—";
-    const totalSec = Math.floor(ms / 1000);
-    const h = Math.floor(totalSec / 3600);
-    const m = Math.floor((totalSec % 3600) / 60);
-    const s = totalSec % 60;
-    if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-    return `${m}:${String(s).padStart(2, "0")}`;
-  };
-
   return (
-    <GlassCard padding="none" className={profilePrestigeClass(profile.title)}>
-      <ProfilePrestigeAura title={profile.title} />
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--glass-border)]">
-        <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Player Stats</span>
-        <button onClick={onClose} className="p-1 rounded-lg hover:bg-[var(--glass-border)] hover:text-[var(--text)] text-[var(--text-muted)]" style={{ color: "var(--text-muted)" }}>
-          <X size={16} />
-        </button>
-      </div>
-
-      <div className="p-6">
-        <div className="flex flex-col items-center mb-6">
-          <Avatar username={profile.username} avatar_url={profile.avatar_url} size={48} />
-          <span className="profile-name-row">
-            <p className="text-sm font-semibold text-[var(--text)]">@{profile.username}</p>
-            {profile.title && <TitleBadge title={profile.title} size="xs" />}
-          </span>
-          {joinedDate && (
-            <p className="text-[11px] mt-1 text-[var(--text-muted)]">Joined {joinedDate}</p>
-          )}
+    <GlassModal open onClose={onClose} size="lg" title={isCompetition ? "Competition entry" : "Player profile"}>
+      {loading ? (
+        <div className="lb-profile-loading" role="status" aria-live="polite">
+          <div className="lb-profile-loading__avatar" />
+          <div className="lb-profile-loading__line" />
+          <div className="lb-profile-loading__line lb-profile-loading__line--short" />
+          <div className="lb-profile-loading__grid">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="lb-profile-loading__tile" />
+            ))}
+          </div>
+          <span className="sr-only">Loading player profile</span>
         </div>
+      ) : error ? (
+        <div className="lb-profile-empty" role="alert">
+          <X size={26} aria-hidden="true" />
+          <p className="lb-profile-empty__title">Unable to load this profile</p>
+          <p className="lb-profile-empty__body">{error}</p>
+          <GlassButton variant="secondary" size="sm" onClick={() => void fetchProfile()}>
+            <RefreshCw size={14} aria-hidden="true" />
+            <span className="ml-1.5">Retry</span>
+          </GlassButton>
+        </div>
+      ) : profile?.is_private ? (
+        <div className="lb-profile-empty">
+          <Avatar username={username} avatar_url={avatarUrl} size={64} />
+          <p className="lb-profile-empty__title">@{username}&apos;s profile is private</p>
+          <p className="lb-profile-empty__body">
+            This player has hidden their statistics from public view.
+          </p>
+        </div>
+      ) : (
+        <div className={`lb-profile ${profilePrestigeClass(title)}`}>
+          <div className="lb-profile-hero">
+            <ProfilePrestigeAura title={title} />
+            <div className="lb-profile-hero__avatar">
+              <Avatar username={username} avatar_url={avatarUrl} size={76} />
+            </div>
+            <div className="lb-profile-hero__meta">
+              <div className="lb-profile-hero__name">
+                <span className="lb-profile-hero__handle">@{username}</span>
+                {isBot ? (
+                  <BotBadge title={entry.bot_title} />
+                ) : isCompetition ? (
+                  <GlassBadge tone="accent">Competition</GlassBadge>
+                ) : (
+                  title && <TitleBadge title={title} size="xs" />
+                )}
+              </div>
+              <div className="lb-profile-hero__sub">
+                <span className="lb-profile-rank">#{rank.toLocaleString()}</span>
+                <span>{currentConfig.label} board</span>
+                {totalPlayers != null && (
+                  <span>of {totalPlayers.toLocaleString()} players</span>
+                )}
+              </div>
+              {isBot && entry.bot_title && (
+                <p className="lb-bot-title">{entry.bot_title}</p>
+              )}
+              {isCompetition && (
+                <p className="lb-profile-hero__joined">
+                  Owner-approved competition result, scored and ranked by the existing platform rules.
+                </p>
+              )}
+              {joinedDate && (
+                <p className="lb-profile-hero__joined">Joined {joinedDate}</p>
+              )}
+            </div>
+          </div>
 
-        {profile.rank != null && (
-          <div className="flex items-center justify-center gap-2 mb-6">
-            <Trophy size={14} style={{ color: "var(--accent)" }} />
-            <span className="font-mono text-sm text-[var(--accent)]">#{profile.rank.toLocaleString()}</span>
-            {profile.total_players != null && (
-              <span className="text-[11px] text-[var(--text-muted)]">of {profile.total_players.toLocaleString()} players</span>
+          <div className="lb-profile-stats">
+            <ProfileStat
+              icon={<Zap size={14} />}
+              label="Best WPM"
+              value={String(Math.round(bestWpm))}
+            />
+            {profile?.avg_wpm != null && (
+              <ProfileStat
+                icon={<BarChart3 size={14} />}
+                label="Average WPM"
+                value={String(Math.round(profile.avg_wpm))}
+              />
+            )}
+            <ProfileStat
+              icon={<Target size={14} />}
+              label="Accuracy"
+              value={`${accuracy.toFixed(1)}%`}
+            />
+            <ProfileStat
+              icon={<Trophy size={14} />}
+              label="Tests"
+              value={tests.toLocaleString()}
+            />
+            {profile?.total_time_ms != null && (
+              <ProfileStat
+                icon={<Clock size={14} />}
+                label="Typing time"
+                value={formatTypingTime(profile.total_time_ms)}
+              />
+            )}
+            {profile?.percentile != null && (
+              <ProfileStat
+                icon={<Sparkles size={14} />}
+                label="Percentile"
+                value={`${profile.percentile.toFixed(1)}%`}
+              />
             )}
           </div>
-        )}
 
-        <div className="space-y-2">
-          {[
-            { icon: <Zap size={13} />, label: "Best WPM", value: profile.best_wpm != null ? String(Math.round(profile.best_wpm)) : "—" },
-            { icon: <BarChart3 size={13} />, label: "Average WPM", value: profile.avg_wpm != null ? String(Math.round(profile.avg_wpm)) : "—" },
-            { icon: <Target size={13} />, label: "Accuracy", value: profile.avg_accuracy != null ? `${profile.avg_accuracy.toFixed(1)}%` : "—" },
-            { icon: <Trophy size={13} />, label: "Tests Completed", value: profile.total_tests != null ? profile.total_tests.toLocaleString() : "—" },
-            { icon: <Clock size={13} />, label: "Typing Time", value: formatTime(profile.total_time_ms) },
-          ].map((row) => (
-            <div key={row.label} className="flex items-center justify-between py-2 border-b border-[var(--glass-border)]/50">
-              <div className="flex items-center gap-2 text-[var(--text-muted)] text-[11px]">
-                {row.icon}
-                <span>{row.label}</span>
-              </div>
-              <span className="font-mono text-xs text-[var(--text)]">{row.value}</span>
-            </div>
-          ))}
+          <section className="lb-profile-section" aria-label="Achievements">
+            <h4 className="lb-profile-section__title">
+              Achievements
+              {achievementsTotal > 0 && (
+                <span className="lb-profile-section__count">{achievementsTotal}</span>
+              )}
+            </h4>
+            {achievements.length > 0 ? (
+              <ul className="lb-profile-badges">
+                {achievements.map((achievement) => (
+                  <li
+                    key={achievement.key}
+                    className="lb-profile-badge"
+                    title={achievement.description}
+                  >
+                    <span className="lb-profile-badge__icon" aria-hidden="true">
+                      {iconByName(achievement.icon, 14)}
+                    </span>
+                    <span className="lb-profile-badge__name">{achievement.name}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="lb-profile-empty-line">
+                {isBot
+                  ? "AI opponents do not earn achievements."
+                  : "No achievements unlocked yet."}
+              </p>
+            )}
+          </section>
+
+          {bests.length > 0 && (
+            <section className="lb-profile-section" aria-label="Personal bests">
+              <h4 className="lb-profile-section__title">Personal bests</h4>
+              <ul className="lb-profile-bests">
+                {bests.map((best) => (
+                  <li
+                    key={`${best.mode}-${best.duration_seconds ?? "x"}-${best.word_count ?? "x"}`}
+                  >
+                    <span className="lb-profile-bests__label">
+                      {bestConfigLabel(best.mode, best.duration_seconds, best.word_count)}
+                    </span>
+                    <span className="lb-profile-bests__value">
+                      {Math.round(best.wpm)} wpm
+                      <em>{best.accuracy.toFixed(1)}%</em>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {isBot && (
+            <p className="lb-bot-panel-note">
+              This is a simulated AI opponent, not a registered player. Its scores are
+              generated and persisted by the server.
+            </p>
+          )}
         </div>
-      </div>
-    </GlassCard>
+      )}
+    </GlassModal>
   );
 }
+

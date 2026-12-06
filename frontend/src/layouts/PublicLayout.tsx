@@ -1,10 +1,17 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { PageTransition, PublicFooter, PublicLinkButton } from "../components/public";
+import {
+  PageTransition,
+  PublicFooter,
+  PublicLinkButton,
+  PublicThemeToggle,
+} from "../components/public";
 import { adPlacementsFor } from "../config/ads";
 import AdSidebar from "../components/ads/AdSidebar";
 import ThemeLogo from "../components/ThemeLogo";
+import { useSettingsStore } from "../stores/settingsStore";
+import { isLightTheme, resolveTheme } from "../themes";
 
 const PUBLIC_LINKS = [
   { to: "/", label: "Home", end: true },
@@ -14,6 +21,8 @@ const PUBLIC_LINKS = [
 
 export default function PublicLayout() {
   const { pathname } = useLocation();
+  const theme = useSettingsStore((s) => s.settings.theme);
+  const publicScheme = isLightTheme(resolveTheme(theme)) ? "light" : "dark";
   const [unavailableIds, setUnavailableIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -38,7 +47,7 @@ export default function PublicLayout() {
     leftAd && rightAd ? "both" : leftAd ? "left" : rightAd ? "right" : undefined;
 
   return (
-    <div className="public-shell">
+    <div className="public-shell" data-public-theme={publicScheme}>
       <div className="public-atmosphere" aria-hidden="true">
         <span className="public-mesh-layer" />
         <span className="public-mesh-layer" />
@@ -48,7 +57,7 @@ export default function PublicLayout() {
         <nav className="public-nav" aria-label="Public navigation">
           <Link to="/" className="public-brand" aria-label="EyerType home">
             <span className="public-brand-mark" aria-hidden="true">
-              <ThemeLogo variant="dark" />
+              <ThemeLogo />
             </span>
             <span className="public-brand-name">EyerType</span>
           </Link>
@@ -69,6 +78,7 @@ export default function PublicLayout() {
           </div>
 
           <div className="public-nav-actions">
+            <PublicThemeToggle />
             <PublicLinkButton
               to="/dashboard"
               variant="primary"

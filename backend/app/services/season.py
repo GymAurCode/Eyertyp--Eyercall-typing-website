@@ -5,6 +5,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models import LeaderboardEntry, Season, SeasonCoordinator, UserTitle
+from app.services.ranking import eligible_leaderboard_filters
 
 
 def _utc(value: datetime) -> datetime:
@@ -92,14 +93,13 @@ def _finalize_season(db: Session, season: Season) -> bool:
             )
             .label("user_entry_rank"),
         )
-        .filter(
+        .filter(*eligible_leaderboard_filters([
             LeaderboardEntry.season_id == season.id,
-            LeaderboardEntry.flagged.is_(False),
             LeaderboardEntry.user_id.isnot(None),
             LeaderboardEntry.bot_id.is_(None),
             LeaderboardEntry.result_date >= season.start_at,
             LeaderboardEntry.result_date < season.end_at,
-        )
+        ]))
         .subquery()
     )
     top_entries = (

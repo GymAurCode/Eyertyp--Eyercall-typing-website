@@ -21,6 +21,7 @@ from app.services.bots import maybe_refresh_bot_scores
 from app.services.prestige import TIER_CONFIG, PrestigeTier
 from app.services.ranking import (
     best_entry_subquery,
+    eligible_leaderboard_filters,
     fetch_best_rows,
     participant_count,
     rank_for_entry,
@@ -130,11 +131,11 @@ def _config_leaderboard(
     season_id: str | None = None,
 ) -> LeaderboardOut:
     now = datetime.now(timezone.utc)
-    base_filters = [
+    base_filters = eligible_leaderboard_filters([
         LeaderboardEntry.mode == mode,
         LeaderboardEntry.duration_seconds == duration_seconds,
         LeaderboardEntry.word_count == word_count,
-    ]
+    ])
     if language is not None:
         base_filters.append(LeaderboardEntry.language == language)
     if cutoff is not None:
@@ -163,10 +164,13 @@ def _config_leaderboard(
     user_test_counts = {uid: cnt for uid, cnt in tc_rows}
     title_map = active_equipped_titles(db, visible_user_ids, now)
     result_ids = [entry.result_id for entry, *_ in deduped if entry.result_id]
-    synthetic_result_ids = {
+    competition_result_ids = {
         row[0]
         for row in db.query(TestResult.id)
-        .filter(TestResult.id.in_(result_ids), TestResult.is_synthetic.is_(True))
+        .filter(
+            TestResult.id.in_(result_ids),
+            TestResult.competition_approved_at.is_not(None),
+        )
         .all()
     } if result_ids else set()
 
@@ -211,7 +215,8 @@ def _config_leaderboard(
                 title=title_info,
                 is_bot=is_bot,
                 bot_title=bot_title if is_bot else None,
-                is_synthetic=entry.result_id in synthetic_result_ids,
+                is_synthetic=entry.result_id in competition_result_ids,
+                is_competition=entry.result_id in competition_result_ids,
             )
         )
 
@@ -240,7 +245,7 @@ def _config_leaderboard(
                     db.query(TestResult.id)
                     .filter(
                         TestResult.id == user_best_entry.result_id,
-                        TestResult.is_synthetic.is_(True),
+                        TestResult.competition_approved_at.is_not(None),
                     )
                     .first()
                     is not None
@@ -270,7 +275,7 @@ def _overall_leaderboard(
     season_id: str | None = None,
 ) -> LeaderboardOut:
     now = datetime.now(timezone.utc)
-    base_filters: list = []
+    base_filters: list = eligible_leaderboard_filters([])
     if language is not None:
         base_filters.append(LeaderboardEntry.language == language)
     if cutoff is not None:
@@ -299,10 +304,13 @@ def _overall_leaderboard(
     user_test_counts = {uid: cnt for uid, cnt in tc_rows}
     title_map = active_equipped_titles(db, visible_user_ids, now)
     result_ids = [entry.result_id for entry, *_ in deduped if entry.result_id]
-    synthetic_result_ids = {
+    competition_result_ids = {
         row[0]
         for row in db.query(TestResult.id)
-        .filter(TestResult.id.in_(result_ids), TestResult.is_synthetic.is_(True))
+        .filter(
+            TestResult.id.in_(result_ids),
+            TestResult.competition_approved_at.is_not(None),
+        )
         .all()
     } if result_ids else set()
 
@@ -347,7 +355,8 @@ def _overall_leaderboard(
                 title=title_info,
                 is_bot=is_bot,
                 bot_title=bot_title if is_bot else None,
-                is_synthetic=entry.result_id in synthetic_result_ids,
+                is_synthetic=entry.result_id in competition_result_ids,
+                is_competition=entry.result_id in competition_result_ids,
             )
         )
 
@@ -376,7 +385,7 @@ def _overall_leaderboard(
                     db.query(TestResult.id)
                     .filter(
                         TestResult.id == user_best_entry.result_id,
-                        TestResult.is_synthetic.is_(True),
+                        TestResult.competition_approved_at.is_not(None),
                     )
                     .first()
                     is not None

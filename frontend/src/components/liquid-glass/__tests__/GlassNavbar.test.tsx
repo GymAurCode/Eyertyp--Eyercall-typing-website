@@ -35,29 +35,7 @@ describe("GlassNavbar theme picker", () => {
     useSettingsStore.getState().apply();
   });
 
-  it("opens every theme and applies the chosen palette to the page", () => {
-    render(
-      <MemoryRouter>
-        <GlassNavbar />
-      </MemoryRouter>,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: /choose theme/i }));
-
-    const menu = screen.getByRole("menu", { name: "Themes" });
-    const options = within(menu).getAllByRole("menuitemradio");
-    expect(options).toHaveLength(21);
-    expect(within(menu).getByRole("menuitemradio", { name: "Hacker" })).toBeInTheDocument();
-    expect(within(menu).getByRole("menuitemradio", { name: "Automatic" })).toBeInTheDocument();
-
-    fireEvent.click(within(menu).getByRole("menuitemradio", { name: "Hacker" }));
-
-    expect(document.documentElement.dataset.theme).toBe("hacker");
-    expect(useSettingsStore.getState().settings.theme).toBe("hacker");
-    expect(screen.queryByRole("menu", { name: "Themes" })).not.toBeInTheDocument();
-  });
-
-  it("keeps theme choices out of the profile menu", () => {
+  it("applies a theme chosen from the profile menu", () => {
     useAuthStore.setState({ user });
     render(
       <MemoryRouter>
@@ -66,8 +44,39 @@ describe("GlassNavbar theme picker", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /theme/i }));
+
+    const group = screen.getByRole("group", { name: "Theme options" });
+    const options = within(group).getAllByRole("menuitemradio");
+    expect(options).toHaveLength(21);
+    expect(within(group).getByRole("menuitemradio", { name: "Hacker" })).toBeInTheDocument();
+    expect(within(group).getByRole("menuitemradio", { name: "Automatic" })).toBeInTheDocument();
+
+    fireEvent.click(within(group).getByRole("menuitemradio", { name: "Hacker" }));
+
+    expect(document.documentElement.dataset.theme).toBe("hacker");
+    expect(useSettingsStore.getState().settings.theme).toBe("hacker");
+  });
+
+  it("moves theme and settings into the profile menu", () => {
+    useAuthStore.setState({ user });
+    render(
+      <MemoryRouter>
+        <GlassNavbar />
+      </MemoryRouter>,
+    );
+
+    // The bar itself keeps only the account control, no standalone theme or
+    // settings buttons.
+    expect(screen.queryByRole("button", { name: /choose theme/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
 
     expect(screen.getByRole("menuitem", { name: /profile/i })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /settings/i })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /theme/i })).toBeInTheDocument();
+    // Theme options stay collapsed until the theme row is opened.
     expect(screen.queryByRole("menuitemradio")).not.toBeInTheDocument();
   });
 });

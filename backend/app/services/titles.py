@@ -248,7 +248,11 @@ def _board_rows(db: Session, board: dict, limit: int = SNAPSHOT_SIZE):
         db.query(TestResult.id)
         .filter(
             TestResult.id == LeaderboardEntry.result_id,
-            TestResult.is_synthetic.is_(True),
+            or_(
+                TestResult.result_status != "valid",
+                TestResult.is_synthetic.is_(True),
+                TestResult.synthetic_batch_id.is_not(None),
+            ),
         )
         .exists()
     )

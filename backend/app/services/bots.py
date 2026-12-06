@@ -25,35 +25,68 @@ from app.models import BotProfile, LeaderboardEntry, User
 settings = get_settings()
 logger = logging.getLogger("typeforge")
 
+BOT_MIN_WPM = 25.0
+BOT_MAX_WPM = 80.0
+BOT_VARIATION_WPM = 8.0
+
 # (username, bot title, skill, base 60s WPM, base accuracy, colour pair)
 BOT_SPECS = [
-    ("QuietKey", "Circuit Rookie", "beginner", 54.0, 94.6, ("#5b7f95", "#243447")),
-    ("MossType", "Circuit Rookie", "beginner", 61.0, 95.3, ("#6f8f6a", "#2d3b2a")),
-    ("TillyKeys", "Circuit Rookie", "beginner", 66.0, 95.9, ("#a47b67", "#3d2b28")),
-    ("BrassWren", "Circuit Rookie", "beginner", 70.0, 95.7, ("#b2925d", "#3c3021")),
-    ("CobaltJay", "Key Apprentice", "developing", 76.0, 96.4, ("#4f78b8", "#1f2c49")),
-    ("SlowOrbit", "Key Apprentice", "developing", 80.0, 96.8, ("#7c6aa8", "#2e2747")),
-    ("PaperTiger", "Key Apprentice", "developing", 84.0, 97.0, ("#b58c5a", "#3f3020")),
-    ("CedarPing", "Key Apprentice", "developing", 89.0, 96.6, ("#5e8f82", "#233b36")),
-    ("AmberDash", "Pace Keeper", "intermediate", 94.0, 97.4, ("#c08a4e", "#402b18")),
-    ("MiloAce", "Pace Keeper", "intermediate", 98.0, 97.8, ("#6a93a8", "#223845")),
-    ("NeonBadger", "Pace Keeper", "intermediate", 103.0, 98.0, ("#4d9c9a", "#1c3a3a")),
-    ("RiverFable", "Pace Keeper", "intermediate", 107.0, 97.6, ("#5c86b5", "#24364c")),
-    ("AtlasQuill", "Pace Keeper", "intermediate", 111.0, 98.2, ("#9b7f5e", "#352b20")),
-    ("KiteSyntax", "Pace Keeper", "intermediate", 115.0, 98.0, ("#8b6fa8", "#32283f")),
-    ("NorthPebble", "Tempo Specialist", "advanced", 119.0, 98.4, ("#607f8e", "#24343b")),
-    ("VectorVale", "Tempo Specialist", "advanced", 123.0, 98.1, ("#5676a6", "#202d45")),
-    ("EchoMarlin", "Tempo Specialist", "advanced", 128.0, 98.6, ("#4e8a83", "#1e3634")),
-    ("LumenFork", "Tempo Specialist", "advanced", 133.0, 98.3, ("#a9804d", "#382a18")),
-    ("SableDrift", "Tempo Specialist", "advanced", 139.0, 98.7, ("#6e687e", "#292631")),
-    ("QuartzHarbor", "Velocity Unit", "expert", 145.0, 98.9, ("#5e829c", "#22313c")),
-    ("RapidCinder", "Velocity Unit", "expert", 151.0, 98.5, ("#a9614c", "#3a211b")),
-    ("SolarMetric", "Velocity Unit", "expert", 158.0, 99.0, ("#b28a45", "#3c2d16")),
-    ("NullPilot", "Velocity Unit", "expert", 165.0, 98.8, ("#58748f", "#202b36")),
-    ("AuroraShift", "Velocity Unit", "expert", 173.0, 99.1, ("#4e8995", "#1d3439")),
-    ("VelocityFox", "Apex Circuit", "elite",     181.0, 99.2, ("#a7646f", "#3b2026")),
-    ("TerminalSage", "Apex Circuit", "elite",     190.0, 99.0, ("#6e7d9a", "#252c3a")),
+    ("AveryLane", "Circuit Rookie", "beginner", 30.0, 94.6, ("#5b7f95", "#243447")),
+    ("MayaBrooks", "Circuit Rookie", "beginner", 32.0, 95.3, ("#6f8f6a", "#2d3b2a")),
+    ("NoahReed", "Circuit Rookie", "beginner", 34.0, 95.9, ("#a47b67", "#3d2b28")),
+    ("IslaCarter", "Circuit Rookie", "beginner", 36.0, 95.7, ("#b2925d", "#3c3021")),
+    ("EliMorgan", "Key Apprentice", "developing", 38.0, 96.4, ("#4f78b8", "#1f2c49")),
+    ("NoraHayes", "Key Apprentice", "developing", 40.0, 96.8, ("#7c6aa8", "#2e2747")),
+    ("LucaBennett", "Key Apprentice", "developing", 42.0, 97.0, ("#b58c5a", "#3f3020")),
+    ("ZoeFoster", "Key Apprentice", "developing", 44.0, 96.6, ("#5e8f82", "#233b36")),
+    ("OwenParker", "Pace Keeper", "intermediate", 46.0, 97.4, ("#c08a4e", "#402b18")),
+    ("AriaCollins", "Pace Keeper", "intermediate", 48.0, 97.8, ("#6a93a8", "#223845")),
+    ("TheoMurphy", "Pace Keeper", "intermediate", 50.0, 98.0, ("#4d9c9a", "#1c3a3a")),
+    ("LenaRivers", "Pace Keeper", "intermediate", 52.0, 97.6, ("#5c86b5", "#24364c")),
+    ("FinnHarper", "Pace Keeper", "intermediate", 54.0, 98.2, ("#9b7f5e", "#352b20")),
+    ("MilaSutton", "Pace Keeper", "intermediate", 56.0, 98.0, ("#8b6fa8", "#32283f")),
+    ("KaiWells", "Tempo Specialist", "advanced", 58.0, 98.4, ("#607f8e", "#24343b")),
+    ("RubyGrayson", "Tempo Specialist", "advanced", 60.0, 98.1, ("#5676a6", "#202d45")),
+    ("EzraCole", "Tempo Specialist", "advanced", 62.0, 98.6, ("#4e8a83", "#1e3634")),
+    ("IvyBaker", "Tempo Specialist", "advanced", 64.0, 98.3, ("#a9804d", "#382a18")),
+    ("LeoTurner", "Tempo Specialist", "advanced", 66.0, 98.7, ("#6e687e", "#292631")),
+    ("EdenClark", "Velocity Unit", "expert", 68.0, 98.9, ("#5e829c", "#22313c")),
+    ("MiloWright", "Velocity Unit", "expert", 70.0, 98.5, ("#a9614c", "#3a211b")),
+    ("ClaraEllis", "Velocity Unit", "expert", 72.0, 99.0, ("#b28a45", "#3c2d16")),
+    ("SamiraPrice", "Velocity Unit", "expert", 74.0, 98.8, ("#58748f", "#202b36")),
+    ("JonahBlake", "Velocity Unit", "expert", 76.0, 99.1, ("#4e8995", "#1d3439")),
+    ("FreyaDawson", "Apex Circuit", "elite", 78.0, 99.2, ("#a7646f", "#3b2026")),
+    ("EllisRowe", "Apex Circuit", "elite", 80.0, 99.0, ("#6e7d9a", "#252c3a")),
 ]
+
+LEGACY_BOT_NAMES = {
+    "AveryLane": "QuietKey",
+    "MayaBrooks": "MossType",
+    "NoahReed": "TillyKeys",
+    "IslaCarter": "BrassWren",
+    "EliMorgan": "CobaltJay",
+    "NoraHayes": "SlowOrbit",
+    "LucaBennett": "PaperTiger",
+    "ZoeFoster": "CedarPing",
+    "OwenParker": "AmberDash",
+    "AriaCollins": "MiloAce",
+    "TheoMurphy": "NeonBadger",
+    "LenaRivers": "RiverFable",
+    "FinnHarper": "AtlasQuill",
+    "MilaSutton": "KiteSyntax",
+    "KaiWells": "NorthPebble",
+    "RubyGrayson": "VectorVale",
+    "EzraCole": "EchoMarlin",
+    "IvyBaker": "LumenFork",
+    "LeoTurner": "SableDrift",
+    "EdenClark": "QuartzHarbor",
+    "MiloWright": "RapidCinder",
+    "ClaraEllis": "SolarMetric",
+    "SamiraPrice": "NullPilot",
+    "JonahBlake": "AuroraShift",
+    "FreyaDawson": "VelocityFox",
+    "EllisRowe": "TerminalSage",
+}
 
 # Sustained speed drops over longer tests; short bursts run a little hotter.
 DURATION_PROFILES = {
@@ -99,6 +132,20 @@ def _rng(bot: BotProfile, duration: int, now: datetime) -> random.Random:
     return random.Random(int(hashlib.sha256(seed.encode()).hexdigest()[:16], 16))
 
 
+def _nearest_unused_wpm(proposed: float, used: set[float]) -> float:
+    value = round(min(BOT_MAX_WPM, max(BOT_MIN_WPM, proposed)), 1)
+    if value not in used:
+        return value
+
+    max_steps = int(round((BOT_MAX_WPM - BOT_MIN_WPM) * 10))
+    for step in range(1, max_steps + 1):
+        for candidate in (value + step / 10, value - step / 10):
+            candidate = round(candidate, 1)
+            if BOT_MIN_WPM <= candidate <= BOT_MAX_WPM and candidate not in used:
+                return candidate
+    return value
+
+
 def _unique_wpm(db: Session, bot_id: str, duration: int, proposed: float) -> float:
     rows = (
         db.query(LeaderboardEntry.adjusted_wpm)
@@ -114,12 +161,7 @@ def _unique_wpm(db: Session, bot_id: str, duration: int, proposed: float) -> flo
         .all()
     )
     used = {round(row[0], 1) for row in rows}
-    value = round(proposed, 1)
-    direction = 0.1
-    while value in used:
-        value = round(value + direction, 1)
-        direction = -direction if direction > 0 else 0.1
-    return value
+    return _nearest_unused_wpm(proposed, used)
 
 
 def _dedupe_bot_scores(db: Session) -> None:
@@ -137,17 +179,17 @@ def _dedupe_bot_scores(db: Session) -> None:
     )
     seen: dict[tuple[int | None, float], str] = {}
     for entry in rows:
-        key = (entry.duration_seconds, round(entry.adjusted_wpm, 1))
         if entry.bot_id is None:
+            key = (entry.duration_seconds, round(entry.adjusted_wpm, 1))
             seen.setdefault(key, entry.id)
             continue
-        if key in seen and seen[key] != entry.id:
-            value = entry.adjusted_wpm
-            while (entry.duration_seconds, round(value, 1)) in seen:
-                value += 0.1
-            entry.adjusted_wpm = round(value, 1)
-            key = (entry.duration_seconds, entry.adjusted_wpm)
-        seen[key] = entry.id
+        used = {
+            wpm
+            for duration, wpm in seen
+            if duration == entry.duration_seconds
+        }
+        entry.adjusted_wpm = _nearest_unused_wpm(entry.adjusted_wpm, used)
+        seen.setdefault((entry.duration_seconds, entry.adjusted_wpm), entry.id)
 
 
 def ensure_bot_opponents(db: Session) -> list[BotProfile]:
@@ -155,6 +197,10 @@ def ensure_bot_opponents(db: Session) -> list[BotProfile]:
     profiles: list[BotProfile] = []
     for index, (username, title, skill, base_wpm, base_acc, colours) in enumerate(BOT_SPECS):
         bot = db.query(BotProfile).filter(BotProfile.username == username).first()
+        if bot is None:
+            legacy_name = LEGACY_BOT_NAMES.get(username)
+            if legacy_name:
+                bot = db.query(BotProfile).filter(BotProfile.username == legacy_name).first()
         # Never let an AI display name impersonate an existing human account.
         # Registration reserves bot names, so this only guards pre-existing data.
         human_conflict = (
@@ -184,6 +230,7 @@ def ensure_bot_opponents(db: Session) -> list[BotProfile]:
             db.add(bot)
             db.flush()
         else:
+            bot.username = username
             bot.avatar_url = _avatar(username, colours)
             bot.bot_title = title
             bot.skill_level = skill
@@ -204,14 +251,18 @@ def _score(
 ) -> tuple[float, float]:
     factor, accuracy_offset, spread = DURATION_PROFILES[duration]
     rng = _rng(bot, duration, now)
-    target_wpm = bot.base_wpm * factor
+    target_base = rng.uniform(
+        max(BOT_MIN_WPM, bot.base_wpm - BOT_VARIATION_WPM),
+        min(BOT_MAX_WPM, bot.base_wpm + BOT_VARIATION_WPM),
+    )
+    target_wpm = target_base * factor
     if previous_wpm is None:
         wpm = target_wpm + rng.gauss(0, spread)
     else:
         # Small mean-reverting drift, never a fresh random identity every refresh.
         wpm = previous_wpm * 0.62 + target_wpm * 0.38 + rng.gauss(0, spread * 0.55)
-    low = max(24.0, target_wpm * 0.78)
-    high = min(235.0, target_wpm * 1.17)
+    low = max(BOT_MIN_WPM, target_wpm * 0.78)
+    high = min(BOT_MAX_WPM, target_wpm * 1.17)
     wpm = max(low, min(high, wpm))
 
     target_accuracy = min(99.5, bot.base_accuracy + accuracy_offset)

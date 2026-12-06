@@ -605,3 +605,317 @@
     display: none;
   }
 }
+/* ----------------------------------------------------------------------------
+   PLAYER PROFILE DIALOG
+   One centered card for every breakpoint: identity, speed, achievements and
+   personal bests. Everything is a quiet tile so the numbers lead.
+   ---------------------------------------------------------------------------- */
+
+.lb-profile {
+  position: relative;
+  display: grid;
+  gap: 18px;
+}
+
+.lb-profile-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 62%),
+    var(--surface-raised);
+}
+
+.lb-profile-hero__avatar {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  padding: 3px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%);
+}
+
+.lb-profile-hero__meta {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lb-profile-hero__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lb-profile-hero__handle {
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.lb-profile-hero__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.lb-profile-rank {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lb-profile-hero__joined {
+  color: var(--text-subtle);
+  font-size: 11px;
+}
+
+.lb-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.lb-profile-stat {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.lb-profile-stat__icon {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.lb-profile-stat__value {
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-profile-stat__label {
+  color: var(--text-subtle);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.lb-profile-section {
+  display: grid;
+  gap: 8px;
+}
+
+.lb-profile-section__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lb-profile-section__count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.lb-profile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-profile-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 10px 5px 5px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 11px;
+}
+
+.lb-profile-badge__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.lb-profile-badge__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-profile-bests {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-profile-bests li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  font-size: 11.5px;
+}
+
+.lb-profile-bests__label {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lb-profile-bests__value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text);
+  font-family: var(--font-mono);
+}
+
+.lb-profile-bests__value em {
+  color: var(--text-subtle);
+  font-size: 10.5px;
+  font-style: normal;
+}
+
+.lb-profile-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 26px 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.lb-profile-empty__title {
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.lb-profile-empty__body {
+  max-width: 42ch;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.lb-profile-empty-line {
+  color: var(--text-subtle);
+  font-size: 12px;
+}
+
+.lb-profile-loading {
+  display: grid;
+  gap: 10px;
+}
+
+.lb-profile-loading__avatar {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--skeleton);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+.lb-profile-loading__line {
+  width: 60%;
+  height: 14px;
+  border-radius: 6px;
+  background: var(--skeleton);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+.lb-profile-loading__line--short {
+  width: 38%;
+}
+
+.lb-profile-loading__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.lb-profile-loading__tile {
+  height: 56px;
+  border-radius: var(--radius-md);
+  background: var(--skeleton);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@media (max-width: 560px) {
+  .lb-profile-hero {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .lb-profile-hero__meta {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .lb-profile-hero__sub {
+    justify-content: center;
+  }
+
+  .lb-profile-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+

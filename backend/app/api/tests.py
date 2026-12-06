@@ -131,6 +131,7 @@ def test_history(
         TestResult.user_id == user.id,
         TestResult.result_status == "valid",
         TestResult.is_synthetic.is_(False),
+        TestResult.synthetic_batch_id.is_(None),
     )
     if mode:
         query = query.filter(TestResult.mode == mode)
@@ -189,6 +190,7 @@ def test_detail(
             TestResult.id == result_id,
             TestResult.user_id == user.id,
             TestResult.is_synthetic.is_(False),
+            TestResult.synthetic_batch_id.is_(None),
         )
         .first()
     )

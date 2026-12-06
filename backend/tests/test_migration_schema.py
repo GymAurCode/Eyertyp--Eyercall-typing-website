@@ -70,7 +70,7 @@ def test_ai_migration_repairs_a_startup_created_bot_table(tmp_path: Path):
 
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "e5f6a7b8c9d0",
+            "f7a8b9c0d1e2",
         )
         leaderboard_columns = {
             row[1] for row in connection.execute("PRAGMA table_info(leaderboard_entries)")
@@ -79,11 +79,20 @@ def test_ai_migration_repairs_a_startup_created_bot_table(tmp_path: Path):
         test_columns = {
             row[1] for row in connection.execute("PRAGMA table_info(test_results)")
         }
-        assert {"is_synthetic", "synthetic_batch_id"} <= test_columns
+        assert {
+            "is_synthetic",
+            "synthetic_batch_id",
+            "competition_approved_at",
+            "competition_approved_by",
+        } <= test_columns
         indexes = {
             row[1] for row in connection.execute("PRAGMA index_list(leaderboard_entries)")
         }
         assert "ix_leaderboard_entries_bot_id" in indexes
+        assert connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'admin_audit_logs'"
+        ).fetchone() == ("admin_audit_logs",)
         table_sql = connection.execute(
             "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'leaderboard_entries'"
         ).fetchone()[0]
@@ -105,7 +114,7 @@ def test_upgrade_adopts_complete_create_all_schema_without_replaying_ddl(
 
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "e5f6a7b8c9d0",
+            "f7a8b9c0d1e2",
         )
         assert connection.execute(
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'users'"
@@ -163,7 +172,7 @@ def test_upgrade_adopts_pre_e5_schema_then_applies_e5_without_losing_bot_data(
 
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "e5f6a7b8c9d0",
+            "f7a8b9c0d1e2",
         )
         assert connection.execute(
             "SELECT username FROM bot_profiles WHERE username = 'preserve-me'"
@@ -265,3 +274,37 @@ def test_ai_migration_downgrade_refuses_without_losing_bot_or_synthetic_data(
             row[1] for row in connection.execute("PRAGMA table_info(test_results)")
         }
         assert {"is_synthetic", "synthetic_batch_id"} <= test_columns
+
+
+def test_admin_audit_migration_downgrade_preserves_audit_records(tmp_path: Path):
+    database = tmp_path / "admin_audit_downgrade.db"
+    _run_python(["-m", "alembic", "upgrade", "head"], database)
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "INSERT INTO admin_audit_logs "
+            "(id, admin_user_id, action, target_type, target_id, reason, "
+            "old_values, new_values, occurred_at, created_at) "
+            "VALUES ('audit-id', 'admin-id', 'test', 'result', 'result-id', "
+            "'migration test', NULL, NULL, '2026-01-01', '2026-01-01')"
+        )
+        connection.commit()
+
+    env = os.environ.copy()
+    env["DATABASE_URL"] = f"sqlite:///{database.as_posix()}"
+    env["ENVIRONMENT"] = "test"
+    downgrade = subprocess.run(
+        [sys.executable, "-m", "alembic", "downgrade", "e5f6a7b8c9d0"],
+        cwd=BACKEND,
+        env=env,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert downgrade.returncode != 0
+    assert "cannot be downgraded while administrator audit records exist" in (
+        downgrade.stdout + downgrade.stderr
+    )
+    with sqlite3.connect(database) as connection:
+        assert connection.execute(
+            "SELECT id FROM admin_audit_logs WHERE id = 'audit-id'"
+        ).fetchone() == ("audit-id",)

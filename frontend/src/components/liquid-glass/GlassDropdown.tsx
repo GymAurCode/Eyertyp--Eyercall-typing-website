@@ -6,6 +6,7 @@ export interface GlassDropdownProps {
   align?: "left" | "right";
   children: ReactNode;
   header?: ReactNode;
+  className?: string;
 }
 
 export function GlassDropdown({
@@ -13,6 +14,7 @@ export function GlassDropdown({
   align = "right",
   children,
   header,
+  className,
 }: GlassDropdownProps) {
   if (!open) return null;
 
@@ -20,7 +22,7 @@ export function GlassDropdown({
     <div
       className={`lg-menu fixed z-[var(--z-dropdown)] ${
         align === "right" ? "right-0" : "left-0"
-      } top-full mt-2 min-w-[220px] p-2 pointer-events-auto`}
+      } top-full mt-2 min-w-[220px] p-2 pointer-events-auto${className ? ` ${className}` : ""}`}
     >
       {header && (
         <div className="lg-menu-header">

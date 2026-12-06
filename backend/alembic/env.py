@@ -27,6 +27,8 @@ _E5_PREDECESSOR_SCHEMA_OMISSIONS = {
     "missing table bot_profiles",
     "missing column test_results.is_synthetic",
     "missing column test_results.synthetic_batch_id",
+    "missing column test_results.competition_approved_at",
+    "missing column test_results.competition_approved_by",
     "missing column leaderboard_entries.bot_id",
     "missing index ix_bot_profiles_username on bot_profiles",
     "missing index ix_test_results_is_synthetic on test_results",
@@ -35,6 +37,7 @@ _E5_PREDECESSOR_SCHEMA_OMISSIONS = {
     "nullability mismatch on leaderboard_entries.user_id",
     "nullability mismatch on leaderboard_entries.result_id",
     "missing foreign key leaderboard_entries.bot_id -> bot_profiles.id",
+    "missing foreign key test_results.competition_approved_by -> users.id",
     "missing check constraint ck_leaderboard_entries_participant",
 }
 
@@ -45,6 +48,28 @@ def _command_name() -> str | None:
     if isinstance(command, tuple) and command:
         return getattr(command[0], "__name__", None)
     return getattr(command, "__name__", None)
+
+
+def _is_revision_or_descendant(
+    script: ScriptDirectory, revision: str, ancestor: str
+) -> bool:
+    pending = [revision]
+    visited: set[str] = set()
+    while pending:
+        current_revision = pending.pop()
+        if current_revision == ancestor:
+            return True
+        if current_revision in visited:
+            continue
+        visited.add(current_revision)
+        current = script.get_revision(current_revision)
+        if current is None:
+            continue
+        if isinstance(current.down_revision, str):
+            pending.append(current.down_revision)
+        elif current.down_revision:
+            pending.extend(current.down_revision)
+    return False
 
 
 def _types_compatible(expected, actual, dialect) -> bool:
@@ -188,7 +213,8 @@ def _adopt_unversioned_schema(connectable) -> None:
         script = ScriptDirectory.from_config(config)
         head = script.get_current_head()
         if differences and (
-            head != "e5f6a7b8c9d0"
+            head is None
+            or not _is_revision_or_descendant(script, head, "e5f6a7b8c9d0")
             or not set(differences).issubset(_E5_PREDECESSOR_SCHEMA_OMISSIONS)
         ):
             preview = "; ".join(differences[:12])

@@ -8,6 +8,7 @@ from app.api.deps import get_current_user
 from app.database import get_db
 from app.models import DailyActivity, PersonalBest, TestResult, TypingStatistic, User
 from app.schemas.stats import ActivityPoint, StatSummary, StatsHistoryOut, StatsPoint
+from app.services.result_classification import verified_personal_best_filter
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 
@@ -73,6 +74,7 @@ def stats_history(
             TestResult.user_id == user.id,
             TestResult.result_status == "valid",
             TestResult.is_synthetic.is_(False),
+            TestResult.synthetic_batch_id.is_(None),
             TestResult.completed_at >= cutoff,
         )
         .order_by(TestResult.completed_at.asc())
@@ -112,12 +114,11 @@ def stats_history(
         )
         current += timedelta(days=1)
 
-    bests = (
+    bests = verified_personal_best_filter(
         db.query(PersonalBest)
         .filter(PersonalBest.user_id == user.id)
         .order_by(PersonalBest.mode, PersonalBest.duration_seconds, PersonalBest.word_count)
-        .all()
-    )
+    ).all()
     personal_bests = [
         {
             "mode": b.mode,

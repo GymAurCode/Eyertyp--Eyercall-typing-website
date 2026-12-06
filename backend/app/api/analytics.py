@@ -24,9 +24,11 @@ from app.models import (
 from app.schemas.stats import StatSummary
 from app.services.ranking import (
     best_entry_subquery,
+    eligible_leaderboard_filters,
     participant_count,
     rank_for_entry,
 )
+from app.services.result_classification import verified_personal_best_filter
 from app.services.titles import active_equipped_titles
 
 router = APIRouter(prefix="/api/stats", tags=["analytics"])
@@ -99,6 +101,7 @@ def get_analytics(
         TestResult.user_id == user.id,
         TestResult.result_status == "valid",
         TestResult.is_synthetic.is_(False),
+        TestResult.synthetic_batch_id.is_(None),
     )
     if cutoff is not None:
         base = base.filter(TestResult.created_at >= cutoff)
@@ -198,11 +201,11 @@ def _leaderboard_ranks(db: Session, user_id: str) -> list[dict]:
 
     results = []
     for cfg in configs:
-        config_filters = [
+        config_filters = eligible_leaderboard_filters([
             LeaderboardEntry.mode == cfg["mode"],
             LeaderboardEntry.duration_seconds == cfg["duration_seconds"],
             LeaderboardEntry.word_count == cfg["word_count"],
-        ]
+        ])
         best_sq = best_entry_subquery(db, config_filters)
         best = (
             db.query(LeaderboardEntry)
@@ -233,7 +236,7 @@ def _leaderboard_ranks(db: Session, user_id: str) -> list[dict]:
             "rank": rank,
             "total_players": total,
             "percentile": percentile,
-            "best_wpm": round(best, 1),
+            "best_wpm": round(best.adjusted_wpm, 1),
         })
 
     return results
@@ -244,11 +247,10 @@ def _leaderboard_ranks(db: Session, user_id: str) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 def _mode_bests(db: Session, user_id: str) -> list[dict]:
-    bests = (
+    bests = verified_personal_best_filter(
         db.query(PersonalBest)
         .filter(PersonalBest.user_id == user_id)
-        .all()
-    )
+    ).all()
     return [
         {
             "mode": b.mode,

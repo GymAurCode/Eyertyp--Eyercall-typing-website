@@ -41,6 +41,7 @@ class LeaderboardItem(BaseModel):
     is_bot: bool = False
     bot_title: str | None = None
     is_synthetic: bool = False
+    is_competition: bool = False
 
 
 class UserBest(BaseModel):

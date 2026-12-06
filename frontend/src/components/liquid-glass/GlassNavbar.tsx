@@ -5,6 +5,7 @@ import {
   Award,
   BarChart3,
   Check,
+  ChevronDown,
   Gamepad2,
   GraduationCap,
   Home,
@@ -43,8 +44,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
   { to: "/multiplayer", label: "Multiplayer", icon: Users },
   { to: "/games", label: "Games", icon: Gamepad2 },
-  { to: "/achievements", label: "Achievements", icon: Award },
 ];
+
 
 function useDismissable(
   ref: React.RefObject<HTMLElement | null>,
@@ -70,97 +71,59 @@ function useDismissable(
   }, [active, onDismiss, ref]);
 }
 
-function ThemeIconButton() {
+/* The palette lives inside the profile menu now, as an expandable section. */
+function ThemeOptions() {
   const theme = useSettingsStore((s) => s.settings.theme);
   const patch = useSettingsStore((s) => s.patch);
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  const ref = useRef<HTMLDivElement>(null);
-  useDismissable(ref, close, open);
-
-  const current = THEME_OPTIONS.find((option) => option.key === theme);
-  const label = `Choose theme${current ? ` (${current.label})` : ""}`;
 
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        title={label}
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className="lg-navbar-icon-btn"
-      >
-        <Palette className="theme-icon" size={16} />
-      </button>
-
-      {open && (
-        <div
-          role="menu"
-          aria-label="Themes"
-          className="lg-menu navbar-theme-picker"
-        >
-          <div role="presentation" className="navbar-theme-picker__header">
-            <span className="navbar-theme-picker__title">Theme</span>
-            <span className="navbar-theme-picker__current">
-              {current?.label ?? "Monochrome"}
+    <div role="group" aria-label="Theme options" className="navbar-theme-picker__grid">
+      {THEME_OPTIONS.map((option) => {
+        const active = theme === option.key;
+        return (
+          <button
+            key={option.key}
+            type="button"
+            role="menuitemradio"
+            aria-checked={active}
+            title={option.description}
+            onClick={() => void patch({ theme: option.key })}
+            className="navbar-theme-option"
+          >
+            <span
+              aria-hidden="true"
+              className="navbar-theme-preview"
+              style={{ background: option.preview.bg }}
+            >
+              <span
+                className="navbar-theme-preview__surface"
+                style={{ background: option.preview.surface }}
+              >
+                <i
+                  className="navbar-theme-preview__line"
+                  style={{ background: option.preview.text }}
+                />
+                <i
+                  className="navbar-theme-preview__line navbar-theme-preview__line--accent"
+                  style={{ background: option.preview.accent }}
+                />
+                <i
+                  className="navbar-theme-preview__mark"
+                  style={{ background: option.preview.correct }}
+                />
+                <i
+                  className="navbar-theme-preview__mark navbar-theme-preview__mark--wrong"
+                  style={{ background: option.preview.incorrect }}
+                />
+              </span>
             </span>
-          </div>
-
-          <div role="group" aria-label="Theme options" className="navbar-theme-picker__grid">
-            {THEME_OPTIONS.map((option) => {
-              const active = theme === option.key;
-              return (
-                <button
-                  key={option.key}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={active}
-                  title={option.description}
-                  onClick={() => {
-                    void patch({ theme: option.key });
-                    close();
-                  }}
-                  className="navbar-theme-option"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="navbar-theme-preview"
-                    style={{ background: option.preview.bg }}
-                  >
-                    <span
-                      className="navbar-theme-preview__surface"
-                      style={{ background: option.preview.surface }}
-                    >
-                      <i
-                        className="navbar-theme-preview__line"
-                        style={{ background: option.preview.text }}
-                      />
-                      <i
-                        className="navbar-theme-preview__line navbar-theme-preview__line--accent"
-                        style={{ background: option.preview.accent }}
-                      />
-                      <i
-                        className="navbar-theme-preview__mark"
-                        style={{ background: option.preview.correct }}
-                      />
-                      <i
-                        className="navbar-theme-preview__mark navbar-theme-preview__mark--wrong"
-                        style={{ background: option.preview.incorrect }}
-                      />
-                    </span>
-                  </span>
-                  <span className="navbar-theme-option__label">
-                    <span>{option.label}</span>
-                    {active && <Check size={11} aria-hidden="true" />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+            <span className="navbar-theme-option__label">
+              <span>{option.label}</span>
+              {active && <Check size={11} aria-hidden="true" />}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -185,9 +148,15 @@ function AccountMenu() {
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const theme = useSettingsStore((s) => s.settings.theme);
+  const close = useCallback(() => {
+    setOpen(false);
+    setThemeOpen(false);
+  }, []);
   const ref = useRef<HTMLDivElement>(null);
   useDismissable(ref, close, open);
+  const currentTheme = THEME_OPTIONS.find((option) => option.key === theme);
 
   if (!user) {
     return (
@@ -230,7 +199,7 @@ function AccountMenu() {
       </button>
 
       {open && (
-        <GlassDropdown open={open} onClose={close}>
+        <GlassDropdown open={open} onClose={close} className="lg-account-menu">
           <div className="mb-2 flex items-center gap-2 px-2 py-2 border-b border-[var(--glass-border)]">
             <Avatar username={user.username} avatarUrl={user.avatar_url} />
             <div className="min-w-0">
@@ -253,10 +222,34 @@ function AccountMenu() {
               role="menuitem"
               className="lg-menu-item"
             >
-              <item.icon size={15} aria-hidden="true" />
+              <item.icon size={17} aria-hidden="true" />
               {item.label}
             </Link>
           ))}
+          <button
+            type="button"
+            role="menuitem"
+            aria-expanded={themeOpen}
+            aria-controls="account-theme-options"
+            className="lg-menu-item lg-account-menu__theme-toggle"
+            onClick={() => setThemeOpen((value) => !value)}
+          >
+            <Palette size={17} aria-hidden="true" />
+            <span>Theme</span>
+            <span className="lg-account-menu__theme-value">
+              {currentTheme?.label ?? "Monochrome"}
+            </span>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={`lg-account-menu__chevron${themeOpen ? " is-open" : ""}`}
+            />
+          </button>
+          {themeOpen && (
+            <div id="account-theme-options" className="lg-account-theme">
+              <ThemeOptions />
+            </div>
+          )}
           <GlassDropdownSeparator />
           <button
             type="button"
@@ -268,7 +261,7 @@ function AccountMenu() {
               navigate("/");
             }}
           >
-            <LogOut size={15} />
+            <LogOut size={17} />
             Log out
           </button>
         </GlassDropdown>
@@ -297,9 +290,38 @@ export default function GlassNavbar() {
   const { pathname } = useLocation();
   void pathname;
 
+  /* Every drawer row is built from the same shape and rendered by one helper,
+     so the icon always sits on the same baseline as its label. */
+  const accountLinks: NavItem[] = user
+    ? [
+        { to: `/profile/${user.username}`, label: "Profile", icon: UserIcon },
+        { to: "/achievements", label: "Achievements", icon: Award },
+        { to: "/history", label: "History", icon: BarChart3 },
+        { to: "/settings", label: "Settings", icon: SettingsIcon },
+      ]
+    : [
+        { to: "/login", label: "Log in", icon: LogIn },
+        { to: "/register", label: "Create account", icon: UserIcon },
+      ];
+
+  const renderDrawerLink = (item: NavItem) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      end={item.end}
+      onClick={closeMobile}
+      className={({ isActive }) =>
+        `lg-navbar-drawer-link${isActive ? " is-active" : ""}`
+      }
+    >
+      <item.icon size={18} aria-hidden="true" />
+      <span>{item.label}</span>
+    </NavLink>
+  );
+
   return (
-    <header ref={headerRef} className="lg-navbar fixed top-[var(--space-3)] left-1/2 -translate-x-1/2 z-[var(--z-navbar)] w-full max-w-[calc(var(--container-max)-var(--space-6))] h-[56px] pointer-events-auto">
-      <div className="flex h-full items-center justify-between gap-3 px-4">
+    <header ref={headerRef} className="lg-navbar fixed top-[var(--space-3)] left-1/2 -translate-x-1/2 z-[var(--z-navbar)] pointer-events-auto">
+      <div className="lg-navbar-row h-full px-4">
         <div className="lg-navbar-leading">
           <Link
             to="/"
@@ -307,7 +329,7 @@ export default function GlassNavbar() {
             title="Home"
             aria-label="Home"
           >
-            <Home size={15} aria-hidden="true" />
+            <Home size={17} aria-hidden="true" />
           </Link>
           <Link to="/dashboard" className="lg-navbar-brand">
             <span className="lg-navbar-brand-mark" aria-hidden="true">
@@ -329,7 +351,7 @@ export default function GlassNavbar() {
             >
               {({ isActive }) => (
                 <>
-                  <item.icon size={15} aria-hidden="true" />
+                  <item.icon size={17} aria-hidden="true" />
                   <span className="ml-1.5">{item.label}</span>
                   {isActive && <span className="sr-only">(current page)</span>}
                 </>
@@ -339,15 +361,6 @@ export default function GlassNavbar() {
         </nav>
 
         <div className="lg-navbar-actions flex items-center gap-1 flex-shrink-0">
-          <ThemeIconButton />
-          <Link
-            to="/settings"
-            title="Settings"
-            aria-label="Settings"
-            className="lg-navbar-icon-btn"
-          >
-            <SettingsIcon size={16} />
-          </Link>
           <AccountMenu />
           <GlassButton
             variant="ghost"
@@ -358,7 +371,7 @@ export default function GlassNavbar() {
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             className="lg-navbar-icon-btn lg-navbar-burger"
           >
-            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </GlassButton>
         </div>
       </div>
@@ -373,58 +386,22 @@ export default function GlassNavbar() {
           />
           <div id="mobile-nav" className="lg-navbar-drawer fixed top-[calc(var(--navbar-height)+var(--space-4))] left-[var(--space-3)] right-[var(--space-3)] z-[var(--z-dropdown)] max-w-[420px] max-h-[calc(100vh-var(--navbar-height)-var(--space-6))] overflow-y-auto p-3 pointer-events-auto">
             <nav aria-label="Mobile" className="flex flex-col gap-0.5">
-              {NAV_ITEMS.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  onClick={closeMobile}
-                  className={({ isActive }) =>
-                    `lg-navbar-drawer-link${isActive ? " is-active" : ""}`
-                  }
+              {NAV_ITEMS.map(renderDrawerLink)}
+              <div className="lg-navbar-drawer-divider" aria-hidden="true" />
+              {accountLinks.map(renderDrawerLink)}
+              {user && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    closeMobile();
+                    await useAuthStore.getState().logout();
+                    navigate("/");
+                  }}
+                  className="lg-navbar-drawer-link w-full"
                 >
-                  <item.icon size={16} aria-hidden="true" />
-                  <span className="ml-3">{item.label}</span>
-                </NavLink>
-              ))}
-              <div className="h-px mx-3 my-2 bg-[var(--glass-border)]" />
-              {user ? (
-                <>
-                  <Link to={`/profile/${user.username}`} onClick={closeMobile} className="lg-navbar-drawer-link">
-                    <UserIcon size={16} aria-hidden="true" />
-                    <span className="ml-3">Profile</span>
-                  </Link>
-                  <Link to="/history" onClick={closeMobile} className="lg-navbar-drawer-link">
-                    <BarChart3 size={16} aria-hidden="true" />
-                    <span className="ml-3">History</span>
-                  </Link>
-                  <Link to="/settings" onClick={closeMobile} className="lg-navbar-drawer-link">
-                    <SettingsIcon size={16} aria-hidden="true" />
-                    <span className="ml-3">Settings</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      closeMobile();
-                      await useAuthStore.getState().logout();
-                      navigate("/");
-                    }}
-                    className="lg-navbar-drawer-link w-full"
-                  >
-                    <LogOut size={16} aria-hidden="true" />
-                    <span className="ml-3">Log out</span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link to="/login" onClick={closeMobile} className="lg-navbar-drawer-link">
-                    <LogIn size={16} aria-hidden="true" />
-                    <span className="ml-3">Log in</span>
-                  </Link>
-                  <Link to="/register" onClick={closeMobile} className="lg-navbar-drawer-link">
-                    <span className="ml-3">Log in to save results</span>
-                  </Link>
-                </>
+                  <LogOut size={18} aria-hidden="true" />
+                  <span>Log out</span>
+                </button>
               )}
             </nav>
           </div>

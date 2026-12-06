@@ -2,15 +2,41 @@
 
 from __future__ import annotations
 
-from sqlalchemy import and_, distinct, func, or_
+from sqlalchemy import and_, distinct, exists, func, or_
 from sqlalchemy.orm import Session
 
-from app.models import BotProfile, LeaderboardEntry, PrestigeTitle, User
+from app.models import BotProfile, LeaderboardEntry, PrestigeTitle, TestResult, User
 
 
 def participant_key():
     """A stable key for either a human user or a bot profile."""
     return func.coalesce(LeaderboardEntry.user_id, LeaderboardEntry.bot_id)
+
+
+def eligible_leaderboard_filters(filters: list) -> list:
+    """Apply public eligibility rules, admitting only explicitly approved competition results."""
+    return [
+        *filters,
+        LeaderboardEntry.flagged.is_(False),
+        or_(
+            LeaderboardEntry.result_id.is_(None),
+            ~exists().where(
+                and_(
+                    TestResult.id == LeaderboardEntry.result_id,
+                    or_(
+                        TestResult.result_status != "valid",
+                        and_(
+                            or_(
+                                TestResult.is_synthetic.is_(True),
+                                TestResult.synthetic_batch_id.is_not(None),
+                            ),
+                            TestResult.competition_approved_at.is_(None),
+                        ),
+                    ),
+                )
+            ),
+        ),
+    ]
 
 
 def best_entry_subquery(db: Session, filters: list):
@@ -74,7 +100,7 @@ def participant_count(db: Session, filters: list) -> int:
     )
 
 
-def fetch_best_rows(db: Session, filters: list, limit: int):
+def fetch_best_rows(db: Session, filters: list, limit: int, offset: int = 0):
     """Fetch the visible best entry per participant with display metadata."""
     best_sq = best_entry_subquery(db, filters)
     return (
@@ -96,6 +122,7 @@ def fetch_best_rows(db: Session, filters: list, limit: int):
             LeaderboardEntry.result_date.asc(),
             best_sq.c.participant_key.asc(),
         )
+        .offset(offset)
         .limit(limit)
         .all()
     )

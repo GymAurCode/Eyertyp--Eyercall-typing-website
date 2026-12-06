@@ -1,4 +1,5 @@
 from app.models.bot import BotProfile
+from app.models.admin import AdminAuditLog
 from app.models.user import User, RefreshSession
 from app.models.test import (
     TestSession,
@@ -37,6 +38,7 @@ from app.models.multiplayer import (
 from app.models.game import GameProgress
 
 __all__ = [
+    "AdminAuditLog",
     "BotProfile",
     "User",
     "RefreshSession",

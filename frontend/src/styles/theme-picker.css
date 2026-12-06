@@ -144,6 +144,47 @@
   color: var(--accent);
 }
 
+/* ── Theme picker inside the profile menu ─────────────────────────────── */
+
+.lg-menu.lg-account-menu {
+  width: min(304px, calc(100vw - 28px));
+  max-height: min(82vh, 640px);
+  overflow-y: auto;
+}
+
+.lg-account-menu__theme-toggle {
+  justify-content: flex-start;
+}
+
+.lg-account-menu__theme-value {
+  margin-left: auto;
+  max-width: 112px;
+  overflow: hidden;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-account-menu__chevron {
+  flex: 0 0 auto;
+  color: var(--text-subtle);
+  transition: transform 160ms ease;
+}
+
+.lg-account-menu__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.lg-account-theme {
+  padding: 4px 2px 8px;
+}
+
+.lg-account-theme .navbar-theme-picker__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 @media (max-width: 440px) {
   .navbar-theme-picker__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

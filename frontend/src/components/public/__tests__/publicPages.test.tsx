@@ -9,7 +9,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  act,
   cleanup,
   fireEvent,
   render,
@@ -18,6 +17,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { DEFAULT_SETTINGS, useSettingsStore } from "../../../stores/settingsStore";
+import { applyTheme } from "../../../themes";
 import PublicLayout from "../../../layouts/PublicLayout";
 import HomePage from "../../../pages/HomePage";
 import AboutPage from "../../../pages/AboutPage";
@@ -39,6 +39,7 @@ function renderPublicRoute(path: string) {
 
 beforeEach(() => {
   localStorage.clear();
+  applyTheme("dark");
   useSettingsStore.setState({
     settings: { ...DEFAULT_SETTINGS, theme: "dark" },
     loaded: true,
@@ -128,25 +129,37 @@ describe("public shell", () => {
     expect(footer.getByText("A product by EyerCall")).toBeInTheDocument();
   });
 
-  it("stays on the marketing theme and exposes no application theme control", () => {
+  it("toggles the public stage between light and dark and persists the choice", () => {
     const { container } = renderPublicRoute("/");
+    const shell = container.querySelector(".public-shell");
 
-    act(() => {
-      useSettingsStore.setState({
-        settings: { ...DEFAULT_SETTINGS, theme: "light" },
-      });
-    });
-
+    expect(shell).toHaveAttribute("data-public-theme", "dark");
     expect(
-      screen.queryByRole("button", { name: /Switch to (light|dark) theme/i }),
-    ).not.toBeInTheDocument();
-    expect(document.documentElement).not.toHaveAttribute("data-theme", "light");
-    for (const logo of container.querySelectorAll(".public-brand-mark img, .public-footer-logo img")) {
-      expect(logo).toHaveAttribute(
-        "src",
-        "/eyertype-assets/illustrations/darkthemelogo.png",
-      );
-    }
+      screen.getByRole("button", { name: "Switch to light theme" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Switch to light theme" }),
+    );
+
+    expect(document.documentElement).toHaveAttribute("data-theme", "light");
+    expect(shell).toHaveAttribute("data-public-theme", "light");
+    expect(
+      JSON.parse(localStorage.getItem("typeforge.settings") ?? "{}").theme,
+    ).toBe("light");
+    expect(
+      screen.getByRole("button", { name: "Switch to dark theme" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Switch to dark theme" }),
+    );
+
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+    expect(shell).toHaveAttribute("data-public-theme", "dark");
+    expect(
+      JSON.parse(localStorage.getItem("typeforge.settings") ?? "{}").theme,
+    ).toBe("dark");
   });
 });
 
@@ -191,38 +204,59 @@ describe("Home", () => {
     }
   });
 
-  it("replaces the old promotional sections with practice detail", () => {
+  it("replaces the old promotional sections with five horizontal feature rows", () => {
     const { container } = renderPublicRoute("/");
 
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: /One loop, repeated until typing feels automatic/i,
-      }),
-    ).toBeInTheDocument();
-    expect(container.querySelectorAll(".public-loop-list > li")).toHaveLength(3);
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: /A session for the way you want to practise/i,
-      }),
-    ).toBeInTheDocument();
-    expect(container.querySelectorAll(".public-mode-list > div")).toHaveLength(4);
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: /Numbers that describe the run you just finished/i,
-      }),
-    ).toBeInTheDocument();
-    expect(container.querySelectorAll(".public-metric-row > li")).toHaveLength(4);
+    const rows = container.querySelectorAll(".public-feature-row");
+    expect(rows).toHaveLength(5);
+
+    const expected = [
+      {
+        title: "Typing Test",
+        href: "/test",
+        copy: /60-second typing tests/i,
+      },
+      {
+        title: "Competition",
+        href: "/leaderboard",
+        copy: /EyerType leaderboard/i,
+      },
+      {
+        title: "Multiplayer",
+        href: "/multiplayer",
+        copy: /real-time typing battles/i,
+      },
+      {
+        title: "Text Practice",
+        href: "/learn",
+        copy: /Practice with your own text/i,
+      },
+      {
+        title: "Custom Mode",
+        href: "/test",
+        copy: /selecting your own duration and words/i,
+      },
+    ];
+
+    expected.forEach((card, index) => {
+      const row = rows[index] as HTMLElement;
+      expect(row).toHaveAttribute("href", card.href);
+      expect(row).not.toHaveAttribute("target", "_blank");
+      expect(row).not.toHaveAttribute("rel", "noopener noreferrer");
+      expect(within(row).getByText(card.title)).toBeInTheDocument();
+      expect(within(row).getByText(card.copy)).toBeInTheDocument();
+      expect(row.querySelector("img")).toHaveAttribute("alt");
+    });
 
     for (const removed of [
-      "Practice with Purpose",
-      "A Simple Path Forward",
-      "Everything You Need to Become a Better Typist",
-      "Ready to Take Your Typing Skills Further?",
+      "How practice works",
+      "Practice modes",
+      "Measure what matters",
+      "One loop, repeated until typing feels automatic.",
+      "A session for the way you want to practise.",
+      "Numbers that describe the run you just finished.",
     ]) {
-      expect(screen.queryByRole("heading", { name: removed })).not.toBeInTheDocument();
+      expect(screen.queryByText(removed)).not.toBeInTheDocument();
     }
     expect(container.querySelector(".public-journey")).not.toBeInTheDocument();
     expect(container.querySelector(".public-products")).not.toBeInTheDocument();
@@ -245,34 +279,37 @@ describe("Home", () => {
 });
 
 describe("About", () => {
-  it("keeps the brand story and focus areas", () => {
+  it("keeps the brand story and presents mission and vision cards", () => {
     const { container } = renderPublicRoute("/about");
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       /About EyerType/i,
     );
     expect(container.querySelector(".public-about-page")).toBeInTheDocument();
-    expect(container.querySelector(".pub-glass")).not.toBeInTheDocument();
-    expect(container.querySelector(".public-about-statement")).toBeInTheDocument();
-    expect(container.querySelector(".public-about-mission")).toBeInTheDocument();
+    expect(container.querySelector(".public-about-hero")).toBeInTheDocument();
     expect(screen.getByText(/created by eyeclal/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "About EyerCall" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Meet EyerType" })).toBeInTheDocument();
     expect(
-      screen.getByText("Company / Technology Platform"),
+      container.querySelector(".public-about-intro h2"),
+    ).toHaveTextContent(/typing confidence/i);
+
+    const cards = container.querySelectorAll(".public-about-card");
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toHaveClass("pub-glass");
+    expect(cards[1]).toHaveClass("pub-glass");
+    expect(
+      screen.getByRole("heading", { name: "Our Mission" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Typing Practice Web Application"),
+      screen.getByRole("heading", { name: "Our Vision" }),
     ).toBeInTheDocument();
+    expect(cards[0]).toHaveTextContent(/accuracy/i);
+    expect(cards[1]).toHaveTextContent(/accessible/i);
+
+    const heroArt = container.querySelector(".public-about-hero-art");
+    expect(heroArt).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Making Digital Skills Better" }),
+      heroArt?.querySelector('[data-about-logo="3d"]'),
     ).toBeInTheDocument();
-    expect(container.querySelector(".public-art-frame")).not.toBeInTheDocument();
-    expect(container.querySelector(".public-about-art")).not.toBeInTheDocument();
-    expect(container.querySelector("[data-about-logo]")).not.toBeInTheDocument();
-    for (const focus of ["Speed", "Accuracy", "Learning"]) {
-      expect(screen.getAllByText(focus).length).toBeGreaterThan(0);
-    }
   });
 });
 

@@ -1,15 +1,14 @@
-const FOCUS_AREAS = [
+import { ArrowUpRight } from "lucide-react";
+import EyercallLogo3D from "../components/public/EyercallLogo3D";
+
+const ABOUT_CARDS = [
   {
-    title: "Speed",
-    text: "Build pace with focused, real-time practice.",
+    title: "Our Mission",
+    text: "EyerType is built to help you type faster, make fewer mistakes, and stay consistent. Every session is designed to strengthen accuracy and confidence at the keyboard, so progress feels clear and achievable.",
   },
   {
-    title: "Accuracy",
-    text: "Train precision, not just velocity.",
-  },
-  {
-    title: "Learning",
-    text: "Grow through clear, structured lessons.",
+    title: "Our Vision",
+    text: "We are working toward an accessible, engaging typing platform where anyone can practise with ease — regardless of age, skill level, or device. EyerType should feel welcoming from the very first word.",
   },
 ] as const;
 
@@ -17,97 +16,68 @@ export default function AboutPage() {
   return (
     <div className="public-page public-about-page">
       <header className="public-about-hero">
-        <p className="public-eyebrow">Our story</p>
-        <h1 className="public-display">
-          About <span className="public-display-accent">EyerType.</span>
-        </h1>
-        <p className="public-lede">
-          EyerType is a focused typing platform created by eyeclal. It brings
-          speed tests, structured learning and steady progress into one calm,
-          uncluttered space.
-        </p>
-        <p className="public-about-byline">a product by eyercall</p>
-      </header>
+        <div className="public-about-hero-copy">
+          <p className="public-eyebrow">Our story</p>
+          <h1 className="public-display">
+            About <span className="public-display-accent">EyerType.</span>
+          </h1>
+          <p className="public-lede">
+            EyerType is a focused typing platform created by eyeclal. It brings
+            speed tests, structured learning and steady progress into one calm,
+            uncluttered space.
+          </p>
+          <p className="public-about-detail">
+            The idea is simple: practise in short, deliberate sessions, see the
+            numbers after every run, and let small gains add up. No noisy
+            dashboards, no gimmicks — just the tools that make typing feel easier
+            week after week.
+          </p>
 
-      <section className="public-about-statement" aria-labelledby="public-mission-title">
-        <p className="public-eyebrow">Mission</p>
-        <h2 id="public-mission-title">
-          To make typing fluency feel simple, measurable and genuinely
-          enjoyable — for first-time learners and experienced typists alike.
-        </h2>
-      </section>
+          <a
+            className="pub-button pub-button--primary public-about-cta"
+            href="https://eyercall.com"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>Explore EyerCall</span>
+            <span className="pub-button-icon" aria-hidden="true">
+              <ArrowUpRight size={16} strokeWidth={2} />
+            </span>
+          </a>
 
-      <dl className="public-about-focus" aria-label="What EyerType focuses on">
-        {FOCUS_AREAS.map((area) => (
-          <div key={area.title}>
-            <dt>{area.title}</dt>
-            <dd>{area.text}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <section
-        className="public-about-details"
-        aria-label="About EyerCall and EyerType"
-      >
-        <div className="public-about-columns">
-          <article className="public-about-info">
-            <p className="public-eyebrow">The company</p>
-            <h2>About EyerCall</h2>
-            <p>
-              EyerCall is a technology-focused platform dedicated to building
-              useful digital products and web applications that make everyday
-              tasks easier and more productive.
-            </p>
-            <p>
-              Through innovative ideas and practical technology, EyerCall
-              develops digital experiences designed around usability,
-              accessibility, and continuous improvement.
-            </p>
-            <a
-              className="public-text-link"
-              href="https://eyercall.com"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              eyercall.com
-              <span aria-hidden="true">↗</span>
-            </a>
-            <div className="public-about-relationship">
-              <strong>EyerCall</strong>
-              <span>Company / Technology Platform</span>
-            </div>
-          </article>
-
-          <article className="public-about-info">
-            <p className="public-eyebrow">The product</p>
-            <h2>Meet EyerType</h2>
-            <p>
-              EyerType is a typing practice web application developed by
-              EyerCall. It helps users improve their typing speed, accuracy,
-              and overall keyboard skills through focused typing practice and
-              performance tracking.
-            </p>
-            <p>
-              Whether you are a beginner learning to type or someone looking
-              to increase your typing speed, EyerType provides a convenient
-              environment to practice and improve.
-            </p>
-            <div className="public-about-relationship">
-              <strong>EyerType</strong>
-              <span>Typing Practice Web Application</span>
-            </div>
-          </article>
+          <p className="public-about-byline">a product by eyercall</p>
         </div>
 
-        <section className="public-about-mission">
-          <p className="public-eyebrow">Our mission</p>
-          <h2>Making Digital Skills Better</h2>
-          <p>
-            EyerType aims to make typing practice accessible, simple, engaging,
-            and useful for everyone.
-          </p>
-        </section>
+        {/* The EyerCall mark turns slowly on the right, balancing the copy. */}
+        <div className="public-about-hero-art">
+          <EyercallLogo3D />
+        </div>
+      </header>
+
+      <section
+        className="public-about-intro"
+        aria-labelledby="public-about-intro-title"
+      >
+        <h2 id="public-about-intro-title">
+          A calmer way to build real typing confidence.
+        </h2>
+        <p>
+          Practice should feel focused, not overwhelming. EyerType keeps the
+          essentials close at hand and gives you clear feedback, so every
+          session moves you steadily forward.
+        </p>
+      </section>
+
+      <section
+        className="public-about-cards"
+        aria-label="EyerType mission and vision"
+      >
+        {ABOUT_CARDS.map((card) => (
+          <article className="pub-glass public-about-card" key={card.title}>
+            <h2>{card.title}</h2>
+            <p>{card.text}</p>
+          </article>
+        ))}
       </section>
     </div>
   );

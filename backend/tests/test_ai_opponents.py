@@ -39,8 +39,8 @@ def _submit(client, headers, wpm=100, duration=60):
 def test_bot_roster_never_duplicates_existing_human_name(db):
     db.add(
         User(
-            username="QuietKey",
-            email="quietkey@example.com",
+            username="AveryLane",
+            email="averylane@example.com",
             password_hash="not-used-in-this-test",
         )
     )
@@ -48,10 +48,32 @@ def test_bot_roster_never_duplicates_existing_human_name(db):
 
     profiles = ensure_bot_opponents(db)
     assert len(profiles) == 25
-    assert db.query(BotProfile).filter(BotProfile.username == "QuietKey").count() == 0
-    assert db.query(User).filter(func.lower(User.username) == "quietkey").count() == 1
+    assert db.query(BotProfile).filter(BotProfile.username == "AveryLane").count() == 0
+    assert db.query(User).filter(func.lower(User.username) == "averylane").count() == 1
     assert refresh_bot_scores(db, force=True) == 125
-    assert db.query(LeaderboardEntry).filter(LeaderboardEntry.username == "QuietKey").count() == 0
+    assert db.query(LeaderboardEntry).filter(LeaderboardEntry.username == "AveryLane").count() == 0
+
+
+def test_bot_rename_preserves_existing_profile_ids(db):
+    legacy = BotProfile(
+        username="QuietKey",
+        bot_title="Circuit Rookie",
+        skill_level="beginner",
+        base_wpm=54,
+        base_accuracy=94.6,
+        tests_completed=45,
+        is_active=True,
+    )
+    db.add(legacy)
+    db.commit()
+    legacy_id = legacy.id
+
+    profiles = ensure_bot_opponents(db)
+
+    renamed = db.query(BotProfile).filter(BotProfile.username == "AveryLane").one()
+    assert renamed.id == legacy_id
+    assert len(profiles) == 26
+    assert db.query(BotProfile).filter(BotProfile.username == "QuietKey").count() == 0
 
 
 def test_bot_roster_scores_are_persisted_and_stable(db):
@@ -65,6 +87,7 @@ def test_bot_roster_scores_are_persisted_and_stable(db):
     assert len(entries) == 130
     assert all(entry.user_id is None and entry.result_id is None for entry in entries)
     assert all(entry.season_id is None for entry in entries)
+    assert all(25.0 <= entry.adjusted_wpm <= 80.0 for entry in entries)
     assert all(entry.accuracy < 100 for entry in entries)
     assert db.query(TestResult).filter(TestResult.is_synthetic.is_(False)).count() == 0
 
@@ -113,9 +136,14 @@ def test_bots_rank_with_humans_and_stay_distinguishable(client, db):
         headers=headers,
     ).json()
     assert board["total_players"] == 27
-    assert board["items"][0]["is_bot"] is True
+    assert board["items"][0]["username"] == "alice"
+    assert board["items"][0]["is_bot"] is False
     alice = next(item for item in board["items"] if item["username"] == "alice")
     assert alice["is_bot"] is False
+    assert all(
+        not item["is_bot"] or item["wpm"] <= 80
+        for item in board["items"]
+    )
     assert alice["rank"] == completion["rank"]["rank"]
     assert any(item["is_bot"] and item["bot_title"] for item in board["items"])
     assert all("bot_id" not in item for item in board["items"])
@@ -124,7 +152,7 @@ def test_bots_rank_with_humans_and_stay_distinguishable(client, db):
     # Bot display names cannot be registered, case-insensitively.
     collision = client.post(
         "/api/auth/register",
-        json={"username": "quietkey", "email": "quiet@example.com", "password": "password123"},
+        json={"username": "averylane", "email": "avery@example.com", "password": "password123"},
     )
     assert collision.status_code == 409
 

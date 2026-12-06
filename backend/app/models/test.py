@@ -96,10 +96,14 @@ class TestResult(Base, TimestampMixin):
     fingerprint: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     rejection_reasons: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    # Synthetic QA attempts are excluded from personal statistics and personal
-    # bests. Competitive seed rows keep a batch marker but count as normal.
+    # Demo/batch records remain inspectable but are excluded from public
+    # statistics, personal bests, and genuine leaderboard rankings.
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, index=True, nullable=False)
     synthetic_batch_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    competition_approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    competition_approved_by: Mapped[str | None] = mapped_column(
+        CHAR(36), ForeignKey("users.id"), nullable=True
+    )
 
 
 class PersonalBest(Base, TimestampMixin):

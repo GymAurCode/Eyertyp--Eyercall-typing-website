@@ -11,10 +11,16 @@ from app.models import (
     TestResult,
     TypingStatistic,
 )
-from app.services.ranking import best_entry_subquery, rank_for_entry
+from app.services.ranking import (
+    best_entry_subquery,
+    eligible_leaderboard_filters,
+    rank_for_entry,
+)
 
 
 def update_stats(db: Session, user_id: str, result: TestResult) -> None:
+    if result.is_synthetic or result.synthetic_batch_id is not None:
+        return
     stat = db.query(TypingStatistic).filter(TypingStatistic.user_id == user_id).first()
     if stat is None:
         stat = TypingStatistic(
@@ -63,7 +69,10 @@ def update_personal_best(db: Session, user_id: str, result: TestResult) -> tuple
         - is_new_pb: True if a new PB was set
         - previous_best_wpm: The previous best WPM (None if this is the first test for this config)
     """
-    pb = (
+    if result.is_synthetic or result.synthetic_batch_id is not None:
+        return False, None
+
+    config_query = (
         db.query(PersonalBest)
         .filter(
             PersonalBest.user_id == user_id,
@@ -74,12 +83,27 @@ def update_personal_best(db: Session, user_id: str, result: TestResult) -> tuple
             PersonalBest.punctuation == result.punctuation,
             PersonalBest.numbers == result.numbers,
         )
+    )
+    pb = (
+        config_query.join(TestResult, TestResult.id == PersonalBest.result_id)
+        .filter(
+            TestResult.is_synthetic.is_(False),
+            TestResult.synthetic_batch_id.is_(None),
+        )
         .first()
     )
     
     previous_best_wpm = pb.wpm if pb else None
     
     if pb is None:
+        stale_demo_pb = config_query.first()
+        if stale_demo_pb is not None:
+            stale_demo_pb.result_id = result.id
+            stale_demo_pb.wpm = result.adjusted_wpm
+            stale_demo_pb.accuracy = result.accuracy
+            stale_demo_pb.updated_at = datetime.now(timezone.utc)
+            db.flush()
+            return True, None
         db.add(
             PersonalBest(
                 user_id=user_id,
@@ -118,7 +142,8 @@ def compute_rank(db: Session, result: TestResult) -> int | None:
         LeaderboardEntry.punctuation == result.punctuation,
         LeaderboardEntry.numbers == result.numbers,
     ]
-    entry = db.query(LeaderboardEntry).filter(LeaderboardEntry.result_id == result.id).first()
+    filters = eligible_leaderboard_filters(filters)
+    entry = db.query(LeaderboardEntry).filter(LeaderboardEntry.result_id == result.id, *filters).first()
     if entry is None:
         return None
     return rank_for_entry(db, best_entry_subquery(db, filters), entry)
@@ -150,4 +175,36 @@ def add_leaderboard_entry(db: Session, result: TestResult, username: str) -> Non
             season_id=season_id,
         )
     )
+    db.flush()
+
+
+def rebuild_user_aggregates(db: Session, user_id: str) -> None:
+    """Rebuild cached stats and PBs from verified, valid results only."""
+    db.query(PersonalBest).filter(PersonalBest.user_id == user_id).delete(
+        synchronize_session=False
+    )
+    db.query(DailyActivity).filter(DailyActivity.user_id == user_id).delete(
+        synchronize_session=False
+    )
+    db.query(TypingStatistic).filter(TypingStatistic.user_id == user_id).delete(
+        synchronize_session=False
+    )
+    db.flush()
+
+    results = (
+        db.query(TestResult)
+        .filter(
+            TestResult.user_id == user_id,
+            TestResult.result_status == "valid",
+            TestResult.is_synthetic.is_(False),
+            TestResult.synthetic_batch_id.is_(None),
+        )
+        .order_by(TestResult.completed_at.asc(), TestResult.created_at.asc(), TestResult.id.asc())
+        .all()
+    )
+    for result in results:
+        result.is_personal_best = False
+        is_new_pb, _ = update_personal_best(db, user_id, result)
+        result.is_personal_best = is_new_pb
+        update_stats(db, user_id, result)
     db.flush()

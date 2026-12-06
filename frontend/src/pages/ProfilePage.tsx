@@ -13,6 +13,7 @@ import {
   Cell,
 } from "recharts";
 import {
+  Award,
   User,
   Trophy,
   Zap,
@@ -932,6 +933,18 @@ export default function ProfilePage() {
           </Link>
         </div>
       )}
+
+      {/* Achievements live here, next to the rest of the personal progress. */}
+      <Link to="/achievements" className="profile-achievements-link">
+        <span className="profile-achievements-link__icon" aria-hidden="true">
+          <Award size={18} />
+        </span>
+        <span className="profile-achievements-link__copy">
+          <strong>Achievements</strong>
+          <span>Badges and milestones you have unlocked.</span>
+        </span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </Link>
 
       {/* Dashboard */}
       {!analyticsLoading && !analyticsError && analytics && analytics.profile.total_tests > 0 && (

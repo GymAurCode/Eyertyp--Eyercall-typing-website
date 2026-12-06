@@ -114,6 +114,18 @@ def test_achievements_unlock_on_valid_result(client, auth_headers):
     assert "perfect_accuracy" in unlocked_keys
 
 
+def test_public_profile_lists_achievements(client, auth_headers):
+    _submit_clean(client, auth_headers, wpm=120, mode="time", duration_seconds=15)
+    res = client.get("/api/users/alice/public")
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["is_private"] is False
+    keys = {item["key"] for item in body["achievements"]}
+    assert "first_test" in keys
+    sample = body["achievements"][0]
+    assert {"key", "name", "icon", "description"} <= set(sample)
+
+
 def test_settings_default_and_patch(client, auth_headers):
     res = client.get("/api/settings", headers=auth_headers)
     assert res.status_code == 200

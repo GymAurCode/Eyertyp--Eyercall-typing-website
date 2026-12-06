@@ -124,6 +124,7 @@ def validate_completion(
             TestResult.user_id == user_id,
             TestResult.fingerprint == fingerprint,
             TestResult.is_synthetic.is_(False),
+            TestResult.synthetic_batch_id.is_(None),
             TestResult.created_at >= cutoff,
         )
         .count()

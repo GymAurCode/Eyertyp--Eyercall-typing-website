@@ -31,6 +31,17 @@ export interface PublicPlayerProfile {
   total_players: number | null;
   percentile: number | null;
   title?: TitleVisualInfo | null;
+  achievements?: PublicPlayerAchievement[];
+  achievements_total?: number;
+}
+
+export interface PublicPlayerAchievement {
+  key: string;
+  name: string;
+  description: string;
+  category: string;
+  icon: string;
+  unlocked_at: string | null;
 }
 
 export interface TokenResponse {
@@ -191,6 +202,7 @@ export interface LeaderboardItem {
   is_bot?: boolean;
   bot_title?: string | null;
   is_synthetic?: boolean;
+  is_competition?: boolean;
 }
 
 export interface UserBest {

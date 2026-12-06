@@ -378,7 +378,6 @@ def _refresh_existing(
             stored.result_status = "valid"
             stored.is_perfect = metrics["accuracy"] >= 99.99 and metrics["incorrect_chars"] == 0
             stored.is_personal_best = False
-            stored.is_synthetic = False
             stored.fingerprint = planned.fingerprint
             entry = entries_by_result[stored.id]
             entry.adjusted_wpm = stored.adjusted_wpm
@@ -406,7 +405,7 @@ def _refresh_existing(
 
 
 def _rebuild_personal_aggregates(db: Session, user: User) -> None:
-    """Recalculate cached stats and personal bests from every valid result."""
+    """Recalculate public stats and PBs from verified, non-demo results."""
     db.query(PersonalBest).filter(PersonalBest.user_id == user.id).delete(synchronize_session=False)
     db.query(DailyActivity).filter(DailyActivity.user_id == user.id).delete(synchronize_session=False)
     db.query(TypingStatistic).filter(TypingStatistic.user_id == user.id).delete(synchronize_session=False)
@@ -416,6 +415,8 @@ def _rebuild_personal_aggregates(db: Session, user: User) -> None:
         .filter(
             TestResult.user_id == user.id,
             TestResult.result_status == "valid",
+            TestResult.is_synthetic.is_(False),
+            TestResult.synthetic_batch_id.is_(None),
         )
         .order_by(TestResult.completed_at.asc(), TestResult.created_at.asc(), TestResult.id.asc())
         .all()
@@ -724,7 +725,7 @@ def seed_competitive_user(
                 client_started_at=None,
                 client_elapsed_ms=planned.elapsed_ms,
                 fingerprint=planned.fingerprint,
-                is_synthetic=False,
+                is_synthetic=True,
                 synthetic_batch_id=SEED_BATCH_ID,
             )
             db.add(result)

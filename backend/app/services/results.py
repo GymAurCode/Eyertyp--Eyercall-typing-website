@@ -225,6 +225,7 @@ def result_response_for_existing(db: Session, session: TestSession, result: Test
                 TestResult.id != result.id,
                 TestResult.result_status == "valid",
                 TestResult.is_synthetic.is_(False),
+                TestResult.synthetic_batch_id.is_(None),
                 TestResult.mode == result.mode,
                 TestResult.duration_seconds == result.duration_seconds,
                 TestResult.word_count == result.word_count,
