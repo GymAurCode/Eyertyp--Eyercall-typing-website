@@ -31,6 +31,7 @@ from app.schemas.auth import RegisterRequest
 from app.security import hash_password, verify_password
 from app.services import stats as stats_service
 from app.services.replay import KeystrokeEvent, derive_metrics
+from app.services.season import season_for_date
 from app.services.textgen import generate_word_text, words_needed_for_duration
 from app.services.titles import catalog_title, title_catalog
 
@@ -383,6 +384,11 @@ def _refresh_existing(
             entry.adjusted_wpm = stored.adjusted_wpm
             entry.accuracy = stored.accuracy
             entry.result_date = completed_at
+            entry.season_id = (
+                entry_season.id
+                if (entry_season := season_for_date(db, completed_at))
+                else None
+            )
             entry.reviewed = True
             entry.flagged = False
             updated += 1
@@ -746,7 +752,11 @@ def seed_competitive_user(
                     adjusted_wpm=result.adjusted_wpm,
                     accuracy=result.accuracy,
                     result_date=result.completed_at,
-                    season_id=None,
+                    season_id=(
+                        entry_season.id
+                        if (entry_season := season_for_date(db, result.completed_at))
+                        else None
+                    ),
                     reviewed=True,
                     flagged=False,
                 )

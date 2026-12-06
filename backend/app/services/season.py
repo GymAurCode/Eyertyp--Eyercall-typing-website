@@ -50,6 +50,17 @@ def next_season_end_at(db: Session, season: Season) -> datetime:
     return _next_month(_utc(season.end_at))
 
 
+def season_for_date(db: Session, when: datetime) -> Season | None:
+    """Season whose window contains ``when``, or ``None`` when it falls outside every season."""
+    moment = _utc(when)
+    return (
+        db.query(Season)
+        .filter(Season.start_at <= moment, Season.end_at > moment)
+        .order_by(Season.start_at.desc())
+        .first()
+    )
+
+
 def get_current_season(db: Session, now: datetime | None = None) -> Season | None:
     now = _utc(now or datetime.now(timezone.utc))
     return (

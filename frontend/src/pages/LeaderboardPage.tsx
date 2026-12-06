@@ -212,13 +212,14 @@ export default function LeaderboardPage() {
   const [titleError, setTitleError] = useState<string | null>(null);
 
   const currentConfig = ALL_CONFIGS[configIndex];
+  const activeSeason = seasons.find((season) => season.id === selectedSeasonId) ?? null;
 
   useEffect(() => {
     let active = true;
     void seasonsApi.list().then((response) => {
       if (!active) return;
       setSeasons(response.seasons);
-      setSelectedSeasonId((current) => current || response.current_season_id || "all_time");
+      setSelectedSeasonId((current) => current || "all_time");
     }).catch((e) => {
       if (active) {
         setError((e as Error).message);
@@ -489,6 +490,7 @@ export default function LeaderboardPage() {
                   <p className="lb-board-sub">
                     Best eligible result per player · Competition entries and AI opponents are marked
                     {language !== "all" ? ` · ${language === "ur" ? "Urdu" : "English"} boards` : ""}
+                    {activeSeason ? ` · Season ${activeSeason.season_number} only` : ""}
                   </p>
                 </div>
                 <span className="lb-live-chip">
