@@ -22,6 +22,8 @@ import PublicLayout from "../../../layouts/PublicLayout";
 import HomePage from "../../../pages/HomePage";
 import AboutPage from "../../../pages/AboutPage";
 import ContactPage from "../../../pages/ContactPage";
+import PrivacyPolicyPage from "../../../pages/PrivacyPolicyPage";
+import TermsPage from "../../../pages/TermsPage";
 
 function renderPublicRoute(path: string) {
   return render(
@@ -31,6 +33,8 @@ function renderPublicRoute(path: string) {
           <Route index element={<HomePage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="contact" element={<ContactPage />} />
+          <Route path="privacy" element={<PrivacyPolicyPage />} />
+          <Route path="terms" element={<TermsPage />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -108,6 +112,12 @@ describe("public shell", () => {
       "href",
       "/contact",
     );
+    expect(
+      within(exploreNav).getByRole("link", { name: "Privacy Policy" }),
+    ).toHaveAttribute("href", "/privacy");
+    expect(
+      within(exploreNav).getByRole("link", { name: "Terms & Conditions" }),
+    ).toHaveAttribute("href", "/terms");
     expect(container.querySelector(".public-footer")).toHaveTextContent(
       "© 2026 EyerType. All rights reserved.",
     );
@@ -197,7 +207,6 @@ describe("Home", () => {
     for (const removed of [
       "Type. Learn. Improve.",
       "Speed Tests",
-      "Structured Lessons",
       "Live Progress",
     ]) {
       expect(screen.queryByText(removed)).not.toBeInTheDocument();
@@ -214,7 +223,7 @@ describe("Home", () => {
       {
         title: "Typing Test",
         href: "/test",
-        copy: /60-second typing tests/i,
+        copy: /timed, word-count, quote, or custom-text tests/i,
       },
       {
         title: "Competition",
@@ -227,14 +236,14 @@ describe("Home", () => {
         copy: /real-time typing battles/i,
       },
       {
-        title: "Text Practice",
+        title: "Structured Lessons",
         href: "/learn",
-        copy: /Practice with your own text/i,
+        copy: /guided lessons, key drills, and progress-based practice/i,
       },
       {
         title: "Custom Mode",
         href: "/test",
-        copy: /selecting your own duration and words/i,
+        copy: /choose a test duration or word count/i,
       },
     ];
 
@@ -287,7 +296,7 @@ describe("About", () => {
     );
     expect(container.querySelector(".public-about-page")).toBeInTheDocument();
     expect(container.querySelector(".public-about-hero")).toBeInTheDocument();
-    expect(screen.getByText(/created by eyeclal/i)).toBeInTheDocument();
+    expect(screen.getByText(/created by EyerCall/i)).toBeInTheDocument();
     expect(
       container.querySelector(".public-about-intro h2"),
     ).toHaveTextContent(/typing confidence/i);
@@ -310,6 +319,68 @@ describe("About", () => {
     expect(
       heroArt?.querySelector('[data-about-logo="3d"]'),
     ).toBeInTheDocument();
+  });
+
+  it("links each practice area and explains audience and scoring", () => {
+    const { container } = renderPublicRoute("/about");
+
+    const grid = container.querySelector(".public-about-practice-grid");
+    expect(grid).toBeInTheDocument();
+    expect(
+      within(grid as HTMLElement)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["/test", "/learn", "/learn/urdu", "/leaderboard"]);
+    expect(
+      screen.getByRole("link", { name: "multiplayer rooms" }),
+    ).toHaveAttribute("href", "/multiplayer");
+
+    expect(
+      screen.getByRole("heading", { name: "Who it is for" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "How your results are measured" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/server replays your keystrokes/i)).toBeInTheDocument();
+    expect(screen.getByText(/not available yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/Correct characters divided by five/i)).toBeInTheDocument();
+  });
+});
+
+describe("Policies", () => {
+  it("renders a substantive privacy notice with current storage and advertising disclosures", () => {
+    renderPublicRoute("/privacy");
+
+    expect(
+      screen.getByRole("heading", { name: "Privacy Policy", level: 1 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Information we handle" })).toBeInTheDocument();
+    expect(screen.getByText(/bcrypt hashes/i)).toBeInTheDocument();
+    expect(screen.getByText(/local storage/i)).toBeInTheDocument();
+    expect(screen.getByText(/does not currently have a third-party analytics provider/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Contact messages" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Advertising" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Google Ads Settings/i }),
+    ).toHaveAttribute("href", "https://adssettings.google.com");
+    expect(
+      within(screen.getByRole("article")).getAllByRole("link", {
+        name: "eyercall@gmail.com",
+      }),
+    ).toHaveLength(2);
+  });
+
+  it("renders terms covering service use, fair play, intellectual property, and limits", () => {
+    renderPublicRoute("/terms");
+
+    expect(
+      screen.getByRole("heading", { name: "Terms & Conditions", level: 1 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Using EyerType" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Fair use and results" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Content and intellectual property" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Service limitations" })).toBeInTheDocument();
+    expect(screen.getByText(/Coming Soon/i)).toBeInTheDocument();
   });
 });
 

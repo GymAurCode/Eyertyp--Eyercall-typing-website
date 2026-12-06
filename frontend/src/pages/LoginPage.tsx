@@ -21,7 +21,7 @@ export default function LoginPage() {
     setSubmitting(true);
     const ok = await login(identifier, password);
     setSubmitting(false);
-    if (ok) navigate("/");
+    if (ok) navigate("/dashboard");
   };
 
   return (

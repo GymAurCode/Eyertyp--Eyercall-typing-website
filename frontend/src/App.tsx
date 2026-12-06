@@ -18,6 +18,8 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import AboutPage from "./pages/AboutPage";
 import ContactPage from "./pages/ContactPage";
+import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
+import TermsPage from "./pages/TermsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import MultiplayerPage from "./pages/MultiplayerPage";
 import MultiplayerRoomPage from "./pages/MultiplayerRoomPage";
@@ -32,7 +34,7 @@ import MultiplayerLayout from "./layouts/MultiplayerLayout";
 import StudyLayout from "./layouts/StudyLayout";
 import TestPageFooter from "./components/TestPageFooter";
 import { useGlassReflection } from "./components/liquid-glass/useGlassReflection";
-import SplashScreen, { shouldShowSplashScreen } from "./components/SplashScreen";
+import SplashScreen, { shouldShowSplashForPath } from "./components/SplashScreen";
 
 const GamesPage = lazy(() => import("./pages/GamesPage"));
 const GameShell = lazy(() => import("./games/components/GameShell"));
@@ -78,7 +80,9 @@ export default function App() {
   const { fetchMe, initialized } = useAuthStore();
   const loadSettings = useSettingsStore((s) => s.load);
   const selectedTheme = useSettingsStore((s) => s.settings.theme);
-  const [showSplash, setShowSplash] = useState(shouldShowSplashScreen);
+  const [showSplash, setShowSplash] = useState(() =>
+    shouldShowSplashForPath(window.location.pathname),
+  );
   // Keep the app shell unmounted while the 3D intro owns the screen. Mounting
   // it at handoff gives the fade real content to reveal and stops the site's
   // own animations and textures from competing with WebGL for frame time.
@@ -141,15 +145,20 @@ export default function App() {
 /**
  * The shell.
  *
- * The three public marketing routes live outside the application shell
- * entirely: they get `PublicLayout` (glass navbar, shared background, minimal
- * footer) and never render `AdLayout`, the app navbar or the app footer.
+ * The public information routes live outside the application shell entirely:
+ * they get `PublicLayout` (glass navbar, shared background, minimal footer)
+ * and never render `AdLayout`, the app navbar or the app footer.
  * Every other route keeps the existing application chrome.
  */
 function AppShell() {
   const { pathname } = useLocation();
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  const isPublic = normalized === "/" || normalized === "/about" || normalized === "/contact";
+  const isPublic =
+    normalized === "/" ||
+    normalized === "/about" ||
+    normalized === "/contact" ||
+    normalized === "/privacy" ||
+    normalized === "/terms";
 
   if (isPublic) {
     return (
@@ -158,6 +167,8 @@ function AppShell() {
           <Route path="/" element={<HomePage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
         </Route>
       </Routes>
     );

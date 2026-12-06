@@ -159,14 +159,22 @@ export type AdPlacementId = (typeof AD_PLACEMENTS)[number]["id"];
 export const ADS_ENABLED = true;
 export const AD_LABEL = "ADVERTISEMENT";
 
+/*
+ * Full-screen ad overlays stay off.
+ *
+ * Google AdSense does not allow ads to be placed in pop-ups/interstitials that
+ * cover content, and the current overlays are placeholders rather than paid
+ * inventory. The inline "Reserved ad space" slots remain the only ad surface
+ * until real ad code is added deliberately.
+ */
 export const TEST_INTERSTITIAL_POLICY = {
-  enabled: true,
+  enabled: false,
   everyCompletedTests: 5,
   countdownSeconds: 5,
 } as const;
 
 export const LEADERBOARD_INTERSTITIAL_POLICY = {
-  enabled: true,
+  enabled: false,
   maxImpressions: 1,
   windowMs: 24 * 60 * 60 * 1000,
   countdownSeconds: 5,

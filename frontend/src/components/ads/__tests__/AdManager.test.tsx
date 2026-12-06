@@ -5,6 +5,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AdManager, { useAdManager } from "../AdManager";
 import { AdProvider, type AdProviderAdapter } from "../AdProvider";
 
+/*
+ * Shipped config keeps full-screen ad overlays off (see config/ads.ts). These
+ * tests exercise the overlay mechanism itself, so they opt back in and leave a
+ * separate assertion that the real config stays disabled.
+ */
+vi.mock("../../../config/ads", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../config/ads")>();
+  return {
+    ...actual,
+    TEST_INTERSTITIAL_POLICY: { ...actual.TEST_INTERSTITIAL_POLICY, enabled: true },
+    LEADERBOARD_INTERSTITIAL_POLICY: {
+      ...actual.LEADERBOARD_INTERSTITIAL_POLICY,
+      enabled: true,
+    },
+  };
+});
+
 function TestCompletionControls() {
   const { recordCompletedTest, setTestResultsReady } = useAdManager();
   const sequence = useRef(0);
@@ -79,6 +96,18 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   window.localStorage.clear();
+});
+
+describe("shipped ad configuration", () => {
+  it("keeps full-screen ad overlays disabled", async () => {
+    const actual = await vi.importActual<typeof import("../../../config/ads")>(
+      "../../../config/ads",
+    );
+
+    expect(actual.TEST_INTERSTITIAL_POLICY.enabled).toBe(false);
+    expect(actual.LEADERBOARD_INTERSTITIAL_POLICY.enabled).toBe(false);
+    expect(actual.ADS_ENABLED).toBe(true);
+  });
 });
 
 describe("test-completion interstitials", () => {

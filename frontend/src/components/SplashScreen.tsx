@@ -44,6 +44,16 @@ export function shouldShowSplashScreen() {
   }
 }
 
+/**
+ * The intro belongs to the landing experience only. Deep links (a review
+ * link to /privacy, a shared /test result, a bookmarked /leaderboard) should
+ * show their page immediately instead of asking the visitor to enter the site.
+ */
+export function shouldShowSplashForPath(pathname: string) {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : "/";
+  return path === "/" && shouldShowSplashScreen();
+}
+
 function markSplashSeen() {
   try {
     window.sessionStorage.setItem(SESSION_KEY, "1");

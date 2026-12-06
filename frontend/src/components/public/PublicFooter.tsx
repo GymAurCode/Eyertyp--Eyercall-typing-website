@@ -5,6 +5,8 @@ const EXPLORE_LINKS = [
   { to: "/", label: "Home" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },
+  { to: "/privacy", label: "Privacy Policy" },
+  { to: "/terms", label: "Terms & Conditions" },
 ] as const;
 
 const PRACTICE_LINKS = [

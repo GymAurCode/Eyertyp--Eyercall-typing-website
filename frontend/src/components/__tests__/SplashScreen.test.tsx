@@ -2,7 +2,10 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import SplashScreen, { shouldShowSplashScreen } from "../SplashScreen";
+import SplashScreen, {
+  shouldShowSplashForPath,
+  shouldShowSplashScreen,
+} from "../SplashScreen";
 
 /*
  * The splash is now a native React experience (src/splash) instead of an
@@ -109,5 +112,16 @@ describe("SplashScreen", () => {
     expect(shouldShowSplashScreen()).toBe(true);
     sessionStorage.setItem("eyertype_splash", "1");
     expect(shouldShowSplashScreen()).toBe(false);
+  });
+
+  it("keeps the intro on the landing page and skips it on deep links", () => {
+    expect(shouldShowSplashForPath("/")).toBe(true);
+    expect(shouldShowSplashForPath("/privacy")).toBe(false);
+    expect(shouldShowSplashForPath("/terms/")).toBe(false);
+    expect(shouldShowSplashForPath("/leaderboard")).toBe(false);
+    expect(shouldShowSplashForPath("/test")).toBe(false);
+
+    sessionStorage.setItem("eyertype_splash", "1");
+    expect(shouldShowSplashForPath("/")).toBe(false);
   });
 });

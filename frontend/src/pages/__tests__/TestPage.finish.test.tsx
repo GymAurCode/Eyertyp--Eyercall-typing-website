@@ -219,7 +219,10 @@ describe("finishing shows the results screen", () => {
 
     await expectResults(view);
     expect(completeCalls).toBe(1);
-    expect(localStorage.getItem("eyertype.ads.test-completions.v1")).toBe("1");
+    // Full-screen ad overlays are disabled in the shipped config, so a finished
+    // test must not queue an interstitial or start counting completions.
+    expect(localStorage.getItem("eyertype.ads.test-completions.v1")).toBeNull();
+    expect(view.queryByRole("dialog")).toBeNull();
   });
 
   it("shows results for a 10-word test finished in well under 3 seconds", async () => {

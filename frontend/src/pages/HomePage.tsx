@@ -9,7 +9,7 @@ const FEATURE_CARDS = [
   {
     title: "Typing Test",
     description:
-      "60-second typing tests with words from different languages. Improve your typing speed and accuracy.",
+      "Choose timed, word-count, quote, or custom-text tests, then track your speed and accuracy.",
     to: "/test",
     image: "/eyertype-assets/illustrations/feature-badges/typing-test.webp",
     alt: "Typing Test badge with a stopwatch, checklist and keyboard",
@@ -31,9 +31,9 @@ const FEATURE_CARDS = [
     alt: "Multiplayer badge with two typists facing off across a globe",
   },
   {
-    title: "Text Practice",
+    title: "Structured Lessons",
     description:
-      "Practice with your own text, from short passages to longer content. Build consistency at your own pace.",
+      "Learn touch typing through guided lessons, key drills, and progress-based practice.",
     to: "/learn",
     image: "/eyertype-assets/illustrations/feature-badges/text-practice.webp",
     alt: "Text Practice badge with a keyboard, practice page and letter keys",
@@ -41,7 +41,7 @@ const FEATURE_CARDS = [
   {
     title: "Custom Mode",
     description:
-      "Create personalized typing tests by selecting your own duration and words.",
+      "Choose a test duration or word count, or practise with text you provide.",
     to: "/test",
     image: "/eyertype-assets/illustrations/feature-badges/custom-mode.webp",
     alt: "Custom Mode badge with sliders, a gear and a pencil",
