@@ -4,8 +4,14 @@ from datetime import datetime, timezone
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models import LeaderboardEntry, Season, SeasonCoordinator, UserTitle
+from app.models import (
+    LeaderboardEntry,
+    Season,
+    SeasonCoordinator,
+    SeasonFinalStanding,
+)
 from app.services.ranking import eligible_leaderboard_filters
+from app.services.title_awards import award_completed_season_titles
 
 
 def _utc(value: datetime) -> datetime:
@@ -117,6 +123,7 @@ def _finalize_season(db: Session, season: Season) -> bool:
         db.query(
             ranked_entries.c.user_id,
             ranked_entries.c.best_wpm,
+            ranked_entries.c.result_date,
         )
         .filter(ranked_entries.c.user_entry_rank == 1)
         .order_by(
@@ -128,28 +135,33 @@ def _finalize_season(db: Session, season: Season) -> bool:
         .all()
     )
 
-    for rank, (user_id, _) in enumerate(top_entries, start=1):
-        if rank == 1:
-            title_id = f"global_s{season.season_number}_rank1"
-        elif rank <= 3:
-            title_id = f"global_s{season.season_number}_rank{rank}"
-        else:
-            title_id = f"global_s{season.season_number}_top10"
-
-        owned = (
-            db.query(UserTitle.id)
-            .filter(UserTitle.user_id == user_id, UserTitle.title_id == title_id)
-            .first()
-        )
-        if owned is None:
+    # Freeze the verified finishing order so later flags or deletions cannot
+    # rewrite what the season actually awarded. The table is append-only.
+    existing_standings = (
+        db.query(SeasonFinalStanding.id)
+        .filter(SeasonFinalStanding.season_id == season.id)
+        .first()
+    )
+    final_rank_by_user: dict[str, int] = {}
+    for rank, (user_id, best_wpm, result_date) in enumerate(top_entries, start=1):
+        final_rank_by_user[user_id] = rank
+        if existing_standings is None:
             db.add(
-                UserTitle(
-                    user_id=user_id,
-                    title_id=title_id,
+                SeasonFinalStanding(
                     season_id=season.id,
+                    rank=rank,
+                    user_id=user_id,
+                    wpm=float(best_wpm or 0),
+                    result_date=result_date,
                 )
             )
 
+    award_completed_season_titles(
+        db,
+        season,
+        datetime.now(timezone.utc),
+        final_rank_by_user,
+    )
     db.flush()
     return True
 

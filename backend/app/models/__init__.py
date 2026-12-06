@@ -13,7 +13,13 @@ from app.models.test import (
 from app.models.dataset import TextDataset, UserSetting
 from app.models.achievement import Achievement, UserAchievement
 from app.models.prestige import PrestigeTitle, PrestigeTitleHistory
-from app.models.season import Season, SeasonCoordinator, UserTitle, EquippedTitle
+from app.models.season import (
+    Season,
+    SeasonCoordinator,
+    SeasonFinalStanding,
+    UserTitle,
+    EquippedTitle,
+)
 from app.models.title import DailyLeaderboardSnapshot, TitleAwardEvent
 from app.models.learning import (
     DailyPractice,
@@ -57,6 +63,7 @@ __all__ = [
     "PrestigeTitleHistory",
     "Season",
     "SeasonCoordinator",
+    "SeasonFinalStanding",
     "UserTitle",
     "EquippedTitle",
     "DailyLeaderboardSnapshot",

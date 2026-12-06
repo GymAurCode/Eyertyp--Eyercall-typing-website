@@ -1,5 +1,6 @@
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, Request
@@ -17,6 +18,7 @@ from app.services.bots import ensure_bot_opponents, refresh_bot_scores
 from app.services.learning_achievements import ensure_learning_achievement_catalog
 from app.services.learning_course import ensure_learning_course
 from app.services.season import ensure_current_season, get_current_season
+from app.services.titles import run_title_maintenance
 from app.api import (
     achievements,
     admin,
@@ -81,6 +83,22 @@ def recover_seasons_for_request(db: Session = Depends(get_db)) -> None:
             db.commit()
 
 
+async def _title_maintenance_loop() -> None:
+    """Keep snapshots and weekly checks current even when nobody visits.
+
+    Awards are still evaluated on leaderboard/title reads. This loop makes the
+    daily boundary and the seven-day verification happen without user traffic.
+    """
+    while True:
+        try:
+            await asyncio.to_thread(run_title_maintenance)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Scheduled title maintenance failed")
+        await asyncio.sleep(settings.TITLE_MAINTENANCE_INTERVAL_SECONDS)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
@@ -106,12 +124,22 @@ async def lifespan(app: FastAPI):
     finally:
         session.close()
 
+    maintenance_task = None
+    if settings.TITLE_MAINTENANCE_ENABLED and not settings.is_test:
+        maintenance_task = asyncio.create_task(_title_maintenance_loop())
+
     logging.getLogger("uvicorn.error").info(
         "Application started (env=%s, cors=%s)",
         settings.ENVIRONMENT,
         settings.cors_origin_list,
     )
-    yield
+    try:
+        yield
+    finally:
+        if maintenance_task is not None:
+            maintenance_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await maintenance_task
 
 
 app = FastAPI(

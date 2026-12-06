@@ -338,9 +338,28 @@
   animation-duration: 3.4s;
 }
 
+/* S# Top 10: a plain, quiet classification mark. No sheen, glow, gradient
+   shine, or entrance animation; it only needs to read as a rarity tier. */
 .title-badge[data-tier="season_top10"] {
-  border-color: rgba(94, 234, 212, 0.55);
-  background: linear-gradient(145deg, #042f2e, #115e59, #042f2e);
+  border-color: rgba(94, 234, 212, 0.42);
+  background: #0c2b28;
+  box-shadow: none;
+  color: #ccfbf1;
+  text-shadow: none;
+  animation: none;
+}
+
+.title-badge[data-tier="season_top10"] .title-badge__shine,
+.title-badge[data-tier="season_top10"] .title-badge__particles {
+  display: none;
+}
+
+.title-badge[data-tier="season_top10"] .title-badge__label {
+  background: none;
+  color: inherit;
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+  animation: none;
 }
 
 /* One-shot unlock burst for Mythical and seasonal reveals. */
@@ -441,6 +460,195 @@
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.title-showcase[data-tier="season_top10"] {
+  border-color: rgba(94, 234, 212, 0.2);
+  background: color-mix(in srgb, var(--surface) 94%, #042f2e);
+  box-shadow: none;
+}
+
+.title-showcase[data-tier="season_top10"].is-equipped {
+  border-color: rgba(94, 234, 212, 0.36);
+  box-shadow: none;
+}
+
+/* Read-only requirement checklist. The boxes mirror the server's status and
+   are never editable; progress is recomputed on every collection load. */
+.title-checklist {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+}
+
+.title-checklist--compact {
+  gap: 4px;
+  padding: 6px 7px;
+}
+
+.title-checklist__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10px;
+}
+
+.title-checklist__title {
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.title-checklist__count {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+.title-progress {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.title-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--title-color, var(--accent));
+  transition: width 240ms ease;
+}
+
+.title-checklist__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.title-requirement {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.title-requirement__check {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  border-radius: 4px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-subtle);
+}
+
+.title-requirement[data-status="completed"] .title-requirement__check {
+  border-color: color-mix(in srgb, var(--correct) 55%, transparent);
+  background: color-mix(in srgb, var(--correct) 18%, transparent);
+  color: var(--correct);
+}
+
+.title-requirement[data-status="in_progress"] .title-requirement__check {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.title-requirement[data-status="failed"] .title-requirement__check {
+  border-color: color-mix(in srgb, var(--danger, #f87171) 55%, transparent);
+  background: color-mix(in srgb, var(--danger, #f87171) 14%, transparent);
+  color: var(--danger, #f87171);
+}
+
+.title-requirement[data-status="unverified"] .title-requirement__check {
+  border-color: color-mix(in srgb, #fbbf24 45%, transparent);
+  color: #fbbf24;
+}
+
+.title-requirement__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-requirement__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.title-requirement__text {
+  min-width: 0;
+}
+
+.title-checklist--compact .title-requirement__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title-requirement__state {
+  flex: 0 0 auto;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.title-requirement[data-status="completed"] .title-requirement__state {
+  color: var(--correct);
+}
+
+.title-requirement[data-status="failed"] .title-requirement__state {
+  color: var(--danger, #f87171);
+}
+
+.title-requirement[data-status="in_progress"] .title-requirement__state {
+  color: var(--accent);
+}
+
+.title-requirement__bar {
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.title-requirement__bar > i {
+  display: block;
+  height: 100%;
+  background: var(--title-color, var(--accent));
+}
+
+.title-requirement__detail {
+  font-size: 10px;
+  color: var(--text-subtle);
+}
+
+.title-checklist__next {
+  margin: 0;
+  font-size: 10px;
+  color: var(--text-subtle);
+}
+
+.title-checklist__next strong {
+  font-weight: 600;
+  color: var(--text);
 }
 
 @keyframes titleSheen {

@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Index, String, Integer, UniqueConstraint, text
+from sqlalchemy import Float, ForeignKey, Index, String, Integer, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import CHAR
 
@@ -58,6 +58,32 @@ class UserTitle(Base, TimestampMixin):
     expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     renewed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     last_verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+
+
+class SeasonFinalStanding(Base, TimestampMixin):
+    """The verified top-10 finishing order of a completed season.
+
+    It is written once, when the season is finalized, so progress checks and
+    later audits do not depend on live entries that may be flagged afterwards.
+    """
+
+    __tablename__ = "season_final_standings"
+    __table_args__ = (
+        UniqueConstraint("season_id", "rank", name="uq_season_final_standing_rank"),
+        UniqueConstraint("season_id", "user_id", name="uq_season_final_standing_user"),
+        Index("ix_season_final_standings_user", "user_id", "season_id"),
+    )
+
+    id: Mapped[str] = mapped_column(CHAR(36), primary_key=True, default=new_uuid)
+    season_id: Mapped[str] = mapped_column(
+        CHAR(36), ForeignKey("seasons.id"), index=True, nullable=False
+    )
+    rank: Mapped[int] = mapped_column(Integer, nullable=False)
+    user_id: Mapped[str] = mapped_column(
+        CHAR(36), ForeignKey("users.id"), index=True, nullable=False
+    )
+    wpm: Mapped[float] = mapped_column(Float, nullable=False)
+    result_date: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
 
 class EquippedTitle(Base, TimestampMixin):

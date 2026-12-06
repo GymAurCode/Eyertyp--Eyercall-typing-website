@@ -70,7 +70,7 @@ def test_ai_migration_repairs_a_startup_created_bot_table(tmp_path: Path):
 
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "f7a8b9c0d1e2",
+            "b8c9d0e1f2a3",
         )
         leaderboard_columns = {
             row[1] for row in connection.execute("PRAGMA table_info(leaderboard_entries)")
@@ -114,7 +114,7 @@ def test_upgrade_adopts_complete_create_all_schema_without_replaying_ddl(
 
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "f7a8b9c0d1e2",
+            "b8c9d0e1f2a3",
         )
         assert connection.execute(
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'users'"
@@ -172,7 +172,7 @@ def test_upgrade_adopts_pre_e5_schema_then_applies_e5_without_losing_bot_data(
 
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "f7a8b9c0d1e2",
+            "b8c9d0e1f2a3",
         )
         assert connection.execute(
             "SELECT username FROM bot_profiles WHERE username = 'preserve-me'"

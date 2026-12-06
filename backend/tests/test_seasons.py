@@ -1,9 +1,35 @@
 from datetime import datetime, timedelta, timezone
 import uuid
 
-from app.models import LeaderboardEntry, Season, UserTitle
+from app.models import (
+    DailyLeaderboardSnapshot,
+    LeaderboardEntry,
+    Season,
+    UserTitle,
+)
 from app.services.season import ensure_current_season, next_season_end_at, season_for_date
 from tests.conftest import perfect_run, start_test
+
+
+def _snapshot(db, user_id, username, day, rank, season_id):
+    db.add(
+        DailyLeaderboardSnapshot(
+            snapshot_date=day.date().isoformat(),
+            board_key="overall",
+            mode="overall",
+            duration_seconds=None,
+            word_count=None,
+            language=None,
+            season_id=season_id,
+            rank=rank,
+            user_id=user_id,
+            username=username,
+            avatar_url=None,
+            wpm=150.0,
+            accuracy=99.0,
+            result_date=day,
+        )
+    )
 
 
 def _submit_score(client, headers, wpm=100):
@@ -61,9 +87,18 @@ def test_missed_season_recovery_preserves_lifetime_stats_and_awards_once(
         if item["unlocked_at"]
     }
     assert unlocked_after == unlocked_before
+    # A season with no verified day-level history cannot prove the two
+    # consistency requirements, so only the final-standing top-10 title is
+    # awarded. It must never be assumed from a single final result.
     assert (
         db.query(UserTitle)
         .filter(UserTitle.title_id == f"global_s{season.season_number}_rank1")
+        .count()
+        == 0
+    )
+    assert (
+        db.query(UserTitle)
+        .filter(UserTitle.title_id == f"global_s{season.season_number}_top10")
         .count()
         == 1
     )
@@ -88,10 +123,17 @@ def test_earned_titles_are_permanent_and_cannot_be_equipped_by_another_user(
     client, auth_headers, db
 ):
     _submit_score(client, auth_headers)
+    me = client.get("/api/auth/me", headers=auth_headers).json()
     season = db.query(Season).one()
-    season.end_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+    now = datetime.now(timezone.utc)
+    season.start_at = now - timedelta(days=25)
+    season.end_at = now - timedelta(seconds=1)
     score = db.query(LeaderboardEntry).filter(LeaderboardEntry.season_id == season.id).one()
     score.result_date = season.end_at - timedelta(seconds=1)
+    # Seven consecutive days at #1 plus fifteen verified top-10 days are the
+    # requirements for the champion title; the final result alone is not.
+    for offset in range(1, 16):
+        _snapshot(db, me["id"], me["username"], now - timedelta(days=offset), 1, season.id)
     db.commit()
     assert client.get("/api/seasons").status_code == 200
 
@@ -150,6 +192,10 @@ def test_season_rewards_follow_leaderboard_tie_break_order(client, registered_us
     current_user_id = registered_user["user"]["id"]
     season.start_at = now - timedelta(days=30)
     season.end_at = now - timedelta(seconds=1)
+    for offset in range(1, 16):
+        day = now - timedelta(days=offset)
+        _snapshot(db, earlier_user_id, "bob", day, 1, season_id)
+        _snapshot(db, current_user_id, "alice", day, 2, season_id)
     db.add_all(
         [
             LeaderboardEntry(
@@ -199,6 +245,26 @@ def test_season_rewards_follow_leaderboard_tie_break_order(client, registered_us
     assert (
         db.query(UserTitle)
         .filter(UserTitle.user_id == current_user_id, UserTitle.title_id == title_id)
+        .count()
+        == 0
+    )
+    # Both players satisfy the day-level requirements, so the final tie-break
+    # decides the champion and the runner-up receives the separate #2 title.
+    assert (
+        db.query(UserTitle)
+        .filter(
+            UserTitle.user_id == current_user_id,
+            UserTitle.title_id == f"global_s{season.season_number}_rank2",
+        )
+        .count()
+        == 1
+    )
+    assert (
+        db.query(UserTitle)
+        .filter(
+            UserTitle.user_id == earlier_user_id,
+            UserTitle.title_id == f"global_s{season.season_number}_rank2",
+        )
         .count()
         == 0
     )

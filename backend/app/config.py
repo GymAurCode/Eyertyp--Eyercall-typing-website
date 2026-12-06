@@ -38,6 +38,12 @@ class Settings(BaseSettings):
     ENABLE_BOT_OPPONENTS: bool = True
     BOT_REFRESH_HOURS: int = Field(default=6, ge=1, le=168)
 
+    # Daily snapshots, weekly title verification, and season-end awards are
+    # maintained by an in-process loop. The work is idempotent, so multiple
+    # workers can run it; database constraints keep awards unique.
+    TITLE_MAINTENANCE_ENABLED: bool = True
+    TITLE_MAINTENANCE_INTERVAL_SECONDS: int = Field(default=1800, ge=60, le=86400)
+
     SEED_ON_START: bool = False
     ADMIN_USERNAME: str = "admin"
     ADMIN_EMAIL: str = "admin@example.com"

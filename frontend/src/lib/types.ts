@@ -158,6 +158,23 @@ export interface HistoryResponse {
   pages: number;
 }
 
+export type TitleRequirementStatus =
+  | "completed"
+  | "in_progress"
+  | "pending"
+  | "failed"
+  | "unverified";
+
+export interface TitleRequirement {
+  key: string;
+  label: string;
+  status: TitleRequirementStatus;
+  completed: boolean;
+  progress?: number | null;
+  target?: number | null;
+  detail?: string;
+}
+
 export interface TitleVisualInfo {
   title_id: string;
   name: string;
@@ -180,6 +197,13 @@ export interface TitleVisualInfo {
   expired?: boolean;
   equipped?: boolean;
   is_synthetic?: boolean;
+  /** Server-computed checklist; display only, never editable by the client. */
+  requirements?: TitleRequirement[];
+  progress_completed?: number;
+  progress_total?: number;
+  next_check_at?: string | null;
+  next_check_label?: string | null;
+  season_status?: string | null;
 }
 
 export interface LeaderboardItem {
