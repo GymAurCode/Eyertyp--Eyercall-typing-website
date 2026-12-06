@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import uuid
 
 from app.models import LeaderboardEntry, Season, UserTitle
-from app.services.season import ensure_current_season, next_season_end_at
+from app.services.season import ensure_current_season, next_season_end_at, season_for_date
 from tests.conftest import perfect_run, start_test
 
 
@@ -366,3 +366,27 @@ def test_ensure_current_season_does_not_replace_existing_completed_seasons(db):
 
     assert current.season_number > completed.season_number
     assert db.get(Season, completed.id).status == "completed"
+
+def test_season_for_date_maps_result_dates_to_their_season(db):
+    now = datetime.now(timezone.utc)
+    past = Season(
+        season_number=8,
+        start_at=now - timedelta(days=60),
+        end_at=now - timedelta(days=31),
+        status="completed",
+    )
+    current = Season(
+        season_number=9,
+        start_at=now - timedelta(days=30),
+        end_at=now + timedelta(days=1),
+        status="active",
+    )
+    db.add_all([past, current])
+    db.commit()
+
+    assert season_for_date(db, past.start_at) == past
+    assert season_for_date(db, now - timedelta(days=45)) == past
+    assert season_for_date(db, current.start_at) == current
+    assert season_for_date(db, now) == current
+    assert season_for_date(db, current.end_at) is None
+    assert season_for_date(db, now - timedelta(days=400)) is None

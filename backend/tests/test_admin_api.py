@@ -3,6 +3,7 @@ import pytest
 from app.models import (
     AdminAuditLog,
     LeaderboardEntry,
+    Season,
     TestResult as ModelTestResult,
     TypingStatistic,
     User,
@@ -241,6 +242,19 @@ def test_admin_competition_attempts_use_replay_scoring_and_existing_boards(clien
     assert owner_profile.json()["stats"] is not None
     assert owner_profile.json()["stats"]["total_tests"] == 3
     assert len(owner_profile.json()["personal_bests"]) == 3
+
+    season = db.query(Season).filter(Season.status == "active").one()
+    assert {entry.season_id for entry in db.query(LeaderboardEntry).filter_by(user_id=target_id)} == {
+        season.id
+    }
+    season_board = client.get(
+        f"/api/leaderboards/?mode=overall&period=all_time&season_id={season.id}"
+    )
+    assert season_board.status_code == 200, season_board.text
+    season_owner = next(
+        row for row in season_board.json()["items"] if row["username"] == "1umermughal"
+    )
+    assert season_owner["wpm"] == pytest.approx(created[0][0]["adjusted_wpm"], abs=0.1)
 
 
 def test_eligibility_changes_are_audited_and_affect_public_rankings(client, db):
