@@ -1,3 +1,4 @@
+import { apiAssetUrl } from "../api/client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Trophy, Zap, RefreshCw, X, Clock, Target, BarChart3, Crown, CalendarDays, Languages, Medal, Sparkles, Bot } from "lucide-react";
@@ -44,7 +45,7 @@ function Avatar({ username, avatar_url, size = 32 }: { username: string; avatar_
   if (avatar_url) {
     return (
       <img
-        src={avatar_url}
+        src={apiAssetUrl(avatar_url) ?? undefined}
         alt={username}
         className="rounded-full object-cover shrink-0"
         style={{ width: size, height: size }}
@@ -874,4 +875,3 @@ function PlayerProfileDialog({
     </GlassModal>
   );
 }
-

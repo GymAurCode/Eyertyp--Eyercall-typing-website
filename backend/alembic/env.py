@@ -39,6 +39,11 @@ _E5_PREDECESSOR_SCHEMA_OMISSIONS = {
     "missing foreign key leaderboard_entries.bot_id -> bot_profiles.id",
     "missing foreign key test_results.competition_approved_by -> users.id",
     "missing check constraint ck_leaderboard_entries_participant",
+    # Added by the profile picture migration (c9d0e1f2a3b4), which runs after
+    # this pre-e5 stamp and creates them.
+    "missing column users.avatar_image",
+    "missing column users.avatar_mime",
+    "missing column users.avatar_version",
 }
 
 

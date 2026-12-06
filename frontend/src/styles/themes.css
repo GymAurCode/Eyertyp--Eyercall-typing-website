@@ -282,10 +282,42 @@ html[data-themed] .test-wrap > .card {
   }
 }
 
-.profile-page .profile-rank-card,
-.profile-page .profile-best-card {
-  min-height: 0;
-  padding: 9px 12px !important;
+/* One compact table replaces the eight rank cards and eight best-score cards. */
+.profile-bests { padding: 10px 12px !important; }
+
+.profile-bests__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.profile-bests__table th {
+  padding: 2px 6px 5px;
+  color: var(--text-subtle);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.profile-bests__table td {
+  padding: 4px 6px;
+  border-top: 1px solid var(--card-border);
+  color: var(--sub);
+}
+
+.profile-bests__table th:first-child,
+.profile-bests__table td:first-child { padding-left: 0; }
+
+.profile-bests__table th:last-child,
+.profile-bests__table td:last-child { padding-right: 0; }
+
+.profile-bests__table tbody tr:hover td { background: var(--surface-hover); }
+
+.profile-bests__percentile {
+  margin-left: 6px;
+  color: var(--text-subtle);
+  font-size: 10px;
 }
 
 .profile-heatmap {
@@ -329,6 +361,119 @@ html[data-themed] .test-wrap > .card {
 }
 
 .profile-header__stats > div { min-width: 64px; }
+
+.profile-avatar {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+}
+
+.profile-avatar__frame {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.profile-avatar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-avatar__edit {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--main);
+  cursor: pointer;
+}
+
+.profile-avatar__edit:hover { border-color: var(--accent); color: var(--accent); }
+.profile-avatar__edit:disabled { opacity: 0.5; cursor: progress; }
+
+.profile-avatar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.profile-avatar__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sub);
+  font-size: 10px;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+.profile-avatar__action:hover { color: var(--accent); }
+.profile-avatar__action:disabled { opacity: 0.6; cursor: progress; }
+.profile-avatar__error { color: var(--incorrect); font-size: 10px; }
+
+/* Ten history rows per page, slim enough to scan without scrolling. */
+.profile-history-row .stat-value,
+.profile-bests__table .stat-value {
+  font-size: 12.5px;
+  line-height: 1;
+}
+
+.profile-history-row {
+  min-height: 26px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+@media (min-width: 768px) {
+  .profile-history-row {
+    min-height: 26px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+}
+
+.profile-history-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 11px;
+}
+
+.profile-history-pager__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.profile-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 11px;
+}
 
 .profile-stat-label {
   margin-top: 1px;

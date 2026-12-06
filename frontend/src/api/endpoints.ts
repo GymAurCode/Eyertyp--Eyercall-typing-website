@@ -128,6 +128,12 @@ export const statsApi = {
 // --- users / profile ---
 export const usersApi = {
   profile: (username: string) => api.get<ProfileResponse>(`/api/users/${encodeURIComponent(username)}`),
+  uploadAvatar: (file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return api.post<User>("/api/users/me/avatar", body);
+  },
+  removeAvatar: () => api.delete<User>("/api/users/me/avatar"),
 };
 
 // --- players (leaderboard panel) ---

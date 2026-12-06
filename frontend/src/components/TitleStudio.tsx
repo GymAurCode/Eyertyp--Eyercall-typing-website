@@ -1,3 +1,4 @@
+import { apiAssetUrl } from "../api/client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Check,
@@ -152,7 +153,7 @@ function UserTitlePreview({
   return (
     <div className="flex min-w-0 items-center gap-2 rounded-[var(--radius)] border border-[var(--glass-border)] bg-[var(--surface)] px-3 py-2">
       {avatarUrl ? (
-        <img src={avatarUrl} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+        <img src={apiAssetUrl(avatarUrl) ?? undefined} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
       ) : (
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[10px] font-bold text-[var(--accent)]">
           {username.charAt(0).toUpperCase()}

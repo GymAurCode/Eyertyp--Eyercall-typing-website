@@ -10,9 +10,9 @@ import {
   Target,
 } from "lucide-react";
 import {
-  Area,
-  AreaChart,
   CartesianGrid,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -434,6 +434,22 @@ function MonthlyProgress({
       ? (wpmChange / firstWpm) * 100
       : null;
   const metricHasData = points.some((point) => point[metric] !== null);
+  // Round WPM bounds and ticks to multiples of five so the axis stays legible
+  // instead of showing recharts' rounded interpolated values.
+  const wpmAxis = useMemo(() => {
+    const values = points
+      .map((point) => point.wpm)
+      .filter((value): value is number => value !== null);
+    if (values.length === 0) return { domain: [0, 100] as [number, number], ticks: [0, 25, 50, 75, 100] };
+    const low = Math.max(0, Math.floor((Math.min(...values) - 5) / 5) * 5);
+    const high = Math.ceil((Math.max(...values) + 5) / 5) * 5;
+    const span = high - low;
+    const step = span <= 40 ? 5 : span <= 90 ? 10 : 20;
+    const ticks: number[] = [];
+    for (let value = low; value <= high; value += step) ticks.push(value);
+    return { domain: [low, high] as [number, number], ticks };
+  }, [points]);
+  const accuracyTicks = [0, 20, 40, 60, 80, 100];
   const monthLabel = formatDateKey(`${selectedMonth}-01`, {
     month: "long",
     year: "numeric",
@@ -519,13 +535,7 @@ function MonthlyProgress({
       {metricHasData ? (
         <div className="dashboard-chart" role="img" aria-label={`${metric === "wpm" ? "WPM" : "Accuracy"} trend for ${monthLabel}`}>
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={points} margin={{ top: 10, right: 12, bottom: 0, left: -18 }}>
-              <defs>
-                <linearGradient id="dashboard-progress-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={stroke} stopOpacity={0.24} />
-                  <stop offset="90%" stopColor={stroke} stopOpacity={0.015} />
-                </linearGradient>
-              </defs>
+            <LineChart data={points} margin={{ top: 10, right: 12, bottom: 0, left: -18 }}>
               <CartesianGrid
                 vertical={false}
                 stroke="var(--border)"
@@ -533,7 +543,7 @@ function MonthlyProgress({
               />
               <XAxis
                 dataKey="day"
-                interval={Math.max(0, Math.ceil(points.length / 7) - 1)}
+                interval={Math.max(0, Math.ceil(points.length / 10) - 1)}
                 tick={{ fill: "var(--text-subtle)", fontSize: 11 }}
                 tickLine={false}
                 axisLine={false}
@@ -541,10 +551,12 @@ function MonthlyProgress({
               />
               <YAxis
                 width={48}
-                domain={metric === "accuracy" ? [0, 100] : ["auto", "auto"]}
+                domain={metric === "accuracy" ? [0, 100] : wpmAxis.domain}
+                ticks={metric === "accuracy" ? accuracyTicks : wpmAxis.ticks}
                 tick={{ fill: "var(--text-subtle)", fontSize: 11 }}
                 tickLine={false}
                 axisLine={false}
+                allowDecimals={false}
                 tickFormatter={(value: number) =>
                   metric === "accuracy" ? `${value}%` : String(value)
                 }
@@ -553,17 +565,20 @@ function MonthlyProgress({
                 content={<MonthlyChartTooltip metric={metric} />}
                 cursor={{ stroke: "var(--text-muted)", strokeDasharray: "3 4" }}
               />
-              <Area
-                type="monotone"
+              {/* Straight segments between the days that have tests, so the line
+                  reads like a real trend instead of a smoothed approximation.
+                  Days without a saved test are bridged rather than cutting it. */}
+              <Line
+                type="linear"
                 dataKey={metric}
                 stroke={stroke}
-                strokeWidth={2.5}
-                fill="url(#dashboard-progress-fill)"
-                connectNulls={false}
+                strokeWidth={2}
+                dot={{ r: 2.5, fill: stroke, strokeWidth: 0 }}
                 activeDot={{ r: 4, strokeWidth: 0, fill: stroke }}
+                connectNulls
                 isAnimationActive={false}
               />
-            </AreaChart>
+            </LineChart>
           </ResponsiveContainer>
         </div>
       ) : (

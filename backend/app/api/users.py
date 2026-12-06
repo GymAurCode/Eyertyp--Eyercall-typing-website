@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -33,12 +33,117 @@ def _equipped_title(db: Session, user_id: str) -> dict | None:
     return active_equipped_titles(db, [user_id]).get(user_id)
 
 
-@router.get("/me", response_model=UserOut)
-def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def _user_payload(db: Session, user: User) -> UserOut:
     payload = UserOut.model_validate(user)
     raw_title = _equipped_title(db, user.id)
     payload.title = TitleVisualOut.model_validate(raw_title) if raw_title else None
     return payload
+
+
+@router.get("/me", response_model=UserOut)
+def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _user_payload(db, user)
+
+
+# ---------------------------------------------------------------------------
+# Profile picture
+# ---------------------------------------------------------------------------
+
+MAX_AVATAR_BYTES = 1024 * 1024
+
+
+def _avatar_mime(data: bytes) -> str | None:
+    """Sniff the image type from its magic bytes; the declared type is not trusted."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    return None
+
+
+def _avatar_url(user: User) -> str:
+    return f"/api/users/{user.username}/avatar?v={user.avatar_version}"
+
+
+@router.post("/me/avatar", response_model=UserOut)
+async def upload_avatar(
+    file: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    data = await file.read(MAX_AVATAR_BYTES + 1)
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Choose an image to upload.")
+    if len(data) > MAX_AVATAR_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="Profile pictures must be 1 MB or smaller.",
+        )
+    mime = _avatar_mime(data)
+    if mime is None:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Upload a PNG, JPEG, WebP or GIF image.",
+        )
+
+    user.avatar_image = data
+    user.avatar_mime = mime
+    user.avatar_version = (user.avatar_version or 0) + 1
+    user.avatar_url = _avatar_url(user)
+    db.commit()
+    db.refresh(user)
+    return _user_payload(db, user)
+
+
+@router.delete("/me/avatar", response_model=UserOut)
+def remove_avatar(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    user.avatar_image = None
+    user.avatar_mime = None
+    user.avatar_url = None
+    user.avatar_version = (user.avatar_version or 0) + 1
+    db.commit()
+    db.refresh(user)
+    return _user_payload(db, user)
+
+
+def _avatar_response(user: User, cache: str) -> Response:
+    if not user.avatar_image:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No profile picture")
+    return Response(
+        content=bytes(user.avatar_image),
+        media_type=user.avatar_mime or "application/octet-stream",
+        headers={
+            "Cache-Control": cache,
+            "Content-Disposition": "inline",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.get("/me/avatar")
+def my_avatar(user: User = Depends(get_current_user)):
+    return _avatar_response(user, "private, max-age=0, must-revalidate")
+
+
+@router.get("/{username}/avatar")
+def user_avatar(
+    username: str,
+    v: str | None = Query(None),
+    db: Session = Depends(get_db),
+):
+    user = db.query(User).filter(User.username == username).first()
+    if user is None or not user.avatar_image:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No profile picture")
+    return _avatar_response(
+        user,
+        "public, max-age=31536000, immutable"
+        if v is not None
+        else "public, max-age=300",
+    )
 
 
 @router.get("/{username}", response_model=ProfileOut)

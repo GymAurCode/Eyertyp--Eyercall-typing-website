@@ -15,18 +15,20 @@ import {
 import {
   Award,
   User,
-  Trophy,
   Zap,
   Target,
   TrendingUp,
   BarChart3,
-  Filter,
   ChevronLeft,
   ChevronRight,
   Calendar,
+  Camera,
+  Trash2,
+  Trophy,
   Activity,
 } from "lucide-react";
-import { statsApi, testApi } from "../api/endpoints";
+import { usersApi, statsApi, testApi } from "../api/endpoints";
+import { apiAssetUrl } from "../api/client";
 import { useAuthStore } from "../stores/authStore";
 import { useThemeChart, withAlpha } from "../components/test/useThemeChart";
 import {
@@ -75,15 +77,6 @@ function configLabel(mode: string, ds: number | null, wc: number | null): string
   return mode;
 }
 
-const PERIOD_OPTIONS = [
-  { value: "day", label: "Last Day" },
-  { value: "week", label: "Last Week" },
-  { value: "month", label: "Last Month" },
-  { value: "3months", label: "Last 3 Months" },
-  { value: "6months", label: "Last 6 Months" },
-  { value: "year", label: "Last Year" },
-];
-
 const SORT_OPTIONS = [
   { value: "newest", label: "Newest" },
   { value: "oldest", label: "Oldest" },
@@ -98,6 +91,8 @@ const HEATMAP_PERIODS = [
   { value: "6months", label: "6 Months" },
   { value: "year", label: "12 Months" },
 ];
+
+const PAGE_SIZE = 10;
 
 // ---------------------------------------------------------------------------
 // Tooltip style for all charts
@@ -128,20 +123,91 @@ function Skeleton({ className = "" }: { className?: string }) {
 // Profile Header
 // ---------------------------------------------------------------------------
 
-function ProfileHeader({ profile }: { profile: AnalyticsResponse["profile"] }) {
+function ProfileHeader({
+  profile,
+  avatarUrl,
+  onAvatarChange,
+}: {
+  profile: AnalyticsResponse["profile"];
+  avatarUrl: string | null;
+  onAvatarChange: (url: string | null) => void;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const pick = () => fileRef.current?.click();
+
+  const upload = async (file: File) => {
+    setError(null);
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
+      setError("Use a PNG, JPEG, WebP or GIF image.");
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      setError("Images must be 1 MB or smaller.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const updated = await usersApi.uploadAvatar(file);
+      onAvatarChange(updated.avatar_url);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const remove = async () => {
+    setError(null);
+    setUploading(true);
+    try {
+      const updated = await usersApi.removeAvatar();
+      onAvatarChange(updated.avatar_url);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const src = apiAssetUrl(avatarUrl);
+
   return (
     <div className={`card profile-header ${profilePrestigeClass(profile.title)}`.trim()}>
       <ProfilePrestigeAura title={profile.title} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-            style={{ background: "var(--gradient)" }}
-          >
-            {profile.avatar_url ? (
-              <img src={profile.avatar_url} alt="" className="h-11 w-11 rounded-full object-cover" />
-            ) : (
-              <User size={19} className="text-white" />
-            )}
+          <div className="profile-avatar">
+            <div className="profile-avatar__frame" style={{ background: "var(--gradient)" }}>
+              {src ? (
+                <img src={src} alt={`${profile.username} profile picture`} className="profile-avatar__img" />
+              ) : (
+                <User size={19} className="text-white" aria-hidden="true" />
+              )}
+            </div>
+            <button
+              type="button"
+              className="profile-avatar__edit"
+              onClick={pick}
+              disabled={uploading}
+              aria-label={src ? "Change profile picture" : "Upload profile picture"}
+              title={src ? "Change profile picture" : "Upload profile picture"}
+            >
+              <Camera size={12} aria-hidden="true" />
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void upload(file);
+              }}
+            />
           </div>
           <div className="min-w-0">
             <div className="profile-name-row">
@@ -155,6 +221,21 @@ function ProfileHeader({ profile }: { profile: AnalyticsResponse["profile"] }) {
                 Joined {fmtDate(profile.created_at)}
               </p>
             )}
+            <div className="profile-avatar__actions">
+              <button type="button" className="profile-avatar__action" onClick={pick} disabled={uploading}>
+                {uploading ? "Uploading…" : src ? "Change photo" : "Add photo"}
+              </button>
+              {src && !uploading && (
+                <button type="button" className="profile-avatar__action" onClick={() => void remove()}>
+                  <Trash2 size={10} aria-hidden="true" /> Remove
+                </button>
+              )}
+              {error && (
+                <span className="profile-avatar__error" role="alert">
+                  {error}
+                </span>
+              )}
+            </div>
           </div>
         </div>
         <div className="profile-header__stats">
@@ -183,80 +264,121 @@ function ProfileHeader({ profile }: { profile: AnalyticsResponse["profile"] }) {
 }
 
 // ---------------------------------------------------------------------------
-// Leaderboard Ranks
+// Personal bests (best result and all-time rank per configuration)
 // ---------------------------------------------------------------------------
 
-function LeaderboardRanks({ ranks }: { ranks: AnalyticsResponse["leaderboard_ranks"] }) {
+function configKey(mode: string, seconds: number | null, words: number | null): string {
+  return `${mode}|${seconds ?? ""}|${words ?? ""}`;
+}
+
+function configSortKey(mode: string, seconds: number | null, words: number | null): number {
+  return (mode === "time" ? 0 : 1) * 100000 + (seconds ?? words ?? 0);
+}
+
+function PersonalBests({
+  ranks,
+  bests,
+}: {
+  ranks: AnalyticsResponse["leaderboard_ranks"];
+  bests: AnalyticsResponse["mode_bests"];
+}) {
+  const rows = useMemo(() => {
+    const merged = new Map<
+      string,
+      {
+        mode: string;
+        seconds: number | null;
+        words: number | null;
+        wpm: number | null;
+        accuracy: number | null;
+        rank: number | null;
+        totalPlayers: number;
+      }
+    >();
+
+    for (const b of bests) {
+      merged.set(configKey(b.mode, b.duration_seconds, b.word_count), {
+        mode: b.mode,
+        seconds: b.duration_seconds,
+        words: b.word_count,
+        wpm: b.wpm,
+        accuracy: b.accuracy,
+        rank: null,
+        totalPlayers: 0,
+      });
+    }
+    for (const r of ranks) {
+      const key = configKey(r.mode, r.duration_seconds, r.word_count);
+      const existing = merged.get(key);
+      if (existing) {
+        existing.rank = r.rank;
+        existing.totalPlayers = r.total_players;
+      } else {
+        merged.set(key, {
+          mode: r.mode,
+          seconds: r.duration_seconds,
+          words: r.word_count,
+          wpm: null,
+          accuracy: null,
+          rank: r.rank,
+          totalPlayers: r.total_players,
+        });
+      }
+    }
+
+    return [...merged.values()].sort(
+      (x, y) =>
+        configSortKey(x.mode, x.seconds, x.words) - configSortKey(y.mode, y.seconds, y.words),
+    );
+  }, [ranks, bests]);
+
+  if (rows.length === 0) return null;
+
   return (
     <div className="mb-6">
       <h2 className="text-sm font-semibold uppercase tracking-wider mb-3 flex items-center gap-2" style={{ color: "var(--sub)" }}>
         <Trophy size={14} />
-        All-Time Leaderboards
+        Personal bests
       </h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
-        {ranks.map((r) => (
-          <div key={`${r.mode}-${r.duration_seconds ?? ""}-${r.word_count ?? ""}`} className="card profile-rank-card text-center">
-            <div className="text-[10px] uppercase tracking-wider mb-1" style={{ color: "var(--sub)" }}>
-              {configLabel(r.mode, r.duration_seconds, r.word_count)}
-            </div>
-            {r.rank != null ? (
-              <>
-                <div className="stat-value text-base" style={{ color: "var(--main)" }}>
-                  #{r.rank.toLocaleString()}
-                </div>
-                <div className="text-[10px]" style={{ color: "var(--sub)" }}>
-                  Top {r.percentile != null ? `${r.percentile}%` : "—"}
-                </div>
-              </>
-            ) : (
-              <div className="text-xs" style={{ color: "var(--sub)" }}>Not ranked</div>
-            )}
-          </div>
-        ))}
+      <div className="card profile-bests">
+        <table className="profile-bests__table">
+          <thead>
+            <tr>
+              <th scope="col">Mode</th>
+              <th scope="col" className="text-right">Best WPM</th>
+              <th scope="col" className="text-right">Acc</th>
+              <th scope="col" className="text-right">All-time rank</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={configKey(row.mode, row.seconds, row.words)}>
+                <td>{configLabel(row.mode, row.seconds, row.words)}</td>
+                <td className="text-right stat-value" style={{ color: "var(--main)" }}>
+                  {row.wpm != null ? Math.round(row.wpm) : "—"}
+                </td>
+                <td className="text-right">
+                  {row.accuracy != null ? `${row.accuracy.toFixed(0)}%` : "—"}
+                </td>
+                <td className="text-right">
+                  {row.rank != null ? (
+                    <>
+                      #{row.rank.toLocaleString()}
+                      {row.totalPlayers > 0 && (
+                        <span className="profile-bests__percentile">
+                          of {row.totalPlayers.toLocaleString()}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span style={{ color: "var(--sub)" }}>Not ranked</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Mode Best Scores
-// ---------------------------------------------------------------------------
-
-function ModeBests({ bests }: { bests: AnalyticsResponse["mode_bests"] }) {
-  const timeBests = bests.filter((b) => b.mode === "time");
-  const wordBests = bests.filter((b) => b.mode === "words");
-
-  const renderCard = (b: AnalyticsResponse["mode_bests"][0]) => (
-    <div key={`${b.mode}-${b.duration_seconds ?? ""}-${b.word_count ?? ""}`}
-      className="card profile-best-card text-center"
-    >
-      <div className="text-[10px] uppercase tracking-wider mb-1" style={{ color: "var(--sub)" }}>
-        {configLabel(b.mode, b.duration_seconds, b.word_count)}
-      </div>
-      <div className="stat-value text-lg" style={{ color: "var(--main)" }}>
-        {Math.round(b.wpm)}
-      </div>
-      <div className="text-[10px]" style={{ color: "var(--sub)" }}>
-        WPM · {b.accuracy.toFixed(0)}%
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="mb-6">
-      <h2 className="text-sm font-semibold uppercase tracking-wider mb-3 flex items-center gap-2" style={{ color: "var(--sub)" }}>
-        <Zap size={14} />
-        Mode Bests
-      </h2>
-      <div className="grid grid-cols-2 sm:grid-cols-8 gap-2">
-        {timeBests.length > 0 && timeBests.map(renderCard)}
-        {wordBests.length > 0 && wordBests.map(renderCard)}
-      </div>
-      {bests.length === 0 && (
-        <div className="card text-center py-4 text-xs" style={{ color: "var(--sub)" }}>
-          No results yet
-        </div>
-      )}
     </div>
   );
 }
@@ -458,35 +580,28 @@ function ActivityHeatmap({
 // ---------------------------------------------------------------------------
 
 function SummaryStats({ summary }: { summary: AnalyticsResponse["summary"] }) {
-  const rows: [string, string, string][] = [
-    ["Avg WPM", String(summary.avg_wpm), "best_wpm"],
-    ["Best WPM", String(summary.best_wpm), "main"],
-    ["Avg Raw WPM", String(summary.avg_raw_wpm), "main"],
-    ["Best Raw WPM", String(summary.best_raw_wpm), "main"],
-    ["Avg Accuracy", `${summary.avg_accuracy}%`, "main"],
-    ["Best Accuracy", `${summary.best_accuracy}%`, "main"],
-    ["Avg Consistency", `${summary.avg_consistency}%`, "main"],
-    ["Best Consistency", `${summary.best_consistency}%`, "main"],
-    ["Last 10 Avg WPM", String(summary.last_10_avg_wpm), "accent"],
-    ["Last 10 Avg Accuracy", `${summary.last_10_avg_accuracy}%`, "accent"],
-    ["Estimated Words", summary.estimated_words.toLocaleString(), "main"],
-    ["Time Typing", summary.total_time_formatted, "main"],
-    ["Tests", String(summary.total_tests), "main"],
-    ["Errors", String(summary.total_errors), "main"],
+  // Only the figures the header and the personal-best table do not already
+  // show; the dashboard carries the full breakdown.
+  const rows: [string, string, boolean][] = [
+    ["Avg WPM", String(summary.avg_wpm), false],
+    ["Avg Acc", `${summary.avg_accuracy}%`, false],
+    ["Best Acc", `${summary.best_accuracy}%`, false],
+    ["Consistency", `${summary.avg_consistency}%`, false],
+    ["Last 10 WPM", String(summary.last_10_avg_wpm), true],
+    ["Errors", String(summary.total_errors), false],
   ];
 
   return (
     <div className="mb-6">
-      <h2 className="text-sm font-semibold uppercase tracking-wider mb-3 flex items-center gap-2" style={{ color: "var(--sub)" }}>
-        <BarChart3 size={14} />
-        Summary
-      </h2>
       <div className="card profile-summary">
         <div className="profile-summary__grid">
-          {rows.map(([label, value, colorKey]) => (
+          {rows.map(([label, value, accent]) => (
             <div key={label} className="profile-summary__row">
               <span className="profile-summary__label">{label}</span>
-              <span className="stat-value profile-summary__value" style={{ color: colorKey === "accent" ? "var(--accent)" : "var(--main)" }}>
+              <span
+                className="stat-value profile-summary__value"
+                style={{ color: accent ? "var(--accent)" : "var(--main)" }}
+              >
                 {value}
               </span>
             </div>
@@ -496,6 +611,7 @@ function SummaryStats({ summary }: { summary: AnalyticsResponse["summary"] }) {
     </div>
   );
 }
+
 
 // ---------------------------------------------------------------------------
 // Charts
@@ -711,7 +827,7 @@ function TestHistoryTable({
 
       <div className="card profile-history overflow-hidden p-0">
         {/* Header - desktop */}
-        <div className="profile-history-grid hidden md:grid gap-2 px-4 py-2.5 text-[10px] uppercase tracking-wider"
+        <div className="profile-history-grid hidden md:grid gap-2 px-4 py-1.5 text-[10px] uppercase tracking-wider"
           style={{ color: "var(--sub)", borderBottom: "1px solid var(--card-border)" }}
         >
           <div>Mode</div>
@@ -724,20 +840,20 @@ function TestHistoryTable({
         </div>
 
         {loading && (
-          <div className="p-4 space-y-3">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="flex gap-3">
-                <Skeleton className="w-12 h-4" />
-                <Skeleton className="w-10 h-4" />
-                <Skeleton className="w-10 h-4" />
-                <Skeleton className="w-12 h-4" />
+          <div className="space-y-0 p-2">
+            {Array.from({ length: 10 }, (_, i) => (
+              <div key={i} className="profile-history-row flex items-center gap-3 px-2">
+                <Skeleton className="h-3 w-12" />
+                <Skeleton className="h-3 w-10" />
+                <Skeleton className="h-3 w-10" />
+                <Skeleton className="h-3 w-12" />
               </div>
             ))}
           </div>
         )}
 
         {!loading && data.length === 0 && (
-          <div className="py-12 text-center text-sm" style={{ color: "var(--sub)" }}>
+          <div className="py-10 text-center text-sm" style={{ color: "var(--sub)" }}>
             No test results found
           </div>
         )}
@@ -745,20 +861,20 @@ function TestHistoryTable({
         {!loading && data.map((r) => (
           <div
             key={r.id}
-            className="profile-history-grid grid gap-1 md:gap-2 px-4 py-2.5 items-center text-sm transition-colors hover:bg-white/[0.02]"
+            className="profile-history-row profile-history-grid grid gap-1 md:gap-2 px-4 items-center transition-colors hover:bg-white/[0.02]"
             style={{ borderBottom: "1px solid var(--card-border)" }}
           >
             {/* Mobile layout */}
-            <div className="md:hidden flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded" style={{ background: "var(--card-border)", color: "var(--sub)" }}>
+            <div className="md:hidden flex items-center justify-between gap-3 text-[11px]">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px]" style={{ background: "var(--card-border)", color: "var(--sub)" }}>
                   {modeLabel(r.mode, r.duration_seconds, r.word_count)}
                 </span>
-                <span className="stat-value shrink-0 text-base" style={{ color: "var(--main)" }}>
+                <span className="stat-value shrink-0 text-xs" style={{ color: "var(--main)" }}>
                   {r.adjusted_wpm.toFixed(1)}
                 </span>
-                <span className="shrink-0 text-xs" style={{ color: "var(--sub)" }}>
-                  {r.accuracy.toFixed(1)}%
+                <span className="shrink-0" style={{ color: "var(--sub)" }}>
+                  {r.accuracy.toFixed(0)}%
                 </span>
               </div>
               <span className="shrink-0 whitespace-nowrap text-[10px]" style={{ color: "var(--sub)" }}>
@@ -769,55 +885,61 @@ function TestHistoryTable({
             <div className="hidden md:block text-[11px]" style={{ color: "var(--sub)" }}>
               {modeLabel(r.mode, r.duration_seconds, r.word_count)}
             </div>
-            <div className="hidden md:block text-right stat-value text-sm" style={{ color: "var(--main)" }}>
+            <div className="hidden md:block text-right stat-value text-xs" style={{ color: "var(--main)" }}>
               {r.adjusted_wpm.toFixed(1)}
             </div>
-            <div className="hidden md:block text-right text-xs" style={{ color: "var(--sub)" }}>
+            <div className="hidden md:block text-right text-[11px]" style={{ color: "var(--sub)" }}>
               {r.raw_wpm.toFixed(1)}
             </div>
-            <div className="hidden md:block text-right text-xs" style={{ color: "var(--sub)" }}>
+            <div className="hidden md:block text-right text-[11px]" style={{ color: "var(--sub)" }}>
               {r.accuracy.toFixed(1)}%
             </div>
-            <div className="hidden md:block text-right text-xs" style={{ color: "var(--sub)" }}>
+            <div className="hidden md:block text-right text-[11px]" style={{ color: "var(--sub)" }}>
               {r.consistency.toFixed(1)}%
             </div>
             <div className="hidden md:block text-right text-[10px]" style={{ color: "var(--sub)" }}>
               {r.correct_chars}/{r.incorrect_chars}/{r.extra_chars}/{r.missed_chars}
             </div>
-            <div className="hidden md:block text-right text-[10px]" style={{ color: "var(--sub)" }}>
-              {fmtDate(r.created_at)}
-              <br />
-              {fmtTime(r.created_at)}
+            <div className="hidden md:block whitespace-nowrap text-right text-[10px]" style={{ color: "var(--sub)" }}>
+              {fmtDate(r.created_at)} · {fmtTime(r.created_at)}
             </div>
           </div>
         ))}
       </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 mt-4">
+      {/* Pagination: ten rows per page. */}
+      <div className="profile-history-pager">
+        <span style={{ color: "var(--sub)" }}>
+          {total === 0
+            ? "No tests"
+            : `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total.toLocaleString()}`}
+        </span>
+        <div className="profile-history-pager__controls">
           <button
+            type="button"
             onClick={() => onPageChange(page - 1)}
-            disabled={page <= 1}
+            disabled={page <= 1 || loading}
             className="pill pill-inactive text-xs disabled:opacity-30"
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={13} aria-hidden="true" /> Prev
           </button>
           <span className="text-xs" style={{ color: "var(--sub)" }}>
-            {page} / {totalPages}
+            {Math.min(page, totalPages)} / {Math.max(totalPages, 1)}
           </span>
           <button
+            type="button"
             onClick={() => onPageChange(page + 1)}
-            disabled={page >= totalPages}
+            disabled={page >= totalPages || loading}
             className="pill pill-inactive text-xs disabled:opacity-30"
           >
-            <ChevronRight size={14} />
+            Next <ChevronRight size={13} aria-hidden="true" />
           </button>
         </div>
-      )}
+      </div>
     </div>
   );
 }
+
 
 // ---------------------------------------------------------------------------
 // Main Page
@@ -831,10 +953,11 @@ export default function ProfilePage() {
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
   const [analyticsError, setAnalyticsError] = useState<string | null>(null);
 
-  // Filter state
-  const [period, setPeriod] = useState<string>("3months");
+  // Global mode filter for every analytics block below.
   const [modeFilter, setModeFilter] = useState<string>("");
   const [heatmapPeriod, setHeatmapPeriod] = useState("3months");
+  // Optimistic copy of the avatar so an upload shows immediately.
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.avatar_url ?? null);
 
   // History state
   const [history, setHistory] = useState<HistoryResponse | null>(null);
@@ -865,7 +988,7 @@ export default function ProfilePage() {
     try {
       const res = await testApi.history({
         page: historyPage,
-        page_size: 25,
+        page_size: PAGE_SIZE,
         mode: historyMode || undefined,
         sort: historySort,
       });
@@ -877,19 +1000,31 @@ export default function ProfilePage() {
     }
   }, [historyPage, historySort, historyMode]);
 
+  // Depend on the signed-in id, not the whole user object: refreshing the
+  // avatar writes a new user object and must not re-fetch the statistics.
+  const userId = user?.id;
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     void fetchAnalytics();
-  }, [fetchAnalytics, user]);
+  }, [fetchAnalytics, userId]);
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     void fetchHistory();
-  }, [fetchHistory, user]);
+  }, [fetchHistory, userId]);
 
-  // Sync period filter to heatmap
+  // The upload response is authoritative; mirror it everywhere the avatar shows.
+  const changeAvatar = useCallback((url: string | null) => {
+    setAvatarUrl(url);
+    setAnalytics((prev) =>
+      prev ? { ...prev, profile: { ...prev.profile, avatar_url: url } } : prev,
+    );
+    const current = useAuthStore.getState().user;
+    if (current) useAuthStore.getState().setUser({ ...current, avatar_url: url });
+  }, []);
+
   useEffect(() => {
-    setHeatmapPeriod(period);
-  }, [period]);
+    if (analytics) setAvatarUrl(analytics.profile.avatar_url);
+  }, [analytics]);
 
   if (!user) {
     return (
@@ -949,43 +1084,36 @@ export default function ProfilePage() {
       {/* Dashboard */}
       {!analyticsLoading && !analyticsError && analytics && analytics.profile.total_tests > 0 && (
         <>
-          <ProfileHeader profile={analytics.profile} />
-          <LeaderboardRanks ranks={analytics.leaderboard_ranks} />
-          <ModeBests bests={analytics.mode_bests} />
+          <ProfileHeader
+            profile={analytics.profile}
+            avatarUrl={avatarUrl}
+            onAvatarChange={changeAvatar}
+          />
+          <PersonalBests
+            ranks={analytics.leaderboard_ranks}
+            bests={analytics.mode_bests}
+          />
           <ActivityHeatmap
             heatmap={analytics.heatmap}
             period={heatmapPeriod}
             onPeriodChange={setHeatmapPeriod}
           />
 
-          {/* Period filter */}
-          <div className="mb-6">
-            <h2 className="text-sm font-semibold uppercase tracking-wider mb-3 flex items-center gap-2" style={{ color: "var(--sub)" }}>
-              <Filter size={14} />
-              Filters
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {PERIOD_OPTIONS.map((p) => (
-                <button
-                  key={p.value}
-                  onClick={() => setPeriod(p.value)}
-                  className={`pill text-xs ${period === p.value ? "pill-active" : "pill-inactive"}`}
-                >
-                  {p.label}
-                </button>
-              ))}
-              <span className="mx-1 h-5 w-px self-center" style={{ background: "var(--card-border)" }} />
-              <select
-                value={modeFilter}
-                onChange={(e) => setModeFilter(e.target.value)}
-                className="pill pill-inactive text-xs"
-                style={{ appearance: "auto" }}
-              >
-                <option value="">All Modes</option>
-                <option value="time">Time</option>
-                <option value="words">Words</option>
-              </select>
-            </div>
+          {/* One mode switch drives every analytics block: no duplicate period pills,
+              because the activity heatmap has its own range control. */}
+          <div className="profile-filter-row">
+            <span style={{ color: "var(--sub)" }}>Showing</span>
+            <select
+              value={modeFilter}
+              onChange={(e) => setModeFilter(e.target.value)}
+              className="pill pill-inactive text-xs"
+              style={{ appearance: "auto" }}
+              aria-label="Filter statistics by mode"
+            >
+              <option value="">All modes</option>
+              <option value="time">Time</option>
+              <option value="words">Words</option>
+            </select>
           </div>
 
           <SummaryStats summary={analytics.summary} />

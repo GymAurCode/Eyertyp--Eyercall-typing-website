@@ -1,3 +1,4 @@
+import { apiAssetUrl } from "../api/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import ThemeLogo from "./ThemeLogo";
@@ -102,7 +103,7 @@ function Avatar({ username, avatarUrl }: { username: string; avatarUrl: string |
   if (avatarUrl) {
     return (
       <span className="navbar-avatar">
-        <img src={avatarUrl} alt="" />
+        <img src={apiAssetUrl(avatarUrl) ?? undefined} alt="" />
       </span>
     );
   }

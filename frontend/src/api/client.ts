@@ -28,6 +28,16 @@ const STORAGE_KEYS = {
   refresh: "typeforge.refresh_token",
 };
 
+/**
+ * Resolve a server-provided asset path (for example an uploaded avatar) against
+ * the API origin. Absolute URLs and data/blob URIs are returned unchanged.
+ */
+export function apiAssetUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  return `${API_BASE}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 export function getAccessToken(): string | null {
   return localStorage.getItem(STORAGE_KEYS.access);
 }
@@ -67,11 +77,15 @@ async function refreshAccessToken(): Promise<string> {
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = "GET", body, headers = {}, auth = true, signal } = options;
+  const isFormBody = typeof FormData !== "undefined" && body instanceof FormData;
+  const payload =
+    body === undefined ? undefined : isFormBody ? (body as FormData) : JSON.stringify(body);
 
   const finalHeaders: Record<string, string> = {
     ...headers,
   };
-  if (body !== undefined) finalHeaders["Content-Type"] = "application/json";
+  // FormData must set its own multipart boundary.
+  if (body !== undefined && !isFormBody) finalHeaders["Content-Type"] = "application/json";
   if (auth) {
     const token = getAccessToken();
     if (token) finalHeaders["Authorization"] = `Bearer ${token}`;
@@ -80,7 +94,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   let res = await fetch(`${API_BASE}${path}`, {
     method,
     headers: finalHeaders,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: payload,
     signal,
   });
 
@@ -94,7 +108,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       res = await fetch(`${API_BASE}${path}`, {
         method,
         headers: finalHeaders,
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: payload,
         signal,
       });
     } catch {
