@@ -185,6 +185,19 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+@media (max-width: 460px) {
+  /* Phones: the panel becomes a wide sheet under the bar instead of hanging
+     off the right edge of the account button. */
+  .lg-menu.lg-account-menu {
+    position: fixed;
+    top: calc(var(--navbar-height) + var(--space-4));
+    left: var(--space-3);
+    right: var(--space-3);
+    width: auto;
+    max-height: calc(100dvh - var(--navbar-height) - var(--space-6));
+  }
+}
+
 @media (max-width: 440px) {
   .navbar-theme-picker__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

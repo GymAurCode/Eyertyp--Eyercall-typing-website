@@ -9,6 +9,12 @@ export interface GlassDropdownProps {
   className?: string;
 }
 
+/**
+ * A floating panel anchored to its parent. The parent must be positioned, so
+ * the panel opens directly under the control that owns it. It is a single
+ * glass surface: the old version wrapped the children in a second .lg-menu,
+ * which read as a box inside a box.
+ */
 export function GlassDropdown({
   open,
   align = "right",
@@ -20,9 +26,9 @@ export function GlassDropdown({
 
   return (
     <div
-      className={`lg-menu fixed z-[var(--z-dropdown)] ${
-        align === "right" ? "right-0" : "left-0"
-      } top-full mt-2 min-w-[220px] p-2 pointer-events-auto${className ? ` ${className}` : ""}`}
+      className={`lg-menu lg-dropdown ${
+        align === "right" ? "lg-dropdown--right" : "lg-dropdown--left"
+      }${className ? ` ${className}` : ""}`}
     >
       {header && (
         <div className="lg-menu-header">
@@ -30,7 +36,7 @@ export function GlassDropdown({
         </div>
       )}
 
-      <div className="lg-menu">{children}</div>
+      <div className="lg-menu-content">{children}</div>
     </div>
   );
 }

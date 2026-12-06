@@ -1165,6 +1165,31 @@
     pointer-events: auto;
   }
 
+  /* Anchored dropdowns sit directly under their trigger, inside the bar's
+     stacking context, and stay one continuous surface. */
+  .lg-menu.lg-dropdown {
+    top: calc(100% + var(--space-2));
+    min-width: 224px;
+    padding: var(--space-2);
+    pointer-events: auto;
+  }
+
+  .lg-menu.lg-dropdown--right {
+    right: 0;
+    left: auto;
+  }
+
+  .lg-menu.lg-dropdown--left {
+    left: 0;
+    right: auto;
+  }
+
+  .lg-menu-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
   .lg-menu-item {
     display: flex;
     align-items: center;

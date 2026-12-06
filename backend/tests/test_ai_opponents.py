@@ -21,6 +21,7 @@ from app.services.qa_attempts import (
     seed_qa_attempts,
 )
 from app.services.ranking import best_entry_subquery, participant_count, rank_for_entry
+from app.services.season import ensure_current_season
 from tests.conftest import perfect_run, start_test
 
 
@@ -167,6 +168,23 @@ def test_bots_rank_with_humans_and_stay_distinguishable(client, db):
     assert human_rows
     assert all(entry.bot_id is None for entry, _ in human_rows)
     assert all(entry.username == "alice" for entry, _ in human_rows)
+
+
+def test_bots_are_visible_on_current_season_board(client, db):
+    now = datetime.now(timezone.utc)
+    season = ensure_current_season(db, now)
+    ensure_bot_opponents(db)
+    active_bot_count = db.query(BotProfile).filter(BotProfile.is_active.is_(True)).count()
+    assert refresh_bot_scores(db, now=now, force=True) == active_bot_count * 5
+
+    response = client.get(
+        f"/api/leaderboards/?mode=overall&season_id={season.id}&language=en"
+    )
+    assert response.status_code == 200, response.text
+    board = response.json()
+    assert board["total_players"] == active_bot_count
+    assert board["items"]
+    assert all(item["is_bot"] for item in board["items"])
 
 
 def test_leaderboard_serves_persisted_rows_when_bot_refresh_fails(

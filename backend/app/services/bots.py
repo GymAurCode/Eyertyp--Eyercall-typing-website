@@ -16,11 +16,12 @@ import logging
 import random
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import BotProfile, LeaderboardEntry, User
+from app.services.season import get_current_season
 
 settings = get_settings()
 logger = logging.getLogger("typeforge")
@@ -277,6 +278,7 @@ def _score(
 def refresh_bot_scores(db: Session, now: datetime | None = None, force: bool = False) -> int:
     """Persist a new deterministic score snapshot at most once per window."""
     now = _now(now)
+    season = get_current_season(db, now)
     profiles = (
         db.query(BotProfile)
         .filter(BotProfile.is_active.is_(True))
@@ -290,6 +292,27 @@ def refresh_bot_scores(db: Session, now: datetime | None = None, force: bool = F
     latest = max((bot.last_generated_at for bot in profiles if bot.last_generated_at), default=None)
     cutoff = now - timedelta(hours=settings.BOT_REFRESH_HOURS)
     if not force and latest is not None and latest >= cutoff:
+        if season is not None:
+            stale_season_entries = (
+                db.query(LeaderboardEntry)
+                .filter(
+                    LeaderboardEntry.bot_id.in_([bot.id for bot in profiles]),
+                    LeaderboardEntry.mode == "time",
+                    or_(
+                        LeaderboardEntry.season_id.is_(None),
+                        LeaderboardEntry.season_id != season.id,
+                        LeaderboardEntry.result_date < season.start_at,
+                        LeaderboardEntry.result_date >= season.end_at,
+                    ),
+                )
+                .all()
+            )
+            for entry in stale_season_entries:
+                entry.season_id = season.id
+                if entry.result_date < season.start_at or entry.result_date >= season.end_at:
+                    entry.result_date = now
+            if stale_season_entries:
+                db.commit()
         return 0
 
     updated = 0
@@ -326,7 +349,7 @@ def refresh_bot_scores(db: Session, now: datetime | None = None, force: bool = F
                     adjusted_wpm=wpm,
                     accuracy=accuracy,
                     result_date=result_date,
-                    season_id=None,
+                    season_id=season.id if season else None,
                     reviewed=True,
                     flagged=False,
                 )
@@ -336,7 +359,7 @@ def refresh_bot_scores(db: Session, now: datetime | None = None, force: bool = F
                 entry.adjusted_wpm = wpm
                 entry.accuracy = accuracy
                 entry.result_date = result_date
-                entry.season_id = None
+                entry.season_id = season.id if season else None
                 entry.reviewed = True
                 entry.flagged = False
             updated += 1
