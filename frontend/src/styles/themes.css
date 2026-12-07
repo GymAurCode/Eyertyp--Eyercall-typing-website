@@ -320,28 +320,46 @@ html[data-themed] .test-wrap > .card {
   font-size: 10px;
 }
 
+/* The activity card spans the whole content width like every other section
+   instead of shrinking to fit its cells. */
 .profile-heatmap {
-  width: fit-content;
+  width: 100%;
   max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: hidden;
   padding: 12px !important;
 }
 
-.profile-heatmap::-webkit-scrollbar { height: 6px; }
-.profile-heatmap::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: var(--border);
+.profile-heatmap__weeks {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 2px;
+  justify-content: center;
 }
 
+/* Week columns share the card width, but the day squares stop growing at 24px so
+   a short range stays a readable calendar rather than a row of wide bricks. */
 .profile-heatmap__week {
-  flex: 0 0 var(--heat-cell, 12px);
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 24px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
 }
 
 .profile-heatmap__cell {
-  width: var(--heat-cell, 12px);
-  height: var(--heat-cell, 12px);
+  width: 100%;
+  max-width: 24px;
+  aspect-ratio: 1;
   flex: 0 0 auto;
+}
+
+.profile-heatmap__day-label {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
 }
 
 .profile-header {

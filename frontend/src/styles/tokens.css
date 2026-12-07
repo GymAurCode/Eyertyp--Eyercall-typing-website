@@ -122,14 +122,17 @@
    * purpose: they encode *which finger* types a key, and that mapping is
    * pedagogic content — it must not shift when the surrounding UI does.
    */
-  --learn-key-blue: #8C8C95;
-  --learn-key-green: #BEBEC6;
-  --learn-key-yellow: #D6D6DC;
-  --learn-key-red: #ECECF0;
-  --learn-key-text: #08080A;
-  --learn-success: #F2F2F5;
-  --learn-progress: #E4E4E9;
-  --learn-track: color-mix(in srgb, var(--text) 12%, transparent);
+  /*  Hue, not grey: four greys for four zones turned the player into a
+      black-and-white screen. Blue, green, amber and rose keep the finger
+      zones distinct on dark and light. */
+  --learn-key-blue: #5B8DF6;
+  --learn-key-green: #2FB477;
+  --learn-key-yellow: #E0A83C;
+  --learn-key-red: #E0615C;
+  --learn-key-text: #071310;
+  --learn-success: #3DD68C;
+  --learn-progress: var(--accent);
+  --learn-track: color-mix(in srgb, var(--text) 10%, transparent);
 }
 
 /* ----------------------------------------------------------------------------

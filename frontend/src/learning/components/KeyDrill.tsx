@@ -10,6 +10,7 @@ import { URDU_PHONETIC_MAPPING, tokenForEvent } from "../../lib/urduPhonetic";
 import { playClick, unlockAudio } from "../../lib/clickSound";
 import LearningKeyboard from "./LearningKeyboard";
 import LessonChrome from "./LessonChrome";
+import LessonHud from "./LessonHud";
 
 interface KeyDrillProps {
   exercise: {
@@ -45,7 +46,9 @@ export default function KeyDrill({
   onWrongKey,
   onCancel,
   onNext,
+  lessonTitle,
   exerciseIndex,
+  totalExercises,
   language = "english",
 }: KeyDrillProps) {
   const allowedKeys = useMemo(() => {
@@ -210,6 +213,10 @@ export default function KeyDrill({
         return;
       }
 
+      // Space is a drill key here, not a page command: without this the
+      // document scrolls every time the learner reaches a space tile.
+      if (e.key === " ") e.preventDefault();
+
       const col = currentColRef.current;
       const expected = row[col] ?? "";
 
@@ -367,6 +374,33 @@ export default function KeyDrill({
       ? `${exerciseIndex + 1}. ${exercise.title}`
       : exercise.title;
 
+  const { liveWpm, liveAccuracy, remainingLabel } = (() => {
+    const minutes = totalElapsed / 60000;
+    const typed = correctCountRef.current + incorrectCountRef.current;
+    const wpm =
+      practiceStarted && minutes > 0.01
+        ? Math.round(correctCountRef.current / 5 / minutes)
+        : 0;
+    const accuracy =
+      typed > 0 ? Math.round((correctCountRef.current / typed) * 100) : 100;
+    const remainingMs = Math.max(
+      0,
+      (selectedDuration ?? 0) * 60000 - totalElapsed,
+    );
+    const minutesLeft = Math.floor(remainingMs / 60000);
+    const secondsLeft = Math.floor((remainingMs % 60000) / 1000);
+    return {
+      liveWpm: wpm,
+      liveAccuracy: accuracy,
+      remainingLabel: `${minutesLeft}:${String(secondsLeft).padStart(2, "0")}`,
+    };
+  })();
+
+  const stepLabel =
+    exerciseIndex !== undefined && totalExercises !== undefined
+      ? `Exercise ${exerciseIndex + 1} of ${totalExercises}`
+      : "Practice";
+
   const getDisplayChar = (key: string) => {
     if (key === " ") return "␣";
     if (language === "urdu") return URDU_PHONETIC_MAPPING[key] ?? key;
@@ -378,6 +412,7 @@ export default function KeyDrill({
       title={title}
       language={language}
       progress={practiceStarted ? progressPercent : 0}
+      stepLabel={stepLabel}
       onBack={onCancel}
       onRestart={handleRestart}
       onSkip={onNext}
@@ -391,6 +426,11 @@ export default function KeyDrill({
             <div className="learn-start-icon">
               <Play size={20} fill="currentColor" />
             </div>
+            {lessonTitle ? (
+              <p className="learn-start-eyebrow">
+                {stepLabel} · {lessonTitle}
+              </p>
+            ) : null}
             <h2 className="learn-start-title">
               {language === "urdu"
                 ? "مشق کا وقت منتخب کریں"
@@ -423,45 +463,70 @@ export default function KeyDrill({
           className="learn-drill outline-none"
           onClick={() => containerRef.current?.focus()}
         >
+          <LessonHud
+            label={stepLabel}
+            hint={
+              language === "urdu"
+                ? "نیچے دیے گئے کی بورڈ پر نمایاں حرف لکھیں۔"
+                : "Keep your fingers on the home row and type the highlighted key."
+            }
+            stats={[
+              { label: "Time left", value: remainingLabel },
+              { label: "WPM", value: String(liveWpm), tone: "accent" },
+              { label: "Accuracy", value: `${liveAccuracy}%` },
+              {
+                label: "Errors",
+                value: String(incorrectCountRef.current),
+                tone: incorrectCountRef.current > 0 ? "danger" : undefined,
+              },
+            ]}
+          />
+
           <div
-            className="learn-tiles"
+            className="learn-board"
             dir={language === "urdu" ? "rtl" : "ltr"}
           >
-            {row.map((key, index) => {
-              const state = boxStatesRef.current[index] ?? "pending";
-              const isSpace = key === " ";
-              return (
-                <div
-                  key={index}
-                  className={[
-                    "learn-tile-slot",
-                    state === "correct" ? "is-correct" : "",
-                    state === "active" ? "is-active" : "",
-                    state === "incorrect" ? "is-wrong" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                >
-                  <span className="learn-tile-check">
-                    <Check size={26} strokeWidth={4.5} />
-                  </span>
+            <div className="learn-tiles">
+              {row.map((key, index) => {
+                const state = boxStatesRef.current[index] ?? "pending";
+                const isSpace = key === " ";
+                return (
                   <div
+                    key={index}
                     className={[
-                      "learn-tile",
-                      isSpace ? "is-space" : "",
-                      language === "urdu" ? "is-urdu" : "",
+                      "learn-tile-slot",
+                      state === "correct" ? "is-correct" : "",
+                      state === "active" ? "is-active" : "",
+                      state === "incorrect" ? "is-wrong" : "",
                     ]
                       .filter(Boolean)
                       .join(" ")}
                   >
-                    {getDisplayChar(key)}
+                    <span className="learn-tile-check">
+                      <Check size={26} strokeWidth={4.5} />
+                    </span>
+                    <div
+                      className={[
+                        "learn-tile",
+                        isSpace ? "is-space" : "",
+                        language === "urdu" ? "is-urdu" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                    >
+                      {getDisplayChar(key)}
+                    </div>
+                    {state === "active" && (
+                      <span className="learn-tile-underline" />
+                    )}
                   </div>
-                  {state === "active" && (
-                    <span className="learn-tile-underline" />
-                  )}
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+            <p className="learn-board__hint" dir="ltr">
+              Next key
+              <kbd>{getDisplayChar(currentActiveKey ?? " ")}</kbd>
+            </p>
           </div>
 
           <LearningKeyboard

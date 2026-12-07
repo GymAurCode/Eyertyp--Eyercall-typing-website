@@ -7,6 +7,8 @@ interface LessonChromeProps {
   language?: "english" | "urdu";
   /** 0–100. */
   progress: number;
+  /** e.g. "Exercise 2 of 4" — shown as the topbar eyebrow and in the footer. */
+  stepLabel?: string;
   onBack: () => void;
   onRestart: () => void;
   onSkip?: () => void;
@@ -17,6 +19,7 @@ export default function LessonChrome({
   title,
   language = "english",
   progress,
+  stepLabel,
   onBack,
   onRestart,
   onSkip,
@@ -59,9 +62,14 @@ export default function LessonChrome({
           >
             <ArrowLeft size={22} />
           </button>
-          <span className="learn-topbar-title" dir="auto">
-            {title}
-          </span>
+          <div className="learn-topbar-heading">
+            {stepLabel ? (
+              <span className="learn-topbar-eyebrow">{stepLabel}</span>
+            ) : null}
+            <span className="learn-topbar-title" dir="auto">
+              {title}
+            </span>
+          </div>
         </div>
 
         <div className="learn-topbar-right" ref={menuRef}>
@@ -159,12 +167,14 @@ export default function LessonChrome({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(clamped)}
+          aria-label="Exercise progress"
         >
           <div
             className="learn-progress-fill"
             style={{ width: `${clamped}%` }}
           />
         </div>
+        <span className="learn-footer-value">{Math.round(clamped)}%</span>
       </footer>
     </div>
   );

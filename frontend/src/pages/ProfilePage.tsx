@@ -489,11 +489,7 @@ function ActivityHeatmap({
           ))}
         </div>
       </div>
-      <div
-        className="card profile-heatmap overflow-hidden relative"
-        ref={containerRef}
-        style={{ "--heat-cell": weeks.length > 30 ? "10px" : "12px" } as React.CSSProperties}
-      >
+      <div className="card profile-heatmap overflow-hidden relative" ref={containerRef}>
         <div className="w-full">
           {/* Day labels row */}
           <div className="flex w-full" style={{ paddingLeft: 28 }}>
@@ -505,14 +501,14 @@ function ActivityHeatmap({
           <div className="flex w-full">
             <div className="flex flex-col justify-between shrink-0" style={{ width: 24, marginRight: 4 }}>
               {dayLabels.map((d, i) => (
-                <div key={d} className="text-[9px]" style={{ color: "var(--sub)", height: 11, lineHeight: "11px" }}>
+                <div key={d} className="profile-heatmap__day-label text-[9px]" style={{ color: "var(--sub)" }}>
                   {i % 2 === 1 ? d : ""}
                 </div>
               ))}
             </div>
-            <div className="flex flex-1 gap-[2px]">
+            <div className="profile-heatmap__weeks">
               {weeks.map((week, wi) => (
-                <div key={wi} className="profile-heatmap__week flex flex-col gap-[2px]">
+                <div key={wi} className="profile-heatmap__week">
                   {week.map((day, di) => {
                     if (!day) return <div key={di} className="profile-heatmap__cell" />;
                     const intensity = getIntensity(day.tests);
@@ -520,10 +516,7 @@ function ActivityHeatmap({
                       <div
                         key={di}
                         className="profile-heatmap__cell rounded-sm cursor-pointer transition-transform hover:scale-110"
-                        style={{
-                          background: colors[intensity],
-                          aspectRatio: "1",
-                        }}
+                        style={{ background: colors[intensity] }}
                         onMouseEnter={(e) => {
                           if (day) setHoveredDay(day);
                           const rect = e.currentTarget.getBoundingClientRect();

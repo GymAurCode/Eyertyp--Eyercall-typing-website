@@ -5,12 +5,14 @@ import { playClick, unlockAudio } from "../../lib/clickSound";
 import { getQwertyKey } from "../urdu/urduKeyboard";
 import { urduEquals } from "../../lib/urduText";
 import {
+  URDU_PHONETIC_MAPPING,
   UrduPhoneticTransliterator,
   phoneticNextToken,
   tokenForEvent,
 } from "../../lib/urduPhonetic";
 import LearningKeyboard from "./LearningKeyboard";
 import LessonChrome from "./LessonChrome";
+import LessonHud from "./LessonHud";
 
 interface TextDrillProps {
   exercise: {
@@ -38,6 +40,7 @@ export default function TextDrill({
   onComplete,
   onCancel,
   exerciseIndex,
+  totalExercises,
   lessonTitle,
   language = "english",
 }: TextDrillProps) {
@@ -51,6 +54,7 @@ export default function TextDrill({
   const [wrongPositions, setWrongPositions] = useState<Set<number>>(new Set());
   /** Pending phonetic keys, mirrored into state so the key hint can advance. */
   const [phoneticPending, setPhoneticPending] = useState("");
+  const [elapsedMs, setElapsedMs] = useState(0);
   const startTimeRef = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const transliteratorRef = useRef<UrduPhoneticTransliterator | null>(null);
@@ -71,6 +75,9 @@ export default function TextDrill({
       ) {
         return;
       }
+
+      // Space is part of the passage; keep it from scrolling the page.
+      if (e.key === " ") e.preventDefault();
 
       if (!started) {
         setStarted(true);
@@ -187,6 +194,18 @@ export default function TextDrill({
     ]
   );
 
+  // The readout needs a clock of its own: this drill's only time value used to
+  // be computed once, at the end, so WPM was invisible while typing.
+  useEffect(() => {
+    if (!started || finished) return;
+    const interval = setInterval(() => {
+      if (startTimeRef.current > 0) {
+        setElapsedMs(performance.now() - startTimeRef.current);
+      }
+    }, 250);
+    return () => clearInterval(interval);
+  }, [started, finished]);
+
   useEffect(() => {
     if (isActive) {
       unlockAudio();
@@ -205,6 +224,7 @@ export default function TextDrill({
     setFinished(false);
     setWrongPositions(new Set());
     startTimeRef.current = 0;
+    setElapsedMs(0);
     transliteratorRef.current?.reset();
     setPhoneticPending("");
   }, [exercise.id]);
@@ -218,6 +238,7 @@ export default function TextDrill({
     setFinished(false);
     setWrongPositions(new Set());
     startTimeRef.current = 0;
+    setElapsedMs(0);
     transliteratorRef.current?.reset();
     setPhoneticPending("");
     containerRef.current?.focus();
@@ -249,6 +270,20 @@ export default function TextDrill({
   const title = exercise.title
     ? `${exerciseIndex + 1}. ${exercise.title}`
     : lessonTitle;
+
+  const typedChars = correct + incorrect;
+  const elapsedMinutes = elapsedMs / 60000;
+  const liveWpm =
+    elapsedMinutes > 0.01 ? Math.round(correct / 5 / elapsedMinutes) : 0;
+  const liveAccuracy =
+    typedChars > 0 ? Math.round((correct / typedChars) * 100) : 100;
+  const elapsedLabel = `${Math.floor(elapsedMs / 60000)}:${String(
+    Math.floor((elapsedMs % 60000) / 1000),
+  ).padStart(2, "0")}`;
+  const stepLabel =
+    totalExercises > 1
+      ? `Exercise ${exerciseIndex + 1} of ${totalExercises}`
+      : "Practice";
 
   const renderEnglish = () => {
     return Array.from(text).map((char, index) => {
@@ -288,6 +323,7 @@ export default function TextDrill({
       title={title}
       language={language}
       progress={progress}
+      stepLabel={stepLabel}
       onBack={onCancel}
       onRestart={restart}
     >
@@ -298,13 +334,42 @@ export default function TextDrill({
         style={{ cursor: "text" }}
         onClick={() => containerRef.current?.focus()}
       >
-        <div className="learn-text-card">
+        <LessonHud
+          label={stepLabel}
+          hint={
+            language === "urdu"
+              ? "متن کو ٹائپ کریں — رُکے بغیر آگے بڑھیں۔"
+              : "Type the passage below without looking down at your hands."
+          }
+          stats={[
+            { label: "Time", value: elapsedLabel },
+            { label: "WPM", value: String(liveWpm), tone: "accent" },
+            { label: "Accuracy", value: `${liveAccuracy}%` },
+            {
+              label: "Errors",
+              value: String(errors),
+              tone: errors ? "danger" : undefined,
+            },
+          ]}
+        />
+
+        <div className="learn-board learn-board--text">
           <div
             className={`learn-text${language === "urdu" ? " is-urdu" : ""}`}
             dir={language === "urdu" ? "rtl" : "ltr"}
           >
             {language === "urdu" ? renderUrdu() : renderEnglish()}
           </div>
+          <p className="learn-board__hint" dir="ltr">
+            Next key
+            <kbd>
+              {activeKey === " "
+                ? "␣"
+                : language === "urdu"
+                  ? URDU_PHONETIC_MAPPING[activeKey ?? ""] ?? activeKey ?? ""
+                  : (activeKey ?? "").toUpperCase()}
+            </kbd>
+          </p>
         </div>
 
         <LearningKeyboard activeKey={activeKey} language={language} />

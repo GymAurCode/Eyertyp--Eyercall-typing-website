@@ -480,6 +480,21 @@
   min-width: 0;
 }
 
+.learn-topbar-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.learn-topbar-eyebrow {
+  font-size: 10px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
 .learn-topbar-title {
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
@@ -587,8 +602,125 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(16px, 2.8vh, 32px);
+  gap: clamp(10px, 2vh, 24px);
   outline: none;
+}
+
+/* ── Exercise HUD ──────────────────────────────────────────── */
+/* One strip that answers "what am I doing" and "how am I doing": the drill used
+   to show a title and nothing else while the clock ran. */
+.learn-hud {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(12px, 2vw, 28px);
+  padding: 10px clamp(12px, 1.6vw, 20px);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.learn-hud__intro {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.learn-hud__label {
+  font-size: 10px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.learn-hud__hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.learn-hud__stats {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.2vw, 34px);
+  margin: 0;
+}
+
+.learn-hud__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.learn-hud__stat dt {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.learn-hud__stat dd {
+  margin: 0;
+  font-size: clamp(16px, 1.5vw, 20px);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.learn-hud__stat.is-accent dd {
+  color: var(--accent);
+}
+
+.learn-hud__stat.is-danger dd {
+  color: var(--learn-key-red);
+}
+
+/* ── Practice board ────────────────────────────────────────── */
+.learn-board {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: clamp(18px, 2.4vw, 30px) clamp(14px, 2vw, 28px) 14px;
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.learn-board--text {
+  padding: clamp(20px, 2.6vw, 34px);
+  gap: 18px;
+}
+
+.learn-board__hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.learn-board__hint kbd {
+  min-width: 26px;
+  padding: 3px 7px;
+  border: 1px solid var(--accent-ring);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  text-align: center;
 }
 
 /* ── Tiles ─────────────────────────────────────────────────── */
@@ -597,7 +729,7 @@
   align-items: flex-start;
   justify-content: center;
   gap: clamp(6px, 0.7vw, 14px);
-  padding-top: 40px;
+  padding-top: 16px;
 }
 
 .learn-tile-slot {
@@ -654,16 +786,16 @@
 .learn-tile.is-active,
 .learn-tile-slot.is-active .learn-tile {
   background: var(--surface);
-  border-color: color-mix(in srgb, var(--learn-key-blue) 32%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
   color: var(--text);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--learn-key-blue) 10%, transparent);
+  box-shadow: 0 0 0 3px var(--accent-a10);
 }
 
 .learn-tile.is-wrong,
 .learn-tile-slot.is-wrong .learn-tile {
-  background: var(--incorrect-a10);
-  border-color: var(--incorrect);
-  color: var(--incorrect);
+  background: color-mix(in srgb, var(--learn-key-red) 12%, var(--surface));
+  border-color: var(--learn-key-red);
+  color: var(--learn-key-red);
   animation: learn-shake 220ms ease;
 }
 
@@ -674,8 +806,11 @@
 
 .learn-tile.is-urdu {
   font-family: var(--font-urdu-family, var(--font-urdu-naskh));
-  font-size: clamp(24px, 2.5vw, 40px);
-  line-height: 1.45;
+  /* Nastaliq draws inside a tall em box, so the same point size looks much
+     smaller than a Latin capital: the tile needs the extra leading. */
+  font-size: clamp(30px, 2.8vw, 44px);
+  line-height: 1.5;
+  padding-bottom: 2px;
 }
 
 .learn-tile-check svg {
@@ -690,7 +825,7 @@
   width: 84%;
   height: 4px;
   border-radius: var(--radius-full);
-  background: var(--learn-key-blue);
+  background: var(--accent);
 }
 
 @keyframes learn-shake {
@@ -717,11 +852,11 @@
 }
 
 .learn-kb-card {
-  --learn-key-size: clamp(20px, 3.05vw, 52px);
+  --learn-key-size: clamp(18px, 4.6vw, 46px);
   position: relative;
-  width: min(100%, 880px);
-  padding: clamp(10px, 1.2vw, 18px) clamp(10px, 1.3vw, 20px);
-  background: var(--surface);
+  width: min(100%, 780px);
+  padding: clamp(12px, 1.4vw, 20px) clamp(10px, 1.3vw, 20px);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
   border: 1px solid var(--border);
   border-radius: clamp(16px, 1.6vw, 24px);
   box-shadow: var(--shadow-2);
@@ -748,6 +883,7 @@
 .learn-kb-key {
   width: var(--learn-key-size);
   height: var(--learn-key-size);
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -778,9 +914,11 @@
 }
 
 .learn-kb-key.is-colored {
-  background: var(--key-color);
-  color: var(--learn-key-text);
-  box-shadow: inset 0 -3px 0 hsl(var(--shadow-color) / 0.16);
+  background: color-mix(in srgb, var(--key-color) 18%, var(--surface));
+  color: color-mix(in srgb, var(--key-color) 88%, var(--text));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--key-color) 32%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--key-color) 22%, transparent);
 }
 
 .learn-kb-key.is-plain,
@@ -798,9 +936,12 @@
 
 .learn-kb-key.is-urdu {
   font-family: var(--font-urdu-family, var(--font-urdu-naskh));
-  font-size: calc(var(--learn-key-size) * 0.54);
-  line-height: 1.35;
-  padding-top: 0.06em;
+  /* Urdu sits taller than a Latin capital; at 0.54 of the cap the glyphs
+     spilled over the key edge and collided with the row above. */
+  font-size: calc(var(--learn-key-size) * 0.42);
+  line-height: 1.05;
+  padding: 0 1px 1px;
+  overflow: hidden;
 }
 
 .learn-kb-key.is-space {
@@ -818,42 +959,17 @@
 
 .learn-kb-key.is-active {
   transform: translateY(-2px);
+  background: var(--accent);
+  color: var(--accent-contrast);
   box-shadow:
     0 0 0 3px var(--surface),
-    0 0 0 6px color-mix(in srgb, var(--text) 55%, transparent);
-}
-
-/* The mascot peeks over the middle of the board. */
-.learn-kb-mascot {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 2;
-  width: clamp(56px, 6.2vw, 96px);
-  transform: translate(-50%, -52%);
-  pointer-events: none;
-  animation: learn-bob 3.2s ease-in-out infinite;
-}
-
-.learn-kb-mascot::before {
-  content: "";
-  position: absolute;
-  inset: 6% -22% 1%;
-  z-index: -1;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-}
-
-.learn-kb-mascot svg {
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 4px 8px hsl(var(--shadow-color) / 0.18));
+    0 0 0 6px var(--accent-ring);
 }
 
 /* Combination hints sit under the board, so a learner can see why two keys
    produce one Urdu letter without leaving the drill. */
 .learn-kb-combos {
-  width: min(100%, 880px);
+  width: min(100%, 780px);
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -920,20 +1036,17 @@
 
 /* ── Hands ─────────────────────────────────────────────────── */
 .learn-hands {
-  position: relative;
-  z-index: 2;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: clamp(14px, 3.6vw, 58px);
+  gap: clamp(16px, 4vw, 62px);
   width: 100%;
-  height: clamp(140px, 22vh, 250px);
-  margin-top: calc(-1 * clamp(30px, 5.5vh, 60px));
-  overflow: hidden;
+  height: clamp(84px, 11vh, 132px);
+  margin-top: 0;
 }
 
 .learn-hand {
-  width: clamp(124px, 13.5vw, 232px);
+  width: clamp(92px, 11.5vw, 164px);
   flex: 0 0 auto;
 }
 
@@ -991,10 +1104,64 @@
 }
 
 .learn-hand-letter {
-  fill: color-mix(in srgb, var(--text) 12%, transparent);
+  fill: color-mix(in srgb, var(--text) 14%, transparent);
   font-family: var(--font-sans);
   font-size: 62px;
   font-weight: var(--weight-bold);
+}
+
+/* ── Finger-zone legend ────────────────────────────────────── */
+.learn-kb-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.8vw, 22px);
+  padding-top: 12px;
+}
+
+.learn-kb-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  transition: color var(--transition-fast);
+}
+
+.learn-kb-legend__item i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--key-color);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--key-color) 40%, transparent);
+}
+
+.learn-kb-legend__item.is-blue {
+  --key-color: var(--learn-key-blue);
+}
+
+.learn-kb-legend__item.is-green {
+  --key-color: var(--learn-key-green);
+}
+
+.learn-kb-legend__item.is-yellow {
+  --key-color: var(--learn-key-yellow);
+}
+
+.learn-kb-legend__item.is-red {
+  --key-color: var(--learn-key-red);
+}
+
+.learn-kb-legend__item.is-active {
+  color: var(--text);
+}
+
+.learn-kb-legend__item.is-active i {
+  transform: scale(1.25);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--key-color) 24%, transparent);
 }
 
 /* ── Text drill ────────────────────────────────────────────── */
@@ -1089,6 +1256,14 @@
   color: var(--accent);
 }
 
+.learn-start-eyebrow {
+  font-size: 10px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
 .learn-start-title {
   font-size: var(--text-xl);
 }
@@ -1130,24 +1305,41 @@
 /* ── Footer progress ──────────────────────────────────────── */
 .learn-footer {
   flex: 0 0 auto;
-  height: clamp(54px, 8vh, 76px);
+  height: clamp(48px, 7vh, 64px);
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: clamp(10px, 2vw, 18px);
   padding: 0 clamp(16px, 3vw, 32px);
   background: var(--surface);
   border-top: 1px solid var(--border);
 }
 
-.learn-progress-track {
-  width: min(640px, 62vw);
-  height: 10px;
+.learn-footer-step,
+.learn-footer-value {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+.learn-footer-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scoped to the player footer: the dashboard cards reuse
+   `.learn-progress-track` at a different size. */
+.learn-footer .learn-progress-track {
+  width: min(520px, 58vw);
+  height: 6px;
   background: var(--learn-track);
   border-radius: var(--radius-full);
   overflow: hidden;
 }
 
-.learn-progress-fill {
+.learn-footer .learn-progress-fill {
   height: 100%;
   background: var(--learn-progress);
   border-radius: inherit;
@@ -1160,8 +1352,25 @@
     height: 56px;
   }
 
-  .learn-kb-mascot {
-    display: none;
+  /* Under a tablet the readouts stack under the exercise name instead of
+     squeezing four numbers into the same row. */
+  .learn-hud {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .learn-hud__hint {
+    white-space: normal;
+  }
+
+  .learn-hud__stats {
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .learn-hud__stat {
+    align-items: flex-start;
   }
 }
 
@@ -1177,7 +1386,20 @@
 
   .learn-tiles {
     gap: 5px;
-    padding-top: 32px;
+    padding-top: 26px;
+  }
+
+  .learn-board {
+    padding: 16px 10px 12px;
+    gap: 8px;
+  }
+
+  .learn-board__hint {
+    font-size: 9px;
+  }
+
+  .learn-footer-value {
+    font-size: 9px;
   }
 
   .learn-tile {
@@ -1191,20 +1413,43 @@
     padding: 8px 6px;
   }
 
-  .learn-hands {
-    height: clamp(96px, 15vh, 140px);
-  }
-
-  .learn-hand {
-    width: clamp(96px, 24vw, 140px);
-  }
-
   .learn-start-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media (max-height: 700px) {
+@media (max-height: 780px) {
+  /* The next-key chip repeats the highlighted tile; the instruction above it
+     is the part a beginner needs. */
+  .learn-board__hint {
+    display: none;
+  }
+
+  .learn-board {
+    padding: 12px 12px 8px;
+  }
+
+  .learn-tiles {
+    padding-top: 10px;
+  }
+
+  .learn-hands {
+    height: clamp(84px, 10vh, 104px);
+    margin-top: 0;
+  }
+
+  .learn-hand {
+    width: clamp(80px, 9vw, 120px);
+  }
+
+  /* The hands carry the finger names, so the legend is the first thing to go
+     when the stage is short. */
+  .learn-kb-legend {
+    display: none;
+  }
+}
+
+@media (max-height: 640px) {
   .learn-hands {
     display: none;
   }
@@ -1219,16 +1464,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .learn-kb-mascot {
-    animation: none;
-  }
-
   .learn-tile.is-wrong,
   .learn-tile-slot.is-wrong .learn-tile {
     animation: none;
   }
 
-  .learn-progress-fill {
+  .learn-footer .learn-progress-fill {
     transition: none;
   }
 }
