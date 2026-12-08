@@ -844,11 +844,17 @@ def test_resend_transport_errors_become_delivery_errors(monkeypatch):
         email_service._post_to_resend(message)
 
 
-def test_failed_delivery_leaves_no_usable_verification_token(client, db):
-    """A Resend failure must invalidate the token it could not deliver."""
+def test_failed_delivery_invalidates_token_and_allows_immediate_retry(
+    client, db, monkeypatch
+):
+    """A failed mail must not leave a live token or an artificial cooldown."""
+    from datetime import datetime, timedelta, timezone
+
     from app.models import EmailVerificationToken, User
     from app.services import email as email_service
 
+    settings = get_settings()
+    monkeypatch.setattr(settings, "EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS", 60)
     register = client.post(
         "/api/auth/register",
         json={
@@ -861,32 +867,43 @@ def test_failed_delivery_leaves_no_usable_verification_token(client, db):
     db.expire_all()
     user = db.query(User).filter(User.username == "mailfail").one()
 
+    # Expire the registration email's cooldown so the first resend can reach
+    # the simulated provider failure.
+    initial = (
+        db.query(EmailVerificationToken)
+        .filter(EmailVerificationToken.user_id == user.id)
+        .one()
+    )
+    initial.created_at = datetime.now(timezone.utc) - timedelta(minutes=2)
+    db.commit()
+
     def fail(**_kwargs):
         raise email_service.EmailDeliveryError("provider down")
 
-    monkeypatch_target = email_service.send_verification_email
-    import app.api.auth as auth_module
+    monkeypatch.setattr(email_service, "send_verification_email", fail)
+    headers = {"Authorization": f"Bearer {register.json()['access_token']}"}
+    failed = client.post(
+        "/api/auth/send-verification",
+        headers=headers,
+        json={"turnstile_token": None},
+    )
+    assert failed.status_code == 502, failed.text
 
-    original = auth_module.email_service.send_verification_email
-    auth_module.email_service.send_verification_email = fail
-    try:
-        resend = client.post(
-            "/api/auth/send-verification",
-            headers={"Authorization": f"Bearer {register.json()['access_token']}"},
-            json={"turnstile_token": None},
+    db.expire_all()
+    live = (
+        db.query(EmailVerificationToken)
+        .filter(
+            EmailVerificationToken.user_id == user.id,
+            EmailVerificationToken.used_at.is_(None),
         )
-    finally:
-        auth_module.email_service.send_verification_email = original
-    assert monkeypatch_target is not None
-    assert resend.status_code in (429, 502, 503), resend.text
-    if resend.status_code == 502:
-        db.expire_all()
-        live = (
-            db.query(EmailVerificationToken)
-            .filter(
-                EmailVerificationToken.user_id == user.id,
-                EmailVerificationToken.used_at.is_(None),
-            )
-            .count()
-        )
-        assert live == 0
+        .count()
+    )
+    assert live == 0
+
+    monkeypatch.setattr(email_service, "send_verification_email", lambda **_kwargs: None)
+    retried = client.post(
+        "/api/auth/send-verification",
+        headers=headers,
+        json={"turnstile_token": None},
+    )
+    assert retried.status_code == 200, retried.text

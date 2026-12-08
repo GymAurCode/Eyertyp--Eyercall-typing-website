@@ -118,8 +118,8 @@ def _issue_tokens(db: Session, user: User, request: Request) -> TokenResponse:
 def _deliver_verification(db: Session, user: User, request: Request) -> int:
     """Issue a token and mail it. Returns the seconds until resend is allowed.
 
-    A provider failure deletes the token again so the user can retry at once
-    instead of waiting out the cooldown for an email that never arrived.
+    A provider failure invalidates the undelivered token so the user can retry
+    at once instead of waiting out the cooldown for an email that never arrived.
     """
     raw = issue_verification_token(db, user, request_ip=client_key(request))
     try:

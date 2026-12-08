@@ -71,7 +71,10 @@ def resend_cooldown_seconds(db: Session, user: User) -> int:
         return 0
     latest = (
         db.query(EmailVerificationToken.created_at)
-        .filter(EmailVerificationToken.user_id == user.id)
+        .filter(
+            EmailVerificationToken.user_id == user.id,
+            EmailVerificationToken.used_at.is_(None),
+        )
         .order_by(EmailVerificationToken.created_at.desc())
         .first()
     )
