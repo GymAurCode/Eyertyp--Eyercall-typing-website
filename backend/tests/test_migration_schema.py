@@ -70,7 +70,7 @@ def test_ai_migration_repairs_a_startup_created_bot_table(tmp_path: Path):
 
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "c9d0e1f2a3b4",
+            "d8e9f0a1b2c3",
         )
         leaderboard_columns = {
             row[1] for row in connection.execute("PRAGMA table_info(leaderboard_entries)")
@@ -114,11 +114,55 @@ def test_upgrade_adopts_complete_create_all_schema_without_replaying_ddl(
 
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "c9d0e1f2a3b4",
+            "d8e9f0a1b2c3",
         )
         assert connection.execute(
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'users'"
         ).fetchone() == (1,)
+
+
+def test_release_migration_preserves_tables_and_rows_created_during_startup(
+    tmp_path: Path,
+):
+    database = tmp_path / "release_tables_precreated.db"
+    _run_python(["-m", "alembic", "upgrade", "b7c1d2e3f4a5"], database)
+    _run_python(["-c", "from app.database import init_db; init_db()"], database)
+    _run_python(
+        [
+            "-c",
+            (
+                "from app.database import SessionLocal\n"
+                "from app.models import ReleaseUpdate, ReleaseUpdateEntry, User\n"
+                "db = SessionLocal()\n"
+                "admin = User(username='release-migration-admin', "
+                "email='release-migration@example.com', password_hash='test-hash', "
+                "role='admin')\n"
+                "db.add(admin)\n"
+                "db.flush()\n"
+                "release = ReleaseUpdate(title='Keep this release', version='1.0.0', "
+                "created_by=admin.id)\n"
+                "release.entries = [ReleaseUpdateEntry(category='Bug Fix', "
+                "description='Keep this entry', display_order=0)]\n"
+                "db.add(release)\n"
+                "db.commit()\n"
+                "db.close()\n"
+            ),
+        ],
+        database,
+    )
+
+    _run_python(["-m", "alembic", "upgrade", "head"], database)
+
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
+            "d8e9f0a1b2c3",
+        )
+        assert connection.execute(
+            "SELECT title FROM release_updates WHERE version = '1.0.0'"
+        ).fetchone() == ("Keep this release",)
+        assert connection.execute(
+            "SELECT description FROM release_update_entries"
+        ).fetchone() == ("Keep this entry",)
 
 
 def test_upgrade_refuses_to_skip_missing_season_coordinator_data_migration(
@@ -145,10 +189,22 @@ def test_upgrade_adopts_pre_e5_schema_then_applies_e5_without_losing_bot_data(
 ):
     database = tmp_path / "pre_e5_unversioned.db"
     _run_python(["-m", "alembic", "upgrade", "d4e5f6a7b8c9"], database)
+    # This revision predates email verification, so those columns do not exist yet.
+    with sqlite3.connect(database) as connection:
+        user_columns = {row[1] for row in connection.execute("PRAGMA table_info(users)")}
+        assert "is_email_verified" not in user_columns
+        assert "email_verified_at" not in user_columns
     _run_python(
         ["-c", "from app.database import init_db; init_db()"],
         database,
     )
+    with sqlite3.connect(database) as connection:
+        # init_db() creates the new table but cannot alter existing tables, which
+        # is exactly the half-migrated schema the adoption step must repair.
+        assert connection.execute(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'email_verification_tokens'"
+        ).fetchone() == (1,)
     _run_python(
         [
             "-c",
@@ -172,7 +228,7 @@ def test_upgrade_adopts_pre_e5_schema_then_applies_e5_without_losing_bot_data(
 
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "c9d0e1f2a3b4",
+            "d8e9f0a1b2c3",
         )
         assert connection.execute(
             "SELECT username FROM bot_profiles WHERE username = 'preserve-me'"
@@ -181,6 +237,12 @@ def test_upgrade_adopts_pre_e5_schema_then_applies_e5_without_losing_bot_data(
             row[1] for row in connection.execute("PRAGMA table_info(test_results)")
         }
         assert {"is_synthetic", "synthetic_batch_id"} <= test_columns
+        user_columns = {row[1] for row in connection.execute("PRAGMA table_info(users)")}
+        assert {"is_email_verified", "email_verified_at"} <= user_columns
+        assert connection.execute(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'email_verification_tokens'"
+        ).fetchone() == (1,)
 
 
 def test_upgrade_refuses_incomplete_unversioned_schema(tmp_path: Path):

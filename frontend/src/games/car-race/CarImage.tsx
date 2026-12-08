@@ -74,6 +74,7 @@ function CarImageBase({
     <span
       className={`crk-car${className ? ` ${className}` : ""}`}
       data-heading={heading}
+      data-tier={skin.tier}
       data-premium={premium ? "true" : undefined}
       style={
         {

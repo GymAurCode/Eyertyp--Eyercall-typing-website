@@ -8,7 +8,18 @@ from app.models import (
     UserTitle,
 )
 from app.services.season import ensure_current_season, next_season_end_at, season_for_date
-from tests.conftest import perfect_run, start_test
+from tests.conftest import mark_email_verified, perfect_run, start_test
+
+
+def _register(client, username: str, email: str) -> dict:
+    """Register an account that counts as verified."""
+    response = client.post(
+        "/api/auth/register",
+        json={"username": username, "email": email, "password": "password123"},
+    )
+    assert response.status_code == 201, response.text
+    mark_email_verified(username)
+    return response.json()
 
 
 def _snapshot(db, user_id, username, day, rank, season_id):
@@ -159,14 +170,7 @@ def test_earned_titles_are_permanent_and_cannot_be_equipped_by_another_user(
     refreshed = client.get("/api/seasons/titles/me", headers=auth_headers).json()
     assert any(title["title_id"] == title_id for title in refreshed["titles"])
 
-    other_user = client.post(
-        "/api/auth/register",
-        json={
-            "username": "bob",
-            "email": "bob@example.com",
-            "password": "password123",
-        },
-    ).json()
+    other_user = _register(client, "bob", "bob@example.com")
     other_headers = {"Authorization": f"Bearer {other_user['access_token']}"}
     unauthorized = client.patch(
         "/api/seasons/titles/me/equipped",
@@ -180,14 +184,7 @@ def test_season_rewards_follow_leaderboard_tie_break_order(client, registered_us
     season_id = client.get("/api/seasons").json()["current_season_id"]
     season = db.get(Season, season_id)
     now = datetime.now(timezone.utc)
-    other_user = client.post(
-        "/api/auth/register",
-        json={
-            "username": "bob",
-            "email": "bob@example.com",
-            "password": "password123",
-        },
-    ).json()
+    other_user = _register(client, "bob", "bob@example.com")
     earlier_user_id = other_user["user"]["id"]
     current_user_id = registered_user["user"]["id"]
     season.start_at = now - timedelta(days=30)

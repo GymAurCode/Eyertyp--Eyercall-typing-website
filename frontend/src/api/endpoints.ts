@@ -2,17 +2,60 @@ import { api, clearTokens, getRefreshToken, setTokens } from "./client";
 import type { AchievementListResponse, AnalyticsResponse, AppSettings, HistoryResponse, LeaderboardResponse, PrestigeHistoryItem, PrestigeInfo, PrestigeTierDef, ProfileResponse, PublicPlayerProfile, SeasonListResponse, StatsHistoryResponse, TestCompleteResponse, TestResult, TestStartResponse, TokenResponse, User, UserTitlesResponse } from "../lib/types";
 
 // --- auth ---
+export interface EmailVerificationStatus {
+  email: string;
+  is_email_verified: boolean;
+  email_verified_at: string | null;
+  resend_available_seconds: number;
+}
+
+export interface SendVerificationResult {
+  message: string;
+  email: string;
+  resend_available_seconds: number;
+}
+
 export const authApi = {
-  register: (data: { username: string; email: string; password: string }) =>
+  register: (data: {
+    username: string;
+    email: string;
+    password: string;
+    turnstile_token?: string | null;
+  }) =>
     api.post<TokenResponse>("/api/auth/register", data).then((t) => {
       setTokens(t.access_token, t.refresh_token);
       return t;
     }),
-  login: (data: { identifier: string; password: string }) =>
+  login: (data: {
+    identifier: string;
+    password: string;
+    turnstile_token?: string | null;
+  }) =>
     api.post<TokenResponse>("/api/auth/login", data).then((t) => {
       setTokens(t.access_token, t.refresh_token);
       return t;
     }),
+  sendVerification: (turnstileToken?: string | null) =>
+    api.post<SendVerificationResult>("/api/auth/send-verification", {
+      turnstile_token: turnstileToken ?? null,
+    }),
+  /**
+   * Exchange a verification link token. Never authenticated: a visitor opening
+   * the link on another device has no session, and a stale one must not turn
+   * this into a 401 -> refresh -> retry dance.
+   */
+  verifyEmail: (token: string, signal?: AbortSignal) =>
+    api.get<{ message: string; is_email_verified: boolean }>(
+      `/api/auth/verify-email?token=${encodeURIComponent(token)}`,
+      { auth: false, signal },
+    ),
+  verificationStatus: () =>
+    api.get<EmailVerificationStatus>("/api/auth/email-verification-status"),
+  changeEmail: (data: {
+    email: string;
+    password: string;
+    turnstile_token?: string | null;
+  }) => api.post<SendVerificationResult>("/api/auth/change-email", data),
   logout: async () => {
     const refresh = getRefreshToken();
     if (refresh) {

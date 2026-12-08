@@ -311,6 +311,9 @@ def test_preview_does_not_connect_and_apply_requires_explicit_confirmation():
     env = os.environ.copy()
     env["DATABASE_URL"] = "postgresql://invalid.invalid/preview_must_not_connect"
     env["ENVIRONMENT"] = "production"
+    # Production refuses to start without a strong signing secret; this value is
+    # a test fixture and never reaches a real deployment.
+    env["JWT_SECRET"] = "test-only-signing-secret-7c1f4a9e2b6d8305a1e7c4f928b6d035"
     script = BACKEND / "scripts" / "seed_competitive_user.py"
 
     preview = subprocess.run(

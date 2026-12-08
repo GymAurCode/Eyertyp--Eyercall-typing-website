@@ -11,11 +11,16 @@ class RegisterRequest(BaseModel):
     username: str = Field(min_length=3, max_length=32, pattern=r"^[a-zA-Z0-9_]+$")
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
+    # Cloudflare Turnstile response. Optional at the schema level so development
+    # deployments without a widget keep working; production rejects a missing
+    # token in the endpoint.
+    turnstile_token: str | None = Field(default=None, max_length=4096)
 
 
 class LoginRequest(BaseModel):
     identifier: str = Field(min_length=1, max_length=255)
     password: str = Field(min_length=1, max_length=128)
+    turnstile_token: str | None = Field(default=None, max_length=4096)
 
 
 class TokenResponse(BaseModel):
@@ -38,11 +43,41 @@ class UserOut(BaseModel):
     role: str
     avatar_url: str | None = None
     created_at: datetime
+    is_email_verified: bool = False
+    email_verified_at: datetime | None = None
     title: TitleVisualOut | None = None
 
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class SendVerificationRequest(BaseModel):
+    turnstile_token: str | None = Field(default=None, max_length=4096)
+
+
+class SendVerificationResponse(BaseModel):
+    message: str
+    email: EmailStr
+    resend_available_seconds: int
+
+
+class EmailVerificationStatus(BaseModel):
+    email: EmailStr
+    is_email_verified: bool
+    email_verified_at: datetime | None = None
+    resend_available_seconds: int = 0
+
+
+class VerifyEmailResponse(BaseModel):
+    message: str
+    is_email_verified: bool
+
+
+class ChangeEmailRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+    turnstile_token: str | None = Field(default=None, max_length=4096)
 
 
 UserOut.model_rebuild()

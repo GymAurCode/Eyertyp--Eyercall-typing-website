@@ -8,6 +8,7 @@ import {
   Command,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Moon,
   Search,
   ShieldCheck,
@@ -16,6 +17,7 @@ import {
   Trophy,
   Timer,
 } from "lucide-react";
+import ReleaseUpdatesPanel from "./ReleaseUpdatesPanel";
 
 type UserItem = {
   id: string;
@@ -78,7 +80,7 @@ type SystemStats = {
   }>;
 };
 
-type Section = "overview" | "users" | "leaderboard";
+type Section = "overview" | "users" | "leaderboard" | "whats-new";
 const PAGE_SIZE = 25;
 async function request<T>(
   path: string,
@@ -250,6 +252,7 @@ export default function AdminApp() {
           <NavButton active={section === "overview"} onClick={() => setSection("overview")} icon={<LayoutDashboard size={17} />}>Overview</NavButton>
           <NavButton active={section === "users"} onClick={() => setSection("users")} icon={<Users size={17} />}>Users</NavButton>
           <NavButton active={section === "leaderboard"} onClick={() => setSection("leaderboard")} icon={<Trophy size={17} />}>Leaderboards</NavButton>
+          <NavButton active={section === "whats-new"} onClick={() => setSection("whats-new")} icon={<Megaphone size={17} />}>What's New</NavButton>
         </nav>
         <div className="sidebar-bottom">
           <div className="live-backend"><span className="pulse-dot" /><span><b>Production API</b><small>Railway · connected</small></span></div>
@@ -280,6 +283,9 @@ export default function AdminApp() {
           {section === "leaderboard" && (
             <LeaderboardView setError={setError} />
           )}
+          {section === "whats-new" && (
+            <ReleaseUpdatesPanel setError={setError} />
+          )}
         </div>
         <footer className="page-foot">EyerType private admin <span>•</span> Admin API authorization enforced server-side</footer>
       </main>
@@ -288,7 +294,10 @@ export default function AdminApp() {
 }
 
 function sectionTitle(section: Section): string {
-  return section === "overview" ? "Overview" : section === "users" ? "User management" : "Leaderboards";
+  if (section === "overview") return "Overview";
+  if (section === "users") return "User management";
+  if (section === "leaderboard") return "Leaderboards";
+  return "What's New";
 }
 
 function NavButton({

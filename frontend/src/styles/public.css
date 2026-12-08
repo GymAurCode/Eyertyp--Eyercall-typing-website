@@ -2609,13 +2609,14 @@
 
 @media (max-width: 480px) {
   .public-nav {
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 4px;
     padding: 0 6px 0 10px;
   }
 
   .public-brand-mark { width: 24px; height: 24px; }
-  .public-nav-links { gap: 8px; }
-  .public-nav-link { font-size: 11px; }
+  .public-nav-links { min-width: 0; gap: 5px; }
+  .public-nav-link { font-size: clamp(9px, 2.7vw, 11px); }
 
   .public-theme-toggle {
     width: 30px;

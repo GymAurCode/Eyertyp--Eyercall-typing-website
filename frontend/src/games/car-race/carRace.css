@@ -97,6 +97,12 @@
   -webkit-user-drag: none;
 }
 
+/* Premium photos face the opposite way to the standard car artwork. */
+.crk-car[data-tier="premium"] .crk-car-img,
+.crk-car[data-tier="premium"] .crk-car-shine {
+  rotate: 180deg;
+}
+
 .crk-car[data-heading="right"] .crk-car-img { transform: rotate(90deg); }
 .crk-car[data-heading="left"] .crk-car-img { transform: rotate(-90deg); }
 

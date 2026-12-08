@@ -120,27 +120,36 @@ def complete_session(
     result.is_perfect = metrics["accuracy"] >= 99.99 and metrics["incorrect_chars"] == 0
 
     stats_service.update_stats(db, user.id, result)
-    stats_service.add_leaderboard_entry(db, result, user.username)
-    rank = stats_service.compute_rank(db, result)
 
-    # Include AI opponents in the field size shown to the player.
-    from app.models import LeaderboardEntry
-    total_players = participant_count(
-        db,
-        [
-            LeaderboardEntry.mode == result.mode,
-            LeaderboardEntry.duration_seconds == result.duration_seconds,
-            LeaderboardEntry.word_count == result.word_count,
-            LeaderboardEntry.language == result.language,
-            LeaderboardEntry.punctuation == result.punctuation,
-            LeaderboardEntry.numbers == result.numbers,
-        ],
-    )
+    # Competitive surfaces (leaderboard entries, ranks, prestige, achievements)
+    # require a verified address. The result itself is still saved and counted
+    # toward personal bests, so no progress is lost while the user verifies.
+    rank = None
+    newly = []
+    prestige_upgrade = None
+    if user.is_email_verified:
+        stats_service.add_leaderboard_entry(db, result, user.username)
+        rank = stats_service.compute_rank(db, result)
 
-    # Evaluate prestige tier
-    prestige_upgrade = evaluate_prestige_after_result(db, user.id, result, rank, total_players)
+        # Include AI opponents in the field size shown to the player.
+        from app.models import LeaderboardEntry
 
-    newly = evaluate_achievements(db, user.id, result, is_new_pb, rank)
+        total_players = participant_count(
+            db,
+            [
+                LeaderboardEntry.mode == result.mode,
+                LeaderboardEntry.duration_seconds == result.duration_seconds,
+                LeaderboardEntry.word_count == result.word_count,
+                LeaderboardEntry.language == result.language,
+                LeaderboardEntry.punctuation == result.punctuation,
+                LeaderboardEntry.numbers == result.numbers,
+            ],
+        )
+
+        # Evaluate prestige tier
+        prestige_upgrade = evaluate_prestige_after_result(db, user.id, result, rank, total_players)
+
+        newly = evaluate_achievements(db, user.id, result, is_new_pb, rank)
     db.commit()
 
     return _response(

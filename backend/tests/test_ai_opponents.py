@@ -27,7 +27,18 @@ from app.services.qa_attempts import (
 )
 from app.services.ranking import best_entry_subquery, participant_count, rank_for_entry
 from app.services.season import ensure_current_season
-from tests.conftest import perfect_run, start_test
+from tests.conftest import mark_email_verified, perfect_run, start_test
+
+
+def _register(client, username: str, email: str) -> dict:
+    """Register an account that counts as verified."""
+    response = client.post(
+        "/api/auth/register",
+        json={"username": username, "email": email, "password": "password123"},
+    )
+    assert response.status_code == 201, response.text
+    mark_email_verified(username)
+    return response.json()
 
 
 def _submit(client, headers, wpm=100, duration=60):
@@ -129,11 +140,8 @@ def test_bots_rank_with_humans_and_stay_distinguishable(client, db):
     ensure_bot_opponents(db)
     refresh_bot_scores(db, force=True)
 
-    response = client.post(
-        "/api/auth/register",
-        json={"username": "alice", "email": "alice@example.com", "password": "password123"},
-    )
-    headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+    response = _register(client, "alice", "alice@example.com")
+    headers = {"Authorization": f"Bearer {response['access_token']}"}
     completion = _submit(client, headers, wpm=150, duration=60)
     assert completion["status"] == "valid", completion
 
@@ -281,12 +289,8 @@ def test_qa_attempts_are_marked_correct_and_ranked(client, db):
     ensure_bot_opponents(db)
     refresh_bot_scores(db, force=True)
 
-    response = client.post(
-        "/api/auth/register",
-        json={"username": "1umermughal", "email": "qa@example.com", "password": "password123"},
-    )
-    assert response.status_code == 201, response.text
-    headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+    response = _register(client, "1umermughal", "qa@example.com")
+    headers = {"Authorization": f"Bearer {response['access_token']}"}
     genuine = _submit(client, headers, wpm=70, duration=60)
     genuine_id = genuine["result"]["id"]
 

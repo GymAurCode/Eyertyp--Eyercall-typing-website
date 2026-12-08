@@ -9,6 +9,8 @@ import { render, screen, waitFor, fireEvent, act } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom";
 import MultiplayerLobby from "../MultiplayerLobby";
 import { useMultiplayerStore } from "../../../stores/multiplayerStore";
+import { useAuthStore } from "../../../stores/authStore";
+import { useVerificationPromptStore } from "../../../stores/verificationPrompt";
 
 /* ── Fake socket ──────────────────────────────────────────────── */
 
@@ -145,6 +147,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
+  useAuthStore.setState({ user: null });
+  useVerificationPromptStore.getState().reset();
 });
 
 /* ── Tests ────────────────────────────────────────────────────── */
@@ -176,6 +180,49 @@ describe("lobby", () => {
 
     const call = emitted().find((e) => e.event === "quickJoin");
     expect(call?.payload).toMatchObject({ language: "ur", nickname: "Tester" });
+  });
+
+  it("blocks racing for an unverified account and points at verification", () => {
+    useAuthStore.setState({
+      user: {
+        id: "user-1",
+        username: "Tester",
+        email: "tester@example.com",
+        role: "user",
+        avatar_url: null,
+        created_at: "2026-01-01T00:00:00Z",
+        is_email_verified: false,
+      },
+    });
+    renderLobby();
+
+    fireEvent.click(screen.getByRole("button", { name: /quick join/i }));
+
+    expect(emitted().some((e) => e.event === "quickJoin")).toBe(false);
+    expect(useMultiplayerStore.getState().error?.code).toBe("EMAIL_NOT_VERIFIED");
+    // The shared prompt opens instead of dead-ending the lobby.
+    expect(useVerificationPromptStore.getState().open).toBe(true);
+  });
+
+  it("allows racing for a verified account", async () => {
+    useAuthStore.setState({
+      user: {
+        id: "user-1",
+        username: "Tester",
+        email: "tester@example.com",
+        role: "user",
+        avatar_url: null,
+        created_at: "2026-01-01T00:00:00Z",
+        is_email_verified: true,
+      },
+    });
+    renderLobby();
+
+    fireEvent.click(screen.getByRole("button", { name: /quick join/i }));
+
+    await waitFor(() => {
+      expect(emitted().some((e) => e.event === "quickJoin")).toBe(true);
+    });
   });
 
   it("commits the nickname as it is typed", async () => {

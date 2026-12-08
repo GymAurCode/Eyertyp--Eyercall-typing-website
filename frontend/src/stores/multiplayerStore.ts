@@ -24,6 +24,8 @@ import {
   type RoomSummary,
   type Standing,
 } from "../lib/raceSocket";
+import { useAuthStore } from "./authStore";
+import { useVerificationPromptStore } from "./verificationPrompt";
 
 /** Which screen the room view is showing. */
 export type RaceView = "lobby" | "room" | "race" | "results";
@@ -88,6 +90,9 @@ interface MultiplayerState {
   disconnect: () => void;
   setNickname: (nickname: string, opts?: { avatarUrl?: string | null; userId?: string | null; isGuest?: boolean }) => void;
   setLobbyLanguage: (language: "en" | "ur") => void;
+
+  /** Gate competitive actions; returns false when the account is unverified. */
+  requireVerified: () => boolean;
 
   quickJoin: () => void;
   createRoom: (payload: Omit<CreateRoomPayload, "nickname">) => void;
@@ -385,18 +390,21 @@ export const useMultiplayerStore = create<MultiplayerState>((set, get) => {
     },
 
     quickJoin: () => {
+      if (!get().requireVerified()) return;
       const { nickname, lobbyLanguage } = get();
       set({ error: null, errorContext: null, resuming: true });
       socket.send("quickJoin", { language: lobbyLanguage, nickname });
     },
 
     createRoom: (payload) => {
+      if (!get().requireVerified()) return;
       const { nickname } = get();
       set({ error: null, errorContext: null, resuming: true });
       socket.send("createRoom", { ...payload, nickname });
     },
 
     joinRoom: (roomId, password) => {
+      if (!get().requireVerified()) return;
       const { nickname } = get();
       set({
         error: null,
@@ -411,6 +419,26 @@ export const useMultiplayerStore = create<MultiplayerState>((set, get) => {
     joinRoomFromPath: (roomId) => {
       const { pendingPassword } = get();
       get().joinRoom(roomId, pendingPassword ?? undefined);
+    },
+
+    /*
+      Races are a competitive feature: an account that has not confirmed its
+      email cannot take a lane. Re-checked server-side too — the race server is
+      separate, so this guard is the UI half of the rule.
+    */
+    requireVerified: () => {
+      const user = useAuthStore.getState().user;
+      if (!user || user.is_email_verified) return true;
+      useVerificationPromptStore.getState().raise();
+      set({
+        error: {
+          code: "EMAIL_NOT_VERIFIED",
+          message:
+            "Verify your email address to race. Your account is ready — confirm the email we sent you and come back.",
+        },
+        errorContext: "lobby",
+      });
+      return false;
     },
 
     leaveRoom: () => {

@@ -262,6 +262,13 @@ export default function LeaderboardPage() {
     setSelectedEntry(null);
   }, [configIndex, language, selectedSeasonId]);
 
+  // The podium already renders places 1-3, so the table starts at 4. Listing
+  // them twice made the board look like it began at rank 1 and repeated itself.
+  const tableRows = useMemo(
+    () => (data ? data.items.filter((item) => item.rank > 3) : []),
+    [data],
+  );
+
   const userInTopList = useMemo(() => {
     if (!user || !data) return false;
     return data.items.some((i) => i.username === user.username);
@@ -507,7 +514,7 @@ export default function LeaderboardPage() {
                       </GlassTableRow>
                     </GlassTableHeader>
                     <GlassTableBody>
-                    {data.items.map((item) => (
+                    {tableRows.map((item) => (
                       <GlassTableRow
                         key={`${item.username}-${item.rank}`}
                         className={`lb-row lg-table-row cursor-pointer transition-colors ${

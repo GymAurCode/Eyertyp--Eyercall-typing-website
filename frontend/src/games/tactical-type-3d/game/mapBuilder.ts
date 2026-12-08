@@ -85,7 +85,9 @@ function addBarrel(b: Builder, x: number, z: number, fuel = false): void {
 }
 
 function addCrateCluster(b: Builder, x: number, z: number): void {
-  const count = b.rng.int(1, 3);
+  if (!b.rng.chance(0.45)) return;
+
+  const count = b.rng.int(1, 2);
   for (let i = 0; i < count; i += 1) {
     const px = x + b.rng.range(-1.1, 1.1);
     const pz = z + b.rng.range(-1.2, 1.2);

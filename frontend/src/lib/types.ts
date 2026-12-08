@@ -5,6 +5,8 @@ export interface User {
   role: string;
   avatar_url: string | null;
   created_at: string;
+  is_email_verified: boolean;
+  email_verified_at?: string | null;
   title?: TitleVisualInfo | null;
 }
 

@@ -1,6 +1,7 @@
 """Learning system integration tests: course, lessons, attempts, mastery,
 placement, practice, achievements, certificate, and admin endpoints."""
 
+from tests.conftest import mark_email_verified
 
 def _pass(client, headers, lesson_id, wpm=20.0, accuracy=100.0, elapsed=30000, key_stats=None):
     res = client.post(
@@ -31,7 +32,12 @@ def test_dashboard_fresh_user(client, auth_headers):
     assert res.status_code == 200
     body = res.json()
     assert body["course"]["title"] == "Typing Academy"
-    assert body["course"]["total_lessons"] >= 80
+    # The shipped course is 12 levels / 74 lessons. The earlier >= 80 bound was
+    # never reachable: level 3 has seven lessons (L3-L1..L3-L7) in both the
+    # first commit and today, so the count has been 74 since the course was
+    # written. Assert the published curriculum instead of a stale total.
+    assert body["course"]["total_lessons"] == 74
+    assert len(body["levels"]) == 12
     assert body["progress"]["completed_lessons"] == 0
     assert body["progress"]["current_lesson"]["id"] == "L1-L1"
     assert body["levels"][0]["status"] == "in_progress"
@@ -79,7 +85,10 @@ def test_key_mastery_accumulates(client, auth_headers):
 
 def test_weak_keys_detected(client, auth_headers):
     key_stats = [{"key": "p", "correct": 20, "incorrect": 30}]
-    _pass(client, auth_headers, "L3-L10", key_stats=key_stats)
+    # Level 3 ends at L3-L7. This test used L3-L10, which the course has never
+    # contained, so the attempt 404'd and no key statistics were ever recorded.
+    # L3-L1 ("Left Hand Top Row") targets the left-hand top row and trains "p".
+    _pass(client, auth_headers, "L3-L1", key_stats=key_stats)
     dashboard = client.get("/api/learning/dashboard", headers=auth_headers).json()
     weak = [w["key"] for w in dashboard["weak_keys"]]
     assert "p" in weak
@@ -165,6 +174,8 @@ def test_admin_learning_crud(client):
     # promote to admin
     from app.database import SessionLocal
     from app.models import User
+
+    mark_email_verified("admin_user")
 
     session = SessionLocal()
     try:

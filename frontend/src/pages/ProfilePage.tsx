@@ -25,9 +25,9 @@ import {
   Camera,
   Trash2,
   Trophy,
-  Activity,
+  Sparkles,
 } from "lucide-react";
-import { usersApi, statsApi, testApi } from "../api/endpoints";
+import { usersApi, statsApi, testApi, seasonsApi } from "../api/endpoints";
 import { apiAssetUrl } from "../api/client";
 import { useAuthStore } from "../stores/authStore";
 import { useThemeChart, withAlpha } from "../components/test/useThemeChart";
@@ -40,20 +40,12 @@ import type {
   AnalyticsResponse,
   HistoryItem,
   HistoryResponse,
+  TitleVisualInfo,
 } from "../lib/types";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function fmtDuration(ms: number): string {
-  const s = ms // 1000
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
-  return `${m}:${String(sec).padStart(2, "0")}`;
-}
 
 function fmtDate(iso: string): string {
   const d = new Date(iso);
@@ -84,12 +76,6 @@ const SORT_OPTIONS = [
   { value: "wpm_asc", label: "Lowest WPM" },
   { value: "accuracy_desc", label: "Highest Accuracy" },
   { value: "consistency_desc", label: "Highest Consistency" },
-];
-
-const HEATMAP_PERIODS = [
-  { value: "3months", label: "3 Months" },
-  { value: "6months", label: "6 Months" },
-  { value: "year", label: "12 Months" },
 ];
 
 const PAGE_SIZE = 10;
@@ -384,191 +370,6 @@ function PersonalBests({
 }
 
 // ---------------------------------------------------------------------------
-// Activity Heatmap
-// ---------------------------------------------------------------------------
-
-function ActivityHeatmap({
-  heatmap,
-  period,
-  onPeriodChange,
-}: {
-  heatmap: AnalyticsResponse["heatmap"];
-  period: string;
-  onPeriodChange: (p: string) => void;
-}) {
-  const [hoveredDay, setHoveredDay] = useState<AnalyticsResponse["heatmap"][0] | null>(null);
-  const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const daysToShow = period === "3months" ? 90 : period === "6months" ? 180 : 365;
-
-  const heatmapMap = useMemo(() => {
-    const m: Record<string, AnalyticsResponse["heatmap"][0]> = {};
-    for (const d of heatmap) m[d.date] = d;
-    return m;
-  }, [heatmap]);
-
-  const { weeks, dayLabels } = useMemo(() => {
-    const now = new Date();
-    const startDate = new Date(now);
-    startDate.setDate(startDate.getDate() - daysToShow);
-    // Align to start of week (Sunday)
-    startDate.setDate(startDate.getDate() - startDate.getDay());
-
-    const weeks: (AnalyticsResponse["heatmap"][0] | null)[][] = [];
-    let currentWeek: (AnalyticsResponse["heatmap"][0] | null)[] = [];
-    const current = new Date(startDate);
-
-    while (current <= now) {
-      const dateStr = current.toISOString().split("T")[0];
-      currentWeek.push(heatmapMap[dateStr] ?? { date: dateStr, tests: 0, time_ms: 0, chars: 0, words: 0 });
-      if (current.getDay() === 6) {
-        weeks.push(currentWeek);
-        currentWeek = [];
-      }
-      current.setDate(current.getDate() + 1);
-    }
-    if (currentWeek.length > 0) weeks.push(currentWeek);
-
-    return { weeks, dayLabels: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] };
-  }, [heatmapMap, daysToShow]);
-
-  const getIntensity = (tests: number): number => {
-    if (tests === 0) return 0;
-    if (tests <= 2) return 1;
-    if (tests <= 5) return 2;
-    if (tests <= 10) return 3;
-    return 4;
-  };
-
-  /*
-   * The activity heatmap's five-step ramp.
-   *
-   * This encodes a second dimension — how many tests in that cell — as opacity, so
-   * it needs a ramp rather than a single colour. It used to be a hard-coded purple
-   * ramp, which made this the one chart in the application that ignored the theme
-   * entirely: a user who switched to a teal accent still had a purple heatmap.
-   *
-   * `withAlpha` rather than the `--accent-a20`-style tokens, because
-   * `getPropertyValue` returns those unresolved (`color-mix(…, transparent)` is a
-   * declared value, not a substituted one) and an SVG paint cannot parse it. See
-   * `useThemeChart.ts` for the full explanation.
-   *
-   * Level 0 is the theme's border colour rather than a transparent accent: an empty
-   * cell still has to be visible as a cell, and "nothing at all" reads as a gap in
-   * the grid rather than as a day with no tests in it.
-   */
-  const chart = useThemeChart();
-  const colors = useMemo(
-    () => [
-      chart.grid,
-      withAlpha(chart.accent, 0.2),
-      withAlpha(chart.accent, 0.4),
-      withAlpha(chart.accent, 0.65),
-      chart.accent,
-    ],
-    [chart.accent, chart.grid],
-  );
-
-  return (
-    <div className="mb-6">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wider flex items-center gap-2" style={{ color: "var(--sub)" }}>
-          <Activity size={14} />
-          Activity
-        </h2>
-        <div className="flex gap-1">
-          {HEATMAP_PERIODS.map((p) => (
-            <button
-              key={p.value}
-              onClick={() => onPeriodChange(p.value)}
-              className={`pill text-[10px] py-1 px-2 ${period === p.value ? "pill-active" : "pill-inactive"}`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="card profile-heatmap overflow-hidden relative" ref={containerRef}>
-        <div className="w-full">
-          {/* Day labels row */}
-          <div className="flex w-full" style={{ paddingLeft: 28 }}>
-            {weeks.map((_, wi) => (
-              <div key={wi} className="flex-1" />
-            ))}
-          </div>
-          {/* Grid */}
-          <div className="flex w-full">
-            <div className="flex flex-col justify-between shrink-0" style={{ width: 24, marginRight: 4 }}>
-              {dayLabels.map((d, i) => (
-                <div key={d} className="profile-heatmap__day-label text-[9px]" style={{ color: "var(--sub)" }}>
-                  {i % 2 === 1 ? d : ""}
-                </div>
-              ))}
-            </div>
-            <div className="profile-heatmap__weeks">
-              {weeks.map((week, wi) => (
-                <div key={wi} className="profile-heatmap__week">
-                  {week.map((day, di) => {
-                    if (!day) return <div key={di} className="profile-heatmap__cell" />;
-                    const intensity = getIntensity(day.tests);
-                    return (
-                      <div
-                        key={di}
-                        className="profile-heatmap__cell rounded-sm cursor-pointer transition-transform hover:scale-110"
-                        style={{ background: colors[intensity] }}
-                        onMouseEnter={(e) => {
-                          if (day) setHoveredDay(day);
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          const containerRect = containerRef.current?.getBoundingClientRect();
-                          if (containerRect) {
-                            setTooltipPos({
-                              x: rect.left - containerRect.left + rect.width / 2,
-                              y: rect.top - containerRect.top - 8,
-                            });
-                          }
-                        }}
-                        onMouseLeave={() => setHoveredDay(null)}
-                      />
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          </div>
-          {/* Tooltip */}
-          {hoveredDay && (
-            <div
-              className="absolute z-50 pointer-events-none px-3 py-2 rounded-lg text-xs shadow-lg"
-              style={{
-                ...tooltipStyle,
-                left: tooltipPos.x,
-                top: tooltipPos.y,
-                transform: "translate(-50%, -100%)",
-              }}
-            >
-              <div className="font-semibold">{fmtDate(hoveredDay.date)}</div>
-              <div>{hoveredDay.tests} test{hoveredDay.tests !== 1 ? "s" : ""}</div>
-              {hoveredDay.tests > 0 && (
-                <div>{hoveredDay.words.toLocaleString()} words · {fmtDuration(hoveredDay.time_ms)}</div>
-              )}
-            </div>
-          )}
-        </div>
-        {/* Legend */}
-        <div className="flex items-center gap-2 mt-3 text-[10px]" style={{ color: "var(--sub)" }}>
-          <span>Less</span>
-          {colors.map((c, i) => (
-            <div key={i} className="rounded-sm" style={{ width: 11, height: 11, background: c }} />
-          ))}
-          <span>More</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Summary Statistics
 // ---------------------------------------------------------------------------
 
@@ -605,6 +406,105 @@ function SummaryStats({ summary }: { summary: AnalyticsResponse["summary"] }) {
   );
 }
 
+
+
+// ---------------------------------------------------------------------------
+// Title & achievements
+// ---------------------------------------------------------------------------
+
+/**
+ * The title you wear is part of the profile, so it is edited here instead of
+ * sending the reader to Settings > Title Studio. The full studio still exists
+ * for browsing every locked title; this is just the equip control.
+ */
+function ProfileTitleCard({ onEquipped }: { onEquipped: () => void }) {
+  const [titles, setTitles] = useState<TitleVisualInfo[]>([]);
+  const [equipped, setEquipped] = useState<string | null>(null);
+  const [choice, setChoice] = useState<string>("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    seasonsApi
+      .myTitles()
+      .then((response) => {
+        if (!alive) return;
+        const owned = new Set(
+          response.titles.filter((title) => !title.expired).map((title) => title.title_id),
+        );
+        setTitles(response.catalog.filter((title) => owned.has(title.title_id)));
+        setEquipped(response.equipped_title_id);
+        setChoice(response.equipped_title_id ?? "");
+      })
+      .catch((err: unknown) => {
+        if (alive) setError(err instanceof Error ? err.message : "Unable to load titles");
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const active = titles.find((title) => title.title_id === equipped);
+
+  const equip = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await seasonsApi.equipTitle(choice || null);
+      setEquipped(choice || null);
+      onEquipped();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Unable to equip that title");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="profile-customize__card">
+      <span className="profile-customize__icon" aria-hidden="true">
+        <Sparkles size={18} />
+      </span>
+      <div className="profile-customize__copy">
+        <strong>Title</strong>
+        {active ? (
+          <TitleBadge title={active} size="xs" />
+        ) : (
+          <span className="profile-customize__hint">No title equipped</span>
+        )}
+        <div className="profile-title-picker">
+          <select
+            className="profile-title-picker__select"
+            value={choice}
+            onChange={(event) => setChoice(event.target.value)}
+            aria-label="Choose a title"
+          >
+            <option value="">No title</option>
+            {titles.map((title) => (
+              <option key={title.title_id} value={title.title_id}>
+                {title.name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="profile-title-picker__apply"
+            onClick={() => void equip()}
+            disabled={busy || choice === (equipped ?? "")}
+          >
+            {busy ? "Saving…" : "Equip"}
+          </button>
+        </div>
+        {error && (
+          <span className="profile-customize__hint" role="alert">
+            {error}
+          </span>
+        )}
+      </div>
+    </section>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Charts
@@ -948,7 +848,7 @@ export default function ProfilePage() {
 
   // Global mode filter for every analytics block below.
   const [modeFilter, setModeFilter] = useState<string>("");
-  const [heatmapPeriod, setHeatmapPeriod] = useState("3months");
+  const heatmapPeriod = "3months";
   // Optimistic copy of the avatar so an upload shows immediately.
   const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.avatar_url ?? null);
 
@@ -1062,17 +962,23 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {/* Achievements live here, next to the rest of the personal progress. */}
-      <Link to="/achievements" className="profile-achievements-link">
-        <span className="profile-achievements-link__icon" aria-hidden="true">
-          <Award size={18} />
-        </span>
-        <span className="profile-achievements-link__copy">
-          <strong>Achievements</strong>
-          <span>Badges and milestones you have unlocked.</span>
-        </span>
-        <ChevronRight size={16} aria-hidden="true" />
-      </Link>
+      {/* Title and achievements are the two profile options; the activity
+          heatmap that used to live here duplicated the history table. */}
+      <div className="profile-customize">
+        <ProfileTitleCard onEquipped={() => void fetchAnalytics()} />
+        <Link to="/achievements" className="profile-customize__card">
+          <span className="profile-customize__icon" aria-hidden="true">
+            <Award size={18} />
+          </span>
+          <span className="profile-customize__copy">
+            <strong>Achievements</strong>
+            <span className="profile-customize__hint">
+              Badges and milestones you have unlocked.
+            </span>
+          </span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </Link>
+      </div>
 
       {/* Dashboard */}
       {!analyticsLoading && !analyticsError && analytics && analytics.profile.total_tests > 0 && (
@@ -1086,12 +992,6 @@ export default function ProfilePage() {
             ranks={analytics.leaderboard_ranks}
             bests={analytics.mode_bests}
           />
-          <ActivityHeatmap
-            heatmap={analytics.heatmap}
-            period={heatmapPeriod}
-            onPeriodChange={setHeatmapPeriod}
-          />
-
           {/* One mode switch drives every analytics block: no duplicate period pills,
               because the activity heatmap has its own range control. */}
           <div className="profile-filter-row">

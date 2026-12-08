@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
+from app.config import ConfigurationError, ensure_secure_configuration, get_settings
 from app.database import SessionLocal
 from app.models import (
     Achievement,
@@ -37,6 +37,10 @@ SAMPLE_USERS = [
 
 
 def run_seed(db: Session | None = None) -> None:
+    # Defence in depth: the lifespan and get_settings() already validate, but a
+    # script that calls run_seed() directly must not create an account with a
+    # placeholder or empty administrator password.
+    ensure_secure_configuration(settings)
     own_session = db is None
     if own_session:
         db = SessionLocal()
@@ -52,6 +56,10 @@ def run_seed(db: Session | None = None) -> None:
 
 
 def _seed_admin(db: Session) -> None:
+    if not settings.ADMIN_PASSWORD.strip():
+        raise ConfigurationError(
+            "Refusing to create the administrator account: ADMIN_PASSWORD is empty."
+        )
     existing = db.query(User).filter(User.username == settings.ADMIN_USERNAME).first()
     if existing:
         return

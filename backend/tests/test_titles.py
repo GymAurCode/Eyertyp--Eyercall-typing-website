@@ -21,7 +21,18 @@ from app.services.titles import (
     ensure_daily_snapshots,
     evaluate_titles,
 )
-from tests.conftest import perfect_run, start_test
+from tests.conftest import mark_email_verified, perfect_run, start_test
+
+
+def _register(client, username: str, email: str) -> dict:
+    """Register an account that counts as verified."""
+    response = client.post(
+        "/api/auth/register",
+        json={"username": username, "email": email, "password": "password123"},
+    )
+    assert response.status_code == 201, response.text
+    mark_email_verified(username)
+    return response.json()
 
 
 def _run(client, auth, wpm, duration=15):
@@ -37,12 +48,7 @@ def _run(client, auth, wpm, duration=15):
 
 
 def _submit(client, headers, username, email, wpm, duration=15):
-    register = client.post(
-        "/api/auth/register",
-        json={"username": username, "email": email, "password": "password123"},
-    )
-    assert register.status_code == 201, register.text
-    payload = register.json()
+    payload = _register(client, username, email)
     auth = {"Authorization": f"Bearer {payload['access_token']}"}
     _run(client, auth, wpm, duration)
     return auth, payload["user"]["id"]

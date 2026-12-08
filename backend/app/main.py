@@ -9,8 +9,9 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
+from app.config import ensure_secure_configuration, get_settings
 from app.database import SessionLocal, get_db, init_db
+from app.logging_config import install_log_redaction
 from app.models import Season
 from app.seed import run_seed
 from app.services.achievements import ensure_achievement_catalog
@@ -30,6 +31,7 @@ from app.api import (
     leaderboards,
     learning,
     prestige,
+    release_updates,
     seasons,
     settings as settings_api,
     stats,
@@ -37,6 +39,10 @@ from app.api import (
     users,
     ws,
 )
+
+# Installed before any request can be served so no log record -- uvicorn's
+# access line included -- can carry a verification token or other credential.
+install_log_redaction()
 
 settings = get_settings()
 logger = logging.getLogger("typeforge")
@@ -101,6 +107,10 @@ async def _title_maintenance_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Last line of defence: refuse to serve traffic with an unsafe secret even if
+    # settings were replaced after import. Raises ConfigurationError, which
+    # uvicorn reports as "Application startup failed" and exits non-zero on.
+    ensure_secure_configuration(settings)
     init_db()
     session = SessionLocal()
     try:
@@ -133,6 +143,22 @@ async def lifespan(app: FastAPI):
         settings.ENVIRONMENT,
         settings.cors_origin_list,
     )
+    if settings.is_production:
+        missing = [
+            name
+            for name, value in (
+                ("TURNSTILE_SECRET_KEY", settings.TURNSTILE_SECRET_KEY),
+                ("RESEND_API_KEY", settings.RESEND_API_KEY),
+                ("EMAIL_FROM", settings.EMAIL_FROM),
+                ("FRONTEND_URL", settings.FRONTEND_URL),
+            )
+            if not value.strip()
+        ]
+        if missing:
+            logging.getLogger("uvicorn.error").warning(
+                "Production is missing security/email configuration: %s",
+                ", ".join(missing),
+            )
     try:
         yield
     finally:
@@ -152,6 +178,50 @@ app = FastAPI(
     openapi_url="/api/openapi.json" if not settings.is_production else None,
 )
 
+# 8 MiB covers avatars and replays with headroom; anything larger is abuse.
+_MAX_REQUEST_BYTES = 8 * 1024 * 1024
+
+
+@app.middleware("http")
+async def enforce_https_and_body_limit(request: Request, call_next):
+    """Redirect plain HTTP to HTTPS in production and cap request bodies."""
+    if settings.is_production:
+        forwarded = request.headers.get("x-forwarded-proto", "")
+        scheme = forwarded.split(",")[0].strip().lower() or request.url.scheme
+        host = request.headers.get("host", "")
+        if scheme == "http" and host and "localhost" not in host and not host.startswith("127."):
+            from fastapi.responses import RedirectResponse
+
+            return RedirectResponse(str(request.url.replace(scheme="https")), status_code=308)
+
+    try:
+        length = int(request.headers.get("content-length", "0") or 0)
+    except ValueError:
+        length = 0
+    if length > _MAX_REQUEST_BYTES:
+        return JSONResponse(status_code=413, content={"detail": "Request body too large"})
+
+    # A chunked upload sends no Content-Length, so the declared header above
+    # cannot bound it. Count the bytes as they arrive and hand the endpoint a
+    # buffered request only when the whole body fits.
+    if request.headers.get("transfer-encoding"):
+        body = bytearray()
+        async for chunk in request.stream():
+            body.extend(chunk)
+            if len(body) > _MAX_REQUEST_BYTES:
+                return JSONResponse(
+                    status_code=413, content={"detail": "Request body too large"}
+                )
+        buffered = body
+
+        async def receive() -> dict:
+            return {"type": "http.request", "body": buffered, "more_body": False}
+
+        request = Request(request.scope, receive)
+
+    return await call_next(request)
+
+
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
@@ -159,9 +229,16 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
     if settings.is_production:
+        response.headers["Strict-Transport-Security"] = (
+            "max-age=31536000; includeSubDomains"
+        )
+        # This service returns JSON only (docs use the local Swagger bundle), so
+        # a strict policy cannot break the API and does block injected markup.
         response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'"
+            "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
         )
     return response
 
@@ -235,6 +312,8 @@ app.include_router(settings_api.router)
 app.include_router(admin.router)
 app.include_router(admin_learning.router)
 app.include_router(admin_seasons.router)
+app.include_router(release_updates.public_router)
+app.include_router(release_updates.admin_router)
 app.include_router(learning.router)
 # NOTE: multiplayer is no longer mounted here.
 #

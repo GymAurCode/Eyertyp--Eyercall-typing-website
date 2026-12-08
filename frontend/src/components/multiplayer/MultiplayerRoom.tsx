@@ -4,7 +4,7 @@
  * One screen covering the pre-race room, the countdown, the race itself and the
  * results, so a player never loses their place mid-round. Follows the reference
  * layout: a race box on top (status row, lanes, controls), a divider, then the
- * two-line shared text.
+ * shared multiline typing text.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -626,6 +626,7 @@ export default function MultiplayerRoom() {
           fontSize={settings.font_size}
           lineHeight={settings.line_height}
           fontFamily={typingFont}
+          layout="wrap"
         />
         )}
 

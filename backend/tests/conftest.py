@@ -90,6 +90,28 @@ def client():
     app.dependency_overrides.clear()
 
 
+def mark_email_verified(username: str) -> None:
+    """Mark an existing test account verified, as a production account would be.
+
+    Most fixtures model established, already-verified users. Tests that need an
+    unverified account register one separately and skip this helper.
+    """
+    from datetime import datetime, timezone
+
+    from app.database import SessionLocal
+    from app.models import User
+
+    session = SessionLocal()
+    try:
+        user = session.query(User).filter(User.username == username).first()
+        assert user is not None
+        user.is_email_verified = True
+        user.email_verified_at = datetime.now(timezone.utc)
+        session.commit()
+    finally:
+        session.close()
+
+
 @pytest.fixture
 def registered_user(client):
     res = client.post(
@@ -98,6 +120,8 @@ def registered_user(client):
     )
     assert res.status_code == 201, res.text
     data = res.json()
+    mark_email_verified("alice")
+    data["user"]["is_email_verified"] = True
     return {
         "username": "alice",
         "email": "alice@example.com",

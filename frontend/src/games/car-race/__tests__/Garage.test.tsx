@@ -12,6 +12,7 @@ import { MemoryRouter } from "react-router-dom";
 import Garage from "../Garage";
 import { useCarRaceStore } from "../carRaceStore";
 import { CAR_SKINS } from "../carSkins";
+import carRaceCss from "../carRace.css?raw";
 
 function renderGarage(props: Partial<React.ComponentProps<typeof Garage>> = {}) {
   const defaults = {
@@ -128,6 +129,19 @@ describe("the shop", () => {
     const panel = openShop();
     const images = panel.querySelectorAll("img");
     expect(images.length).toBe(CAR_SKINS.length);
+  });
+
+  it("turns premium car images and their shine to face forward", () => {
+    const panel = openShop();
+    const tiles = [...panel.querySelectorAll(".crk-car-tile")] as HTMLElement[];
+    const platinum = tiles.find((tile) => tile.textContent?.includes("Platinum"))!;
+    const glacier = tiles.find((tile) => tile.textContent?.includes("Glacier"))!;
+
+    expect(platinum.querySelector(".crk-car")).toHaveAttribute("data-tier", "premium");
+    expect(glacier.querySelector(".crk-car")).toHaveAttribute("data-tier", "simple");
+    expect(carRaceCss).toMatch(
+      /\.crk-car\[data-tier="premium"\]\s+\.crk-car-img,\s*\.crk-car\[data-tier="premium"\]\s+\.crk-car-shine\s*\{\s*rotate:\s*180deg/s,
+    );
   });
 
   it("prices a premium car and offers to buy it", () => {

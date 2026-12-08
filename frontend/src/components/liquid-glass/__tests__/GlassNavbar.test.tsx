@@ -15,6 +15,7 @@ const user: User = {
   role: "user",
   avatar_url: null,
   created_at: "2026-01-01T00:00:00Z",
+  is_email_verified: true,
 };
 
 describe("GlassNavbar theme picker", () => {

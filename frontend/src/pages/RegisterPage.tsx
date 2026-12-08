@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../stores/authStore";
 import {
@@ -8,6 +8,8 @@ import {
   FormError,
   Input,
 } from "../components/ui";
+import { TurnstileWidget } from "../components/auth/TurnstileWidget";
+import { isTurnstileEnabled } from "../lib/turnstile";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -35,6 +37,10 @@ export default function RegisterPage() {
   const [confirm, setConfirm] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [resetSignal, setResetSignal] = useState(0);
+
+  const handleToken = useCallback((token: string | null) => setTurnstileToken(token), []);
 
   const strength = useMemo(() => scorePassword(password), [password]);
   const confirmError =
@@ -52,11 +58,20 @@ export default function RegisterPage() {
       setLocalError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;
     }
+    if (isTurnstileEnabled && !turnstileToken) {
+      setLocalError("Please complete the security check first.");
+      return;
+    }
 
     setSubmitting(true);
-    const ok = await register(username, email, password);
+    const ok = await register(username, email, password, turnstileToken);
     setSubmitting(false);
-    if (ok) navigate("/");
+    if (ok) {
+      // The account exists but is unverified; the inbox screen can resend.
+      navigate("/verify-email", { state: { email: email.trim() } });
+    } else {
+      setResetSignal((value) => value + 1);
+    }
   };
 
   return (
@@ -152,6 +167,12 @@ export default function RegisterPage() {
           autoComplete="new-password"
           name="confirm-password"
           error={confirmError ?? undefined}
+        />
+
+        <TurnstileWidget
+          action="register"
+          onToken={handleToken}
+          resetSignal={resetSignal}
         />
 
         <Button

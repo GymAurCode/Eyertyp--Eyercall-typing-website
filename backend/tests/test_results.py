@@ -1,6 +1,6 @@
 """Anti-cheat and result submission integration tests."""
 
-from tests.conftest import perfect_run, start_test
+from tests.conftest import mark_email_verified, perfect_run, start_test
 
 
 def _complete(client, session_id, keystrokes, headers, **extra):
@@ -78,6 +78,7 @@ def test_cannot_complete_someone_elses_session(client, registered_user, auth_hea
         "/api/auth/register",
         json={"username": "mallory", "email": "m@example.com", "password": "password123"},
     )
+    mark_email_verified("mallory")
     other_headers = {"Authorization": f"Bearer {other.json()['access_token']}"}
     session = start_test(client, other_headers, mode="time", duration_seconds=15)
     events = perfect_run(session["text"], wpm=100, max_ms=_max_ms(session))

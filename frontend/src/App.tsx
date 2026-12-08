@@ -16,6 +16,8 @@ import AchievementsPage from "./pages/AchievementsPage";
 import SettingsPage from "./pages/SettingsPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import VerifyEmailPage from "./pages/VerifyEmailPage";
+import { VerifyEmailGate } from "./components/auth/VerifyEmailGate";
 import AboutPage from "./pages/AboutPage";
 import ContactPage from "./pages/ContactPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
@@ -35,6 +37,8 @@ import StudyLayout from "./layouts/StudyLayout";
 import TestPageFooter from "./components/TestPageFooter";
 import { useGlassReflection } from "./components/liquid-glass/useGlassReflection";
 import SplashScreen, { shouldShowSplashForPath } from "./components/SplashScreen";
+import ReleaseHistoryPage from "./pages/ReleaseHistoryPage";
+import { ReleaseUpdatesProvider } from "./components/releases/ReleaseUpdatesProvider";
 
 const GamesPage = lazy(() => import("./pages/GamesPage"));
 const GameShell = lazy(() => import("./games/components/GameShell"));
@@ -127,8 +131,11 @@ export default function App() {
       {siteMounted ? (
         initialized ? (
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <VerifyEmailGate />
             <AdManager>
-              <AppShell />
+              <ReleaseUpdatesProvider>
+                <AppShell />
+              </ReleaseUpdatesProvider>
             </AdManager>
           </BrowserRouter>
         ) : (
@@ -158,7 +165,8 @@ function AppShell() {
     normalized === "/about" ||
     normalized === "/contact" ||
     normalized === "/privacy" ||
-    normalized === "/terms";
+    normalized === "/terms" ||
+    normalized === "/whats-new";
 
   if (isPublic) {
     return (
@@ -169,6 +177,7 @@ function AppShell() {
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsPage />} />
+          <Route path="/whats-new" element={<ReleaseHistoryPage />} />
         </Route>
       </Routes>
     );
@@ -212,6 +221,7 @@ function AppShell() {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route
             path="/learn"
             element={

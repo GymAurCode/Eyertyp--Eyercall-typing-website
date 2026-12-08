@@ -44,6 +44,10 @@ _E5_PREDECESSOR_SCHEMA_OMISSIONS = {
     "missing column users.avatar_image",
     "missing column users.avatar_mime",
     "missing column users.avatar_version",
+    # Added by the email verification migration (b7c1d2e3f4a5), which also
+    # runs after the pre-e5 stamp.
+    "missing column users.is_email_verified",
+    "missing column users.email_verified_at",
 }
 
 

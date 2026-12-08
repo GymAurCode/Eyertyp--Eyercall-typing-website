@@ -17,12 +17,12 @@
   --tt-danger: #737373;
   --tt-cyan: #43C0B1;
   --tt-ink: #EFEFEF;
-  --tt-muted: #92a596;
-  --tt-dim: #607066;
-  --tt-line: rgba(172, 172, 172, 0.2);
-  --tt-line-soft: rgba(172, 172, 172, 0.1);
-  --tt-panel: rgba(47, 156, 144, 0.76);
-  --tt-panel-solid: rgba(47, 156, 144, 0.94);
+  --tt-muted: #C7D0D0;
+  --tt-dim: #9BA8A9;
+  --tt-line: rgba(220, 232, 232, 0.2);
+  --tt-line-soft: rgba(220, 232, 232, 0.11);
+  --tt-panel: rgba(7, 13, 16, 0.9);
+  --tt-panel-solid: rgba(7, 13, 16, 0.98);
   --tt-display: "Barlow Condensed", "Arial Narrow", ui-sans-serif, system-ui,
     sans-serif;
   --tt-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -31,7 +31,7 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #2F9C90;
+  background: #080D10;
   color: var(--tt-ink);
   font-family: var(--tt-mono);
   font-size: 13px;
@@ -56,7 +56,7 @@
 .tt-world {
   position: absolute;
   inset: 0;
-  background: #2F9C90;
+  background: #080D10;
 }
 
 .tt-world canvas {
@@ -90,9 +90,10 @@
 }
 
 .tt-root[data-contrast="true"] {
-  --tt-muted: #CFCFCF;
-  --tt-line: rgba(212, 212, 212, 0.4);
-  --tt-panel: rgba(47, 156, 144, 0.9);
+  --tt-muted: #F0F4F4;
+  --tt-dim: #C7D0D0;
+  --tt-line: rgba(232, 240, 240, 0.48);
+  --tt-panel: rgba(5, 10, 12, 0.96);
 }
 
 /* ── Shared primitives ─────────────────────────────────────────────────── */
@@ -122,7 +123,7 @@
   gap: 6px;
   padding: 3px 8px;
   border: 1px solid var(--tt-line);
-  background: rgba(47, 156, 144, 0.7);
+  background: rgba(7, 13, 16, 0.92);
   color: var(--tt-muted);
   font-size: 9px;
   font-weight: 600;
@@ -138,7 +139,7 @@
   min-height: 42px;
   padding: 10px 20px;
   border: 1px solid var(--tt-line);
-  background: linear-gradient(180deg, rgba(47, 156, 144, 0.86), rgba(47, 156, 144, 0.9));
+  background: linear-gradient(180deg, rgba(20, 29, 32, 0.96), rgba(9, 15, 18, 0.98));
   color: var(--tt-ink);
   font-family: var(--tt-display);
   font-size: 17px;
@@ -158,7 +159,7 @@
 .tt-btn:hover {
   border-color: var(--tt-accent-line);
   color: var(--tt-accent);
-  background: linear-gradient(180deg, rgba(47, 156, 144, 0.9), rgba(47, 156, 144, 0.94));
+  background: linear-gradient(180deg, rgba(27, 38, 41, 0.98), rgba(13, 20, 23, 0.98));
   transform: translateY(-1px);
 }
 
@@ -278,26 +279,15 @@
 
 .tt-hud-card {
   position: relative;
-  border: 1px solid var(--tt-line);
-  background:
-    linear-gradient(160deg, rgba(47, 156, 144, 0.82), rgba(47, 156, 144, 0.72)),
-    var(--tt-panel);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.025),
-    0 14px 40px rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(9px);
-  clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  border: 1px solid rgba(220, 232, 232, 0.16);
+  background: rgba(7, 13, 16, 0.82);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(5px);
+  border-radius: 10px;
 }
 
 .tt-hud-card::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  left: 12px;
-  width: 42px;
-  height: 2px;
-  background: var(--tt-accent);
-  box-shadow: 0 0 12px var(--tt-accent);
+  display: none;
 }
 
 .tt-hpbar {
@@ -457,7 +447,7 @@
   padding: 10px 18px 11px;
   border-top: 1px solid var(--tt-line);
   border-bottom: 1px solid var(--tt-line-soft);
-  background: linear-gradient(180deg, rgba(47, 156, 144, 0.62), rgba(47, 156, 144, 0.18));
+  background: linear-gradient(180deg, rgba(7, 13, 16, 0.82), rgba(7, 13, 16, 0.58));
   text-align: center;
   backdrop-filter: blur(5px);
 }
@@ -827,34 +817,19 @@
   padding: 11px 22px 9px;
   border: 1px solid var(--tt-accent-line);
   background:
-    linear-gradient(180deg, rgba(47, 156, 144, 0.9), rgba(47, 156, 144, 0.82)),
-    var(--tt-panel);
+    linear-gradient(180deg, rgba(7, 13, 16, 0.94), rgba(7, 13, 16, 0.9));
   box-shadow:
     0 0 44px color-mix(in srgb, var(--tt-accent) 13%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     0 18px 50px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(10px);
-  clip-path: polygon(17px 0, calc(100% - 17px) 0, 100% 17px, 100% 100%, 0 100%, 0 17px);
+  border-radius: 12px;
   overflow: hidden;
 }
 
 .tt-typebar::before,
 .tt-typebar::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 34px;
-  height: 2px;
-  background: var(--tt-accent);
-  box-shadow: 0 0 12px var(--tt-accent);
-}
-
-.tt-typebar::before {
-  left: 22px;
-}
-
-.tt-typebar::after {
-  right: 22px;
+  display: none;
 }
 
 .tt-typebar.is-error {
@@ -1179,7 +1154,7 @@
   gap: 6px;
   padding: 4px 6px;
   border: 1px solid var(--tt-line);
-  background: rgba(47, 156, 144, 0.7);
+  background: rgba(7, 13, 16, 0.92);
   color: var(--tt-muted);
   font-size: 8px;
   font-weight: 600;
@@ -1253,8 +1228,8 @@
   border: 1px solid var(--tt-accent-line);
   border-radius: 50%;
   background:
-    radial-gradient(circle at 50% 50%, rgba(47, 156, 144, 0.4), rgba(47, 156, 144, 0.86) 72%),
-    rgba(47, 156, 144, 0.8);
+    radial-gradient(circle at 50% 50%, rgba(5, 10, 12, 0.9), rgba(5, 10, 12, 0.98) 72%),
+    rgba(5, 10, 12, 0.96);
   box-shadow:
     0 0 30px color-mix(in srgb, var(--tt-accent) 12%, transparent),
     inset 0 0 24px rgba(0, 0, 0, 0.5);
@@ -1647,15 +1622,14 @@
 
 .tt-screen--menu {
   background:
-    linear-gradient(90deg, rgba(47, 156, 144, 0.94) 0%, rgba(47, 156, 144, 0.78) 30%, rgba(47, 156, 144, 0.12) 55%, rgba(47, 156, 144, 0.72) 78%, rgba(47, 156, 144, 0.92) 100%),
-    linear-gradient(180deg, rgba(47, 156, 144, 0.7), transparent 24%, transparent 72%, rgba(47, 156, 144, 0.88));
+    linear-gradient(90deg, rgba(5, 9, 12, 0.94) 0%, rgba(5, 9, 12, 0.84) 30%, rgba(5, 9, 12, 0.48) 58%, rgba(5, 9, 12, 0.82) 82%, rgba(5, 9, 12, 0.96) 100%),
+    linear-gradient(180deg, rgba(5, 9, 12, 0.72), transparent 24%, transparent 72%, rgba(5, 9, 12, 0.9));
 }
 
 .tt-screen--page {
   background:
-    radial-gradient(90% 70% at 88% 4%, color-mix(in srgb, var(--tt-accent) 10%, transparent), transparent 58%),
-    radial-gradient(70% 60% at 6% 100%, rgba(67, 192, 177, 0.06), transparent 60%),
-    linear-gradient(155deg, #2F9C90 8%, #2F9C90 58%, #2F9C90 100%);
+    radial-gradient(90% 70% at 88% 4%, color-mix(in srgb, var(--tt-accent) 8%, transparent), transparent 58%),
+    linear-gradient(155deg, #0A1114 8%, #0B1215 58%, #080D10 100%);
 }
 
 .tt-screen--page::before {
@@ -1665,8 +1639,8 @@
   pointer-events: none;
   opacity: 0.5;
   background-image:
-    linear-gradient(rgba(179, 179, 179, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(179, 179, 179, 0.045) 1px, transparent 1px);
+    linear-gradient(rgba(220, 232, 232, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(220, 232, 232, 0.035) 1px, transparent 1px);
   background-size: 58px 58px;
   mask-image: radial-gradient(80% 70% at 50% 30%, black, transparent 80%);
 }
@@ -1870,7 +1844,7 @@
   max-width: 430px;
   padding: 11px 13px;
   border: 1px solid var(--tt-line);
-  background: rgba(47, 156, 144, 0.58);
+  background: rgba(6, 12, 15, 0.9);
   backdrop-filter: blur(5px);
 }
 
@@ -1958,9 +1932,7 @@
   width: min(366px, 34vw);
   padding: 16px;
   border: 1px solid var(--tt-line);
-  background:
-    linear-gradient(160deg, rgba(47, 156, 144, 0.9), rgba(47, 156, 144, 0.86)),
-    var(--tt-panel);
+  background: linear-gradient(160deg, rgba(9, 16, 19, 0.97), rgba(6, 12, 15, 0.98));
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(10px);
   clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
@@ -1984,7 +1956,7 @@
   padding: 10px 12px;
   border: 1px solid var(--tt-accent-line);
   border-left: 3px solid var(--tt-accent);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--tt-accent) 10%, transparent), rgba(47, 156, 144, 0.4));
+  background: rgba(12, 20, 23, 0.96);
   color: var(--tt-ink);
   text-align: left;
   cursor: pointer;
@@ -1992,7 +1964,7 @@
 }
 
 .tt-continue:hover {
-  background: linear-gradient(100deg, color-mix(in srgb, var(--tt-accent) 18%, transparent), rgba(47, 156, 144, 0.5));
+  background: rgba(20, 30, 33, 0.98);
 }
 
 .tt-continue-kicker {
@@ -2117,7 +2089,7 @@
   width: 100%;
   padding: 14px 18px;
   border: 1px solid var(--tt-line);
-  background: linear-gradient(100deg, rgba(47, 156, 144, 0.82), rgba(47, 156, 144, 0.7));
+  background: linear-gradient(100deg, rgba(10, 17, 20, 0.96), rgba(7, 13, 16, 0.96));
   color: var(--tt-ink);
   text-align: left;
   cursor: pointer;
@@ -2126,13 +2098,13 @@
 
 .tt-level-card:hover {
   border-color: var(--tt-accent-line);
-  background: linear-gradient(100deg, rgba(47, 156, 144, 0.9), rgba(47, 156, 144, 0.74));
+  background: linear-gradient(100deg, rgba(19, 29, 32, 0.98), rgba(10, 17, 20, 0.98));
   transform: translateX(3px);
 }
 
 .tt-level-card.is-current {
   border-left: 3px solid var(--tt-accent);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--tt-accent) 9%, rgba(47, 156, 144, 0.86)), rgba(47, 156, 144, 0.7));
+  background: linear-gradient(100deg, color-mix(in srgb, var(--tt-accent) 8%, rgba(10, 17, 20, 0.98)), rgba(7, 13, 16, 0.96));
 }
 
 .tt-level-card.is-locked {
@@ -2144,7 +2116,7 @@
 .tt-level-card.is-locked:hover {
   transform: none;
   border-color: var(--tt-line);
-  background: linear-gradient(100deg, rgba(47, 156, 144, 0.82), rgba(47, 156, 144, 0.7));
+  background: linear-gradient(100deg, rgba(10, 17, 20, 0.96), rgba(7, 13, 16, 0.96));
 }
 
 .tt-level-index {
@@ -2333,7 +2305,7 @@
   align-items: center;
   justify-content: center;
   padding: 22px;
-  background: rgba(47, 156, 144, 0.76);
+  background: rgba(0, 0, 0, 0.78);
   backdrop-filter: blur(8px);
   animation: tt-fade-in 0.2s ease both;
 }
@@ -2344,9 +2316,7 @@
   overflow: auto;
   padding: 22px 24px;
   border: 1px solid var(--tt-accent-line);
-  background:
-    linear-gradient(160deg, rgba(47, 156, 144, 0.98), rgba(47, 156, 144, 0.98)),
-    var(--tt-panel-solid);
+  background: linear-gradient(160deg, rgba(10, 17, 20, 0.99), rgba(6, 12, 15, 0.99));
   box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7);
   clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
   animation: tt-modal-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;

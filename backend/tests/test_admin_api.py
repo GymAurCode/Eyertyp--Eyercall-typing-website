@@ -8,7 +8,7 @@ from app.models import (
     TypingStatistic,
     User,
 )
-from tests.conftest import perfect_run, start_test
+from tests.conftest import mark_email_verified, perfect_run, start_test
 
 
 def _register_admin(client, db):
@@ -19,8 +19,24 @@ def _register_admin(client, db):
     assert response.status_code == 201, response.text
     user = db.query(User).filter(User.username == "siteadmin").one()
     user.role = "admin"
+    user.is_email_verified = True
     db.commit()
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+def _register(client, username: str, email: str) -> dict:
+    """Register an account and treat it as verified.
+
+    Ordinary features (leaderboards, titles, admin flows) model established
+    users, so they start verified; the unverified path has its own tests.
+    """
+    response = client.post(
+        "/api/auth/register",
+        json={"username": username, "email": email, "password": "password123"},
+    )
+    assert response.status_code == 201, response.text
+    mark_email_verified(username)
+    return response.json()
 
 
 def _submit_result(client, headers, wpm=80):
@@ -74,9 +90,8 @@ def test_admin_endpoints_require_database_admin_role(client, auth_headers):
 
 
 def test_admin_dashboard_user_search_and_profile_are_real_api_data(client, db):
-    user_headers = {
-        "Authorization": f"Bearer {client.post('/api/auth/register', json={'username': 'alice', 'email': 'alice@example.com', 'password': 'password123'}).json()['access_token']}"
-    }
+    alice = _register(client, "alice", "alice@example.com")
+    user_headers = {"Authorization": f"Bearer {alice['access_token']}"}
     _submit_result(client, user_headers)
     admin_headers = _register_admin(client, db)
 
@@ -103,11 +118,8 @@ def test_admin_dashboard_user_search_and_profile_are_real_api_data(client, db):
 
 
 def test_unapproved_competition_result_stays_out_of_public_ranking(client, db):
-    user_response = client.post(
-        "/api/auth/register",
-        json={"username": "competition_user", "email": "competition@example.com", "password": "password123"},
-    )
-    user_headers = {"Authorization": f"Bearer {user_response.json()['access_token']}"}
+    user_response = _register(client, "competition_user", "competition@example.com")
+    user_headers = {"Authorization": f"Bearer {user_response['access_token']}"}
     result_payload = _submit_result(client, user_headers, wpm=85)
     result = db.get(ModelTestResult, result_payload["id"])
     result.synthetic_batch_id = "competitive-seed-1umermughal-v1"
@@ -149,18 +161,12 @@ def test_unapproved_competition_result_stays_out_of_public_ranking(client, db):
 
 
 def test_admin_competition_attempts_use_replay_scoring_and_existing_boards(client, db):
-    target_response = client.post(
-        "/api/auth/register",
-        json={"username": "1umermughal", "email": "owner@example.com", "password": "password123"},
-    )
-    target_id = target_response.json()["user"]["id"]
+    target_response = _register(client, "1umermughal", "owner@example.com")
+    target_id = target_response["user"]["id"]
     admin_headers = _register_admin(client, db)
 
-    standard_response = client.post(
-        "/api/auth/register",
-        json={"username": "student", "email": "student@example.com", "password": "password123"},
-    )
-    standard_headers = {"Authorization": f"Bearer {standard_response.json()['access_token']}"}
+    standard_response = _register(client, "student", "student@example.com")
+    standard_headers = {"Authorization": f"Bearer {standard_response['access_token']}"}
     standard_session = start_test(client, standard_headers, mode="time", duration_seconds=30)
     standard_events = perfect_run(standard_session["text"], wpm=80, max_ms=30_000)
     standard_result_response = client.post(
@@ -258,11 +264,8 @@ def test_admin_competition_attempts_use_replay_scoring_and_existing_boards(clien
 
 
 def test_eligibility_changes_are_audited_and_affect_public_rankings(client, db):
-    user_response = client.post(
-        "/api/auth/register",
-        json={"username": "ranked", "email": "ranked@example.com", "password": "password123"},
-    )
-    user_headers = {"Authorization": f"Bearer {user_response.json()['access_token']}"}
+    user_response = _register(client, "ranked", "ranked@example.com")
+    user_headers = {"Authorization": f"Bearer {user_response['access_token']}"}
     result = _submit_result(client, user_headers)
     admin_headers = _register_admin(client, db)
 
@@ -280,11 +283,8 @@ def test_eligibility_changes_are_audited_and_affect_public_rankings(client, db):
 
 
 def test_result_correction_is_validated_audited_and_recalculates_aggregates(client, db):
-    user_response = client.post(
-        "/api/auth/register",
-        json={"username": "correction_user", "email": "correction@example.com", "password": "password123"},
-    )
-    user_headers = {"Authorization": f"Bearer {user_response.json()['access_token']}"}
+    user_response = _register(client, "correction_user", "correction@example.com")
+    user_headers = {"Authorization": f"Bearer {user_response['access_token']}"}
     result_payload = _submit_result(client, user_headers, wpm=80)
     admin_headers = _register_admin(client, db)
 
@@ -312,7 +312,7 @@ def test_result_correction_is_validated_audited_and_recalculates_aggregates(clie
     entry = db.query(LeaderboardEntry).filter_by(result_id=result_payload["id"]).one()
     assert entry.adjusted_wpm == 70
     assert entry.accuracy == 95
-    stat = db.get(TypingStatistic, user_response.json()["user"]["id"])
+    stat = db.get(TypingStatistic, user_response["user"]["id"])
     assert stat.best_wpm == 70
     audit = db.query(AdminAuditLog).filter_by(target_id=result_payload["id"]).one()
     assert audit.action == "result.corrected"
@@ -321,11 +321,8 @@ def test_result_correction_is_validated_audited_and_recalculates_aggregates(clie
 
 
 def test_removing_result_requires_confirmation_and_preserves_audit_snapshot(client, db):
-    user_response = client.post(
-        "/api/auth/register",
-        json={"username": "history_user", "email": "history@example.com", "password": "password123"},
-    )
-    user_headers = {"Authorization": f"Bearer {user_response.json()['access_token']}"}
+    user_response = _register(client, "history_user", "history@example.com")
+    user_headers = {"Authorization": f"Bearer {user_response['access_token']}"}
     result = _submit_result(client, user_headers)
     admin_headers = _register_admin(client, db)
 
@@ -392,11 +389,8 @@ def test_unhandled_error_response_keeps_allowed_cors_header(client, auth_headers
 
 
 def test_admin_recalculate_rebuilds_public_caches_without_demo_rows(client, db):
-    user_response = client.post(
-        "/api/auth/register",
-        json={"username": "cache_user", "email": "cache@example.com", "password": "password123"},
-    )
-    user_headers = {"Authorization": f"Bearer {user_response.json()['access_token']}"}
+    user_response = _register(client, "cache_user", "cache@example.com")
+    user_headers = {"Authorization": f"Bearer {user_response['access_token']}"}
     result_payload = _submit_result(client, user_headers)
     result = db.get(ModelTestResult, result_payload["id"])
     result.synthetic_batch_id = "demo-batch"

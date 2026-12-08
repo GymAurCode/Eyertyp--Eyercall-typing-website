@@ -5,7 +5,18 @@ from app.models import (
     TestResult as ModelTestResult,
     UserAchievement,
 )
-from tests.conftest import perfect_run, start_test
+from tests.conftest import mark_email_verified, perfect_run, start_test
+
+
+def _register(client, username: str, email: str) -> dict:
+    """Register an account that counts as verified."""
+    response = client.post(
+        "/api/auth/register",
+        json={"username": username, "email": email, "password": "password123"},
+    )
+    assert response.status_code == 201, response.text
+    mark_email_verified(username)
+    return response.json()
 
 
 def _submit_clean(client, headers, wpm=100, **config):
@@ -37,8 +48,8 @@ def test_leaderboards_separated_by_config(client, auth_headers):
 
 def test_leaderboard_ranking_order(client):
     def reg(username, email):
-        r = client.post("/api/auth/register", json={"username": username, "email": email, "password": "password123"})
-        return {"Authorization": f"Bearer {r.json()['access_token']}"}
+        r = _register(client, username, email)
+        return {"Authorization": f"Bearer {r['access_token']}"}
 
     h1 = reg("fast", "fast@example.com")
     h2 = reg("slow", "slow@example.com")

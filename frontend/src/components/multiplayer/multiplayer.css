@@ -781,8 +781,8 @@
 
 .mp-text-scroll[data-dir="rtl"] {
   direction: rtl;
-  /* Nastaliq needs far more leading than Latin or the next line clips. */
-  line-height: calc(var(--typing-line-height, 40px) * 1.4);
+  /* The component's line-height variable already accounts for Nastaliq. */
+  line-height: var(--typing-line-height, 40px);
   font-family: var(--font-urdu);
 }
 
@@ -809,7 +809,7 @@
 }
 
 /* ============================================================
-   WRAP LAYOUT — the car race's fixed, vertically-scrolling box
+   WRAP LAYOUT — the fixed, vertically-scrolling typing box
    ============================================================ */
 
 /*

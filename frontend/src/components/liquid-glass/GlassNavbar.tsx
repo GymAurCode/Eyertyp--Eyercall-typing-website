@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   LogIn,
   LogOut,
+  Megaphone,
   Menu,
   Palette,
   Settings as SettingsIcon,
@@ -29,6 +30,7 @@ import { THEME_OPTIONS } from "../../themes";
 import { GlassButton } from "./GlassButton";
 import { GlassDropdown, GlassDropdownSeparator } from "./GlassDropdown";
 import { TitleBadge } from "../title-visuals";
+import { useReleaseUpdates } from "../releases/ReleaseUpdatesProvider";
 import "../../styles/theme-picker.css";
 
 export interface NavItem {
@@ -43,6 +45,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/test", label: "Test", icon: Zap },
   { to: "/learn", label: "Learn", icon: GraduationCap },
   { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
+  { to: "/whats-new", label: "What's New", icon: Megaphone },
   { to: "/multiplayer", label: "Multiplayer", icon: Users },
   { to: "/games", label: "Games", icon: Gamepad2 },
 ];
@@ -273,6 +276,7 @@ function AccountMenu() {
 
 export default function GlassNavbar() {
   const user = useAuthStore((s) => s.user);
+  const { unreadCount } = useReleaseUpdates();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const closeMobile = useCallback(() => setMobileOpen(false), []);
@@ -317,6 +321,12 @@ export default function GlassNavbar() {
     >
       <item.icon size={18} aria-hidden="true" />
       <span>{item.label}</span>
+      {item.to === "/whats-new" && unreadCount > 0 && (
+        <>
+          <span className="lg-nav-release-dot" aria-hidden="true" />
+          <span className="sr-only">{unreadCount} unread updates</span>
+        </>
+      )}
     </NavLink>
   );
 
@@ -354,6 +364,12 @@ export default function GlassNavbar() {
                 <>
                   <item.icon size={17} aria-hidden="true" />
                   <span className="ml-1.5">{item.label}</span>
+                  {item.to === "/whats-new" && unreadCount > 0 && (
+                    <>
+                      <span className="lg-nav-release-dot" aria-hidden="true" />
+                      <span className="sr-only">{unreadCount} unread updates</span>
+                    </>
+                  )}
                   {isActive && <span className="sr-only">(current page)</span>}
                 </>
               )}

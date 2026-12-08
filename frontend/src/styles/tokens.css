@@ -133,6 +133,9 @@
   --learn-success: #3DD68C;
   --learn-progress: var(--accent);
   --learn-track: color-mix(in srgb, var(--text) 10%, transparent);
+  /* The hand diagram is black line art, so it always sits on paper: the
+     illustration keeps its true pad colours in every theme. */
+  --learn-hand-paper: #F6F4EE;
 }
 
 /* ----------------------------------------------------------------------------

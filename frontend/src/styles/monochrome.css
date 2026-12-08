@@ -1226,9 +1226,15 @@ select {
 .leaderboard-card,
 .lb-row,
 .lb-your-rank {
-  background-color: rgba(16, 16, 19, 0.55);
-  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
-  border-color: rgba(255, 255, 255, 0.09);
+  /* Theme-driven: the fixed near-black here turned every leaderboard row into
+     a black bar as soon as the light theme was selected. */
+  background-color: color-mix(in srgb, var(--surface) 72%, transparent);
+  background-image: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--text) 4%, transparent),
+    transparent
+  );
+  border-color: var(--border);
 }
 
 .ach-card {

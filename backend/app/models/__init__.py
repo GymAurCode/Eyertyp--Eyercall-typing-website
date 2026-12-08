@@ -1,6 +1,6 @@
 from app.models.bot import BotProfile
 from app.models.admin import AdminAuditLog
-from app.models.user import User, RefreshSession
+from app.models.user import EmailVerificationToken, User, RefreshSession
 from app.models.test import (
     TestSession,
     TestResult,
@@ -42,12 +42,14 @@ from app.models.multiplayer import (
     RoomMessage,
 )
 from app.models.game import GameProgress
+from app.models.release import ReleaseUpdate, ReleaseUpdateEntry, UserReleaseRead
 
 __all__ = [
     "AdminAuditLog",
     "BotProfile",
     "User",
     "RefreshSession",
+    "EmailVerificationToken",
     "TestSession",
     "TestResult",
     "PersonalBest",
@@ -85,4 +87,7 @@ __all__ = [
     "ChallengeResult",
     "RoomMessage",
     "GameProgress",
+    "ReleaseUpdate",
+    "ReleaseUpdateEntry",
+    "UserReleaseRead",
 ]

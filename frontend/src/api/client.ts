@@ -91,12 +91,22 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     if (token) finalHeaders["Authorization"] = `Bearer ${token}`;
   }
 
-  let res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers: finalHeaders,
-    body: payload,
-    signal,
-  });
+  // fetch reports a dropped connection as a TypeError as well as an abort; both
+  // have to reject this promise or every caller waits forever.
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: finalHeaders,
+      body: payload,
+      signal,
+    });
+  } catch (error) {
+    if (signal?.aborted || error instanceof TypeError) {
+      throw new ApiError(0, "Network request failed. Check your connection and try again.");
+    }
+    throw error;
+  }
 
   if (res.status === 401 && auth && getRefreshToken()) {
     // Attempt a single token refresh and retry the original request.

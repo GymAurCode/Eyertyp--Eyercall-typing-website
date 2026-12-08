@@ -5,13 +5,12 @@
  *
  * - `"slide"` (default) — exactly two visible lines. Line breaks are precomputed
  *   with `computeLineStarts` and the content slides horizontally as the caret
- *   crosses a short line. This is the multiplayer typing race's behaviour and is
- *   unchanged.
+ *   crosses a short line.
  * - `"wrap"` — a normal wrapped paragraph in a fixed box, N lines tall. Nothing
  *   moves horizontally: the text stays put and only the caret advances through
  *   it. When the paragraph is longer than the box the viewport scrolls
  *   *vertically*, one line at a time, keeping the caret line and a line of
- *   context above it visible. This is the car race's layout.
+ *   context above it visible. Multiplayer and car races use this layout.
  *
  * Both share the same per-keystroke painting (imperative, spans mutated in place)
  * and the same other-players' carets, so the two games cannot drift apart in how

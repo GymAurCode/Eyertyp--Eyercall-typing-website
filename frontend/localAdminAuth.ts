@@ -51,6 +51,12 @@ function isAdminApiShape(value: unknown): boolean {
   );
 }
 
+function isAdminReleaseApiShape(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const result = value as Record<string, unknown>;
+  return Array.isArray(result.items) && typeof result.total === "number";
+}
+
 export function localAdminAuth(
   backendUrl: string,
   username: string,
@@ -99,6 +105,35 @@ export function localAdminAuth(
           if (!isAdminApiShape(system)) {
             sendJson(response, 503, {
               detail: "Deploy the required Railway admin API update before connecting this panel.",
+            });
+            return;
+          }
+
+          const releaseResponse = await fetch(
+            `${backendUrl}/api/admin/releases?page=1&page_size=1`,
+            {
+              headers: {
+                Authorization: `Bearer ${loginData.access_token}`,
+                Accept: "application/json",
+              },
+            },
+          );
+          if (releaseResponse.status === 404) {
+            sendJson(response, 503, {
+              detail:
+                "The production Railway backend does not have the What's New API yet. Deploy the backend release-update changes first.",
+            });
+            return;
+          }
+          if (!releaseResponse.ok) {
+            sendJson(response, 502, {
+              detail: `Railway release admin API returned ${releaseResponse.status}.`,
+            });
+            return;
+          }
+          if (!isAdminReleaseApiShape(await releaseResponse.json())) {
+            sendJson(response, 503, {
+              detail: "The production Railway release admin API returned an incompatible response.",
             });
             return;
           }
