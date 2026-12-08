@@ -9,7 +9,7 @@ from sqlalchemy.types import CHAR
 
 from app.database import Base
 from app.models.mixins import TimestampMixin
-from app.models.types import UTCDateTime
+from app.models.types import UTCDateTime, utcnow
 
 
 def new_uuid() -> str:
@@ -73,3 +73,6 @@ class EmailVerificationToken(Base, TimestampMixin):
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     request_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(), default=utcnow, onupdate=utcnow, nullable=False
+    )

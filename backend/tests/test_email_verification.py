@@ -49,10 +49,12 @@ def _clear_outbox():
     email_service.OUTBOX.clear()
 
 
-def test_new_registration_is_unverified_and_sends_one_email(client):
+def test_new_registration_is_unverified_and_sends_one_email(client, db):
     data = _register(client)
 
     assert data["user"]["is_email_verified"] is False
+    token = db.query(EmailVerificationToken).one()
+    assert token.updated_at is not None
     assert len(email_service.OUTBOX) == 1
     message = email_service.OUTBOX[0]
     assert message["to"] == "bob@example.com"
