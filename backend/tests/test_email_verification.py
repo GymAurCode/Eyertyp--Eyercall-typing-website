@@ -205,15 +205,23 @@ def test_email_change_resets_verification_and_mails_the_new_address(client, db):
 def test_turnstile_accepts_a_valid_siteverify_response(client, monkeypatch):
     settings = get_settings()
     monkeypatch.setattr(settings, "TURNSTILE_SECRET_KEY", "test-secret")
+    monkeypatch.setattr(settings, "TURNSTILE_EXPECTED_HOSTNAME", "www.eyertype.com")
+    monkeypatch.setattr(settings, "TURNSTILE_EXPECTED_ACTION", "register")
+    siteverify_payloads = []
+
+    def accept_siteverify(payload):
+        siteverify_payloads.append(payload)
+        return {
+            "success": True,
+            "hostname": "www.eyertype.com",
+            "action": "register",
+            "challenge_ts": datetime.now(timezone.utc).isoformat(),
+        }
+
     monkeypatch.setattr(
         turnstile_service,
         "_post_siteverify",
-        lambda payload: {
-            "success": True,
-            "hostname": "localhost",
-            "action": "register",
-            "challenge_ts": datetime.now(timezone.utc).isoformat(),
-        },
+        accept_siteverify,
     )
 
     res = client.post(
@@ -226,6 +234,8 @@ def test_turnstile_accepts_a_valid_siteverify_response(client, monkeypatch):
         },
     )
     assert res.status_code == 201, res.text
+    assert siteverify_payloads[0]["secret"] == "test-secret"
+    assert siteverify_payloads[0]["response"] == "valid-token"
 
 
 def test_turnstile_rejects_missing_and_invalid_tokens(client, monkeypatch):

@@ -160,6 +160,7 @@ export default function App() {
 function AppShell() {
   const { pathname } = useLocation();
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const isAuthRoute = ["/login", "/register", "/verify-email"].includes(normalized);
   const isPublic =
     normalized === "/" ||
     normalized === "/about" ||
@@ -188,7 +189,7 @@ function AppShell() {
 
   return (
     <div className="app-shell" data-game={inGame ? "true" : undefined}>
-      {!inGame && <GlassNavbar />}
+      {!inGame && !isAuthRoute && <GlassNavbar />}
 
       {/*
         `AdLayout` renders the `<main>` outlet itself, plus whatever ad space

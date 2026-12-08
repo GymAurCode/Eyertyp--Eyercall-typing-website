@@ -18,30 +18,52 @@ export function AuthShell({
   footer?: ReactNode;
 }) {
   return (
-    <div className="page">
-      <div className="container">
-        <div className="mx-auto flex w-full max-w-sm flex-col">
-          <div className="mb-8 flex flex-col items-center text-center">
+    <div className="auth-page">
+      <div className="auth-frame">
+        <section className="auth-showcase" aria-label="About EyerType">
+          <Link to="/" className="auth-brand" aria-label="EyerType home">
             <span
-              className="mb-4 flex h-11 w-11 items-center justify-center rounded-[var(--radius-lg)]"
+              className="auth-brand-mark"
               aria-hidden="true"
             >
-              <ThemeLogo alt="" className="h-full w-full object-contain" />
+              <ThemeLogo alt="" className="h-full w-full object-contain" variant="light" />
             </span>
-            <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-            {subtitle && (
-              <p className="mt-1 text-sm text-[var(--text-muted)]">{subtitle}</p>
-            )}
+            <span>EyerType</span>
+          </Link>
+
+          <div className="auth-showcase-copy">
+            <span className="auth-eyebrow">YOUR NEXT PERSONAL BEST</span>
+            <h2>Make every<br />keystroke count.</h2>
+            <p>Build your rhythm, measure your progress, and find your flow.</p>
           </div>
 
-          <div className="card">{children}</div>
+          <div className="auth-preview" aria-hidden="true">
+            <div className="auth-preview-top">
+              <span>YOUR TYPING JOURNEY</span>
+              <span className="auth-live-dot" />
+            </div>
+            <div className="auth-preview-stat">
+              <strong>01</strong>
+              <span><b>Find your pace</b><small>One focused session at a time</small></span>
+            </div>
+            <div className="auth-preview-track"><span /></div>
+            <div className="auth-preview-bottom"><span>Practice</span><span>Progress</span><span>Personal bests</span></div>
+          </div>
 
-          {footer && (
-            <p className="mt-6 text-center text-sm text-[var(--text-muted)]">
-              {footer}
-            </p>
-          )}
-        </div>
+          <p className="auth-showcase-note">A calmer way to get faster.</p>
+        </section>
+
+        <section className="auth-content">
+          <div className="auth-heading">
+            <span className="auth-eyebrow">WELCOME TO EYERTYPE</span>
+            <h1>{title}</h1>
+            {subtitle && <p>{subtitle}</p>}
+          </div>
+
+          <div className="auth-card">{children}</div>
+
+          {footer && <p className="auth-footer">{footer}</p>}
+        </section>
       </div>
     </div>
   );

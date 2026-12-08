@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.schemas.title import TitleVisualOut
 
@@ -15,6 +15,13 @@ class RegisterRequest(BaseModel):
     # deployments without a widget keep working; production rejects a missing
     # token in the endpoint.
     turnstile_token: str | None = Field(default=None, max_length=4096)
+
+    @field_validator("username", "email", mode="before")
+    @classmethod
+    def strip_registration_identifiers(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip()
+        return value
 
 
 class LoginRequest(BaseModel):

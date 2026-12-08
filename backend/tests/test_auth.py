@@ -11,6 +11,21 @@ def test_register_success(client):
     assert "password" not in str(data)
 
 
+def test_register_trims_username_and_email_before_validation(client):
+    res = client.post(
+        "/api/auth/register",
+        json={
+            "username": "  bob  ",
+            "email": "  bob@example.com  ",
+            "password": "password123",
+        },
+    )
+
+    assert res.status_code == 201, res.text
+    assert res.json()["user"]["username"] == "bob"
+    assert res.json()["user"]["email"] == "bob@example.com"
+
+
 def test_register_duplicate_username(client):
     payload = {"username": "bob", "email": "bob@example.com", "password": "password123"}
     assert client.post("/api/auth/register", json=payload).status_code == 201
