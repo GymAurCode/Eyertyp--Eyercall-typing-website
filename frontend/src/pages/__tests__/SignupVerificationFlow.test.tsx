@@ -9,14 +9,28 @@ import VerifyEmailPage from "../VerifyEmailPage";
 
 vi.mock("../../lib/turnstile", () => ({
   isTurnstileEnabled: false,
+  isTurnstileRequired: false,
   loadTurnstileScript: vi.fn(),
   turnstileSiteKey: vi.fn(),
   turnstileTheme: vi.fn(),
 }));
 
 vi.mock("../../components/auth/GoogleAuthButton", () => ({
-  GoogleAuthButton: ({ onCredential }: { onCredential: (credential: string) => void }) => (
-    <button type="button" onClick={() => onCredential("google-id-token")}>Mock Google sign-up</button>
+  GoogleAuthButton: ({
+    onCredential,
+    busy,
+  }: {
+    onCredential: (credential: string) => void;
+    busy?: boolean;
+  }) => (
+    <button type="button" disabled={busy} onClick={() => onCredential("google-id-token")}>
+      Continue with Google
+    </button>
+  ),
+}));
+vi.mock("../../components/auth/TurnstileWidget", () => ({
+  TurnstileWidget: ({ onToken }: { onToken: (token: string) => void }) => (
+    <button type="button" onClick={() => onToken("turnstile-token")}>Complete security check</button>
   ),
 }));
 
@@ -47,7 +61,7 @@ afterEach(() => {
 });
 
 it("sends a new registrant to the inbox screen and preserves the return path", async () => {
-  vi.spyOn(useAuthStore.getState(), "register").mockImplementation(async () => {
+  const register = vi.spyOn(useAuthStore.getState(), "register").mockImplementation(async () => {
     useAuthStore.setState({ user });
     return true;
   });
@@ -84,8 +98,15 @@ it("sends a new registrant to the inbox screen and preserves the return path", a
   fireEvent.change(screen.getByLabelText("Confirm password"), {
     target: { value: "strong-password" },
   });
+  fireEvent.click(screen.getByRole("button", { name: "Complete security check" }));
   fireEvent.click(screen.getByRole("button", { name: "Sign up" }));
 
+  expect(register).toHaveBeenCalledWith(
+    "typist",
+    user.email,
+    "strong-password",
+    "turnstile-token",
+  );
   expect(await screen.findByRole("heading", { name: "Check your inbox" })).toBeInTheDocument();
   expect(screen.getByText("t••••t@example.com")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("link", { name: "Skip for now" }));
@@ -94,7 +115,12 @@ it("sends a new registrant to the inbox screen and preserves the return path", a
 });
 
 it("completes Google sign-up only after the backend confirms a verified account", async () => {
-  const googleLogin = vi.spyOn(useAuthStore.getState(), "googleLogin").mockResolvedValue(true);
+  const googleLogin = vi.spyOn(useAuthStore.getState(), "googleLogin").mockResolvedValue({
+    access_token: "access",
+    refresh_token: "refresh",
+    token_type: "bearer",
+    user: { ...user, is_email_verified: true },
+  });
   render(
     <MemoryRouter initialEntries={[{ pathname: "/register", state: { returnTo: "/dashboard?tab=stats" } }]}>
       <Routes>
@@ -103,13 +129,39 @@ it("completes Google sign-up only after the backend confirms a verified account"
       </Routes>
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Mock Google sign-up" }));
+  fireEvent.click(screen.getByRole("button", { name: "Complete security check" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
 
-  expect(googleLogin).toHaveBeenCalledWith("google-id-token");
+  expect(googleLogin).toHaveBeenCalledWith("google-id-token", "turnstile-token");
   expect(await screen.findByText("Your verified Google account is ready. Welcome to EyerType.")).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Dashboard" })).not.toBeInTheDocument();
   expect(await screen.findByRole("heading", { name: "Dashboard" }, { timeout: 3500 })).toBeInTheDocument();
   expect(screen.getByText("?tab=stats")).toBeInTheDocument();
+});
+
+it("routes a new Google account to inbox verification without an authenticated session", async () => {
+  vi.spyOn(useAuthStore.getState(), "googleLogin").mockResolvedValue({
+    status: "verification_required",
+    message: "Check your email to verify your EyerType account.",
+    email: user.email,
+    resend_available_seconds: 45,
+  });
+
+  render(
+    <MemoryRouter initialEntries={["/register"]}>
+      <Routes>
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+
+  expect(await screen.findByRole("heading", { name: "Check your inbox" })).toBeInTheDocument();
+  expect(screen.getByText("t••••t@example.com")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Resend in 0:45/ })).toBeDisabled();
+  expect(useAuthStore.getState().user).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Dashboard" })).not.toBeInTheDocument();
 });
 
 it("continues to the validated destination after successful email verification", async () => {

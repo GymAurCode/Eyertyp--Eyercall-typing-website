@@ -12,18 +12,15 @@ import AdSidebar from "../components/ads/AdSidebar";
 import ThemeLogo from "../components/ThemeLogo";
 import { useSettingsStore } from "../stores/settingsStore";
 import { isLightTheme, resolveTheme } from "../themes";
-import { useReleaseUpdates } from "../components/releases/ReleaseUpdatesProvider";
 
 const PUBLIC_LINKS = [
   { to: "/", label: "Home", end: true },
   { to: "/about", label: "About", end: false },
   { to: "/contact", label: "Contact", end: false },
-  { to: "/whats-new", label: "What's New", end: false },
 ] as const;
 
 export default function PublicLayout() {
   const { pathname } = useLocation();
-  const { unreadCount } = useReleaseUpdates();
   const theme = useSettingsStore((s) => s.settings.theme);
   const publicScheme = isLightTheme(resolveTheme(theme)) ? "light" : "dark";
   const [unavailableIds, setUnavailableIds] = useState<ReadonlySet<string>>(
@@ -75,15 +72,7 @@ export default function PublicLayout() {
                   `public-nav-link${isActive ? " is-active" : ""}`
                 }
               >
-                <>
-                  {item.label}
-                  {item.to === "/whats-new" && unreadCount > 0 && (
-                    <>
-                      <span className="public-nav-release-dot" aria-hidden="true" />
-                      <span className="sr-only">{unreadCount} unread updates</span>
-                    </>
-                  )}
-                </>
+                {item.label}
               </NavLink>
             ))}
           </div>

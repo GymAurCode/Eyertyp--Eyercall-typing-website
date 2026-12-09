@@ -5,7 +5,7 @@ import { authApi } from "../api/endpoints";
 import { useAuthStore } from "../stores/authStore";
 import { AuthShell, Button, FormError } from "../components/ui";
 import { TurnstileWidget } from "../components/auth/TurnstileWidget";
-import { isTurnstileEnabled } from "../lib/turnstile";
+import { isTurnstileRequired } from "../lib/turnstile";
 import { authReturnTo } from "../lib/authNavigation";
 import { AuthSuccessAnimation } from "../components/auth/AuthSuccessAnimation";
 
@@ -37,12 +37,21 @@ export default function VerifyEmailPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const returnTo = authReturnTo(location.state, location.search);
+  const routeState = location.state as {
+    email?: string;
+    returnTo?: string;
+    googleVerification?: boolean;
+    googleCredential?: string;
+    resendAvailableSeconds?: number;
+  } | null;
   const user = useAuthStore((state) => state.user);
+  const googleLogin = useAuthStore((state) => state.googleLogin);
   const refreshUser = useAuthStore((state) => state.refreshUser);
   const setUser = useAuthStore((state) => state.setUser);
 
   const [linkState, setLinkState] = useState<LinkState>(token ? "checking" : "success");
   const [linkMessage, setLinkMessage] = useState("");
+  const [googleSuccess, setGoogleSuccess] = useState(false);
   const checkedRef = useRef("");
   const redirectedRef = useRef(false);
   const finishVerification = useCallback(() => {
@@ -52,12 +61,12 @@ export default function VerifyEmailPage() {
   }, [navigate, returnTo]);
 
   const [email, setEmail] = useState(
-    (location.state as { email?: string } | null)?.email ?? user?.email ?? "",
+    routeState?.email ?? user?.email ?? "",
   );
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState(0);
+  const [cooldown, setCooldown] = useState(routeState?.resendAvailableSeconds ?? 0);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
 
@@ -78,7 +87,9 @@ export default function VerifyEmailPage() {
           throw new Error("Email verification could not be confirmed.");
         }
         setLinkMessage(result.message);
-        if (user) {
+        if (result.user) {
+          setUser(result.user);
+        } else if (user) {
           const updated = await refreshUser();
           if (!updated?.is_email_verified) setUser({ ...user, is_email_verified: true });
         }
@@ -118,11 +129,42 @@ export default function VerifyEmailPage() {
   }, [counting]);
 
   const resend = async () => {
+    if (routeState?.googleVerification) {
+      if (!routeState.googleCredential) {
+        setError("Sign in with Google again to request another verification email.");
+        return;
+      }
+      if (isTurnstileRequired && !turnstileToken) {
+        setError("Please complete the security check first.");
+        return;
+      }
+      setSending(true);
+      setError(null);
+      setSent(null);
+      try {
+        const result = await googleLogin(routeState.googleCredential, turnstileToken);
+        if (!result) {
+          setError(useAuthStore.getState().error ?? "Google sign-in could not be completed.");
+        } else if ("access_token" in result) {
+          setGoogleSuccess(true);
+        } else {
+          setSent(`Verification email sent to ${maskEmail(result.email)}`);
+          setEmail(result.email);
+          setCooldown(result.resend_available_seconds);
+        }
+      } catch (reason) {
+        setError((reason as Error).message);
+      } finally {
+        setSending(false);
+        setResetSignal((value) => value + 1);
+      }
+      return;
+    }
     if (!user) {
       navigate("/login", { state: { returnTo } });
       return;
     }
-    if (isTurnstileEnabled && !turnstileToken) {
+    if (isTurnstileRequired && !turnstileToken) {
       setError("Please complete the security check first.");
       return;
     }
@@ -150,6 +192,18 @@ export default function VerifyEmailPage() {
           <Clock size={18} aria-hidden="true" />
           This takes a moment. Please keep the page open.
         </p>
+      </AuthShell>
+    );
+  }
+
+  if (googleSuccess) {
+    return (
+      <AuthShell title="Signing you in">
+        <AuthSuccessAnimation
+          title="You're All Set!"
+          message="Your verified Google account is securely connected."
+          onComplete={finishVerification}
+        />
       </AuthShell>
     );
   }
@@ -212,7 +266,7 @@ export default function VerifyEmailPage() {
       title="Check your inbox"
       subtitle="We sent you a verification link. Click it to secure your account and unlock all features."
       footer={
-        user ? (
+        user || routeState?.googleVerification ? (
           <Link to={returnTo}>Skip for now</Link>
         ) : (
           <>
@@ -234,7 +288,7 @@ export default function VerifyEmailPage() {
         )}
         <FormError message={error} />
 
-        {user ? (
+        {user || routeState?.googleVerification ? (
           <>
             <Button
               variant="primary"
@@ -254,10 +308,15 @@ export default function VerifyEmailPage() {
               )}
             </Button>
             <TurnstileWidget
-              action="send_verification"
+              action={routeState?.googleVerification ? "google" : "send_verification"}
               onToken={handleToken}
               resetSignal={resetSignal}
             />
+            {routeState?.googleVerification && (
+              <p className="verify-email__note">
+                For security, use the same Google account again if you need to resend the link.
+              </p>
+            )}
             <p className="verify-email__note">
               The link expires in 24 hours and can only be used once.
             </p>

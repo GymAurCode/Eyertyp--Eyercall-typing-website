@@ -6,14 +6,28 @@ import LoginPage from "../LoginPage";
 
 vi.mock("../../lib/turnstile", () => ({
   isTurnstileEnabled: false,
+  isTurnstileRequired: false,
   loadTurnstileScript: vi.fn(),
   turnstileSiteKey: vi.fn(),
   turnstileTheme: vi.fn(),
 }));
 
 vi.mock("../../components/auth/GoogleAuthButton", () => ({
-  GoogleAuthButton: ({ onCredential }: { onCredential: (credential: string) => void }) => (
-    <button type="button" onClick={() => onCredential("google-id-token")}>Mock Google sign-in</button>
+  GoogleAuthButton: ({
+    onCredential,
+    busy,
+  }: {
+    onCredential: (credential: string) => void;
+    busy?: boolean;
+  }) => (
+    <button type="button" disabled={busy} onClick={() => onCredential("google-id-token")}>
+      Continue with Google
+    </button>
+  ),
+}));
+vi.mock("../../components/auth/TurnstileWidget", () => ({
+  TurnstileWidget: ({ onToken }: { onToken: (token: string) => void }) => (
+    <button type="button" onClick={() => onToken("turnstile-token")}>Complete security check</button>
   ),
 }));
 
@@ -62,8 +76,38 @@ it("takes the user to the dashboard after a successful login", async () => {
   expect(dashboardMounts).toBe(1);
 });
 
+it("submits the real Turnstile token with a password login", async () => {
+  const login = vi.spyOn(useAuthStore.getState(), "login").mockResolvedValue(true);
+  render(
+    <MemoryRouter initialEntries={["/login"]}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/dashboard" element={<h1>Dashboard</h1>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  fireEvent.change(screen.getByLabelText("Username or email"), { target: { value: "typist" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password123" } });
+  fireEvent.click(screen.getByRole("button", { name: "Complete security check" }));
+  fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+  expect(login).toHaveBeenCalledWith("typist", "password123", "turnstile-token");
+});
+
 it("shows Google-auth success only after the backend action confirms the session", async () => {
-  const googleLogin = vi.spyOn(useAuthStore.getState(), "googleLogin").mockResolvedValue(true);
+  const googleLogin = vi.spyOn(useAuthStore.getState(), "googleLogin").mockResolvedValue({
+    access_token: "access",
+    refresh_token: "refresh",
+    token_type: "bearer",
+    user: {
+      id: "user-1",
+      username: "typist",
+      email: "typist@example.com",
+      role: "user",
+      avatar_url: null,
+      created_at: "2026-01-01T00:00:00Z",
+      is_email_verified: true,
+    },
+  });
   const manualLogin = vi.spyOn(useAuthStore.getState(), "login");
 
   render(
@@ -74,9 +118,10 @@ it("shows Google-auth success only after the backend action confirms the session
       </Routes>
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Mock Google sign-in" }));
+  fireEvent.click(screen.getByRole("button", { name: "Complete security check" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
 
-  expect(googleLogin).toHaveBeenCalledWith("google-id-token");
+  expect(googleLogin).toHaveBeenCalledWith("google-id-token", "turnstile-token");
   expect(await screen.findByText("Your Google account is securely connected. You’re ready to continue.")).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Dashboard" })).not.toBeInTheDocument();
   expect(await screen.findByRole("heading", { name: "Dashboard" }, { timeout: 3500 })).toBeInTheDocument();
@@ -84,7 +129,7 @@ it("shows Google-auth success only after the backend action confirms the session
 });
 
 it("keeps Google authentication failures on the login form without success animation", async () => {
-  vi.spyOn(useAuthStore.getState(), "googleLogin").mockResolvedValue(false);
+  vi.spyOn(useAuthStore.getState(), "googleLogin").mockResolvedValue(null);
   render(
     <MemoryRouter initialEntries={["/login"]}>
       <Routes>
@@ -93,7 +138,7 @@ it("keeps Google authentication failures on the login form without success anima
       </Routes>
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Mock Google sign-in" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Google sign-in could not be completed");
   expect(screen.queryByRole("heading", { name: "Welcome to EyerType" })).not.toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Dashboard" })).not.toBeInTheDocument();

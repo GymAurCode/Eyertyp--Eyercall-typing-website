@@ -32,6 +32,14 @@ class LoginRequest(BaseModel):
 
 class GoogleAuthRequest(BaseModel):
     credential: str = Field(min_length=1, max_length=8192)
+    turnstile_token: str | None = Field(default=None, max_length=4096)
+
+
+class GoogleVerificationRequired(BaseModel):
+    status: str = "verification_required"
+    message: str
+    email: EmailStr
+    resend_available_seconds: int
 
 
 class TokenResponse(BaseModel):
@@ -50,6 +58,7 @@ class UserOut(BaseModel):
 
     id: str
     username: str
+    display_name: str | None = None
     email: EmailStr
     role: str
     avatar_url: str | None = None
@@ -83,6 +92,9 @@ class EmailVerificationStatus(BaseModel):
 class VerifyEmailResponse(BaseModel):
     message: str
     is_email_verified: bool
+    access_token: str
+    refresh_token: str
+    user: UserOut
 
 
 class ChangeEmailRequest(BaseModel):

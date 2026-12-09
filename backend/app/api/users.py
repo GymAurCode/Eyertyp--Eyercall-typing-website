@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, Up
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, get_optional_user
+from app.api.deps import get_authenticated_user, get_current_user, get_optional_user
 from app.database import get_db
 from app.models import (
     Achievement,
@@ -18,7 +18,13 @@ from app.models import (
     UserSetting,
 )
 from app.schemas.auth import UserOut
-from app.schemas.user import PersonalBestOut, ProfileOut, ProfileStats, UserSummary
+from app.schemas.user import (
+    DisplayNameUpdate,
+    PersonalBestOut,
+    ProfileOut,
+    ProfileStats,
+    UserSummary,
+)
 from app.schemas.settings import SettingsOut
 from app.schemas.title import TitleVisualOut
 from app.services.ranking import eligible_leaderboard_filters
@@ -41,7 +47,19 @@ def _user_payload(db: Session, user: User) -> UserOut:
 
 
 @router.get("/me", response_model=UserOut)
-def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def me(user: User = Depends(get_authenticated_user), db: Session = Depends(get_db)):
+    return _user_payload(db, user)
+
+
+@router.patch("/me/display-name", response_model=UserOut)
+def update_display_name(
+    body: DisplayNameUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user.display_name = body.display_name
+    db.commit()
+    db.refresh(user)
     return _user_payload(db, user)
 
 
@@ -196,7 +214,12 @@ def profile(username: str, db: Session = Depends(get_db)):
     ]
 
     return ProfileOut(
-        user=UserSummary(id=user.id, username=user.username, avatar_url=user.avatar_url),
+        user=UserSummary(
+            id=user.id,
+            username=user.username,
+            display_name=user.display_name,
+            avatar_url=user.avatar_url,
+        ),
         stats=stats,
         personal_bests=[PersonalBestOut.model_validate(b) for b in bests],
         recent_results=recent_results,
@@ -210,6 +233,7 @@ def profile(username: str, db: Session = Depends(get_db)):
 
 class PublicPlayerProfile(BaseModel):
     username: str
+    display_name: str | None = None
     avatar_url: str | None = None
     is_private: bool = False
     created_at: str | None = None
@@ -267,6 +291,7 @@ def public_profile(
 
     profile = PublicPlayerProfile(
         username=user.username,
+        display_name=user.display_name,
         avatar_url=user.avatar_url,
         is_private=is_private,
         created_at=user.created_at.isoformat() if hasattr(user, "created_at") and user.created_at else None,

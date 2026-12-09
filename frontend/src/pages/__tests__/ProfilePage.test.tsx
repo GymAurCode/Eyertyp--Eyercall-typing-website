@@ -203,9 +203,28 @@ describe("ProfilePage", () => {
 
     await waitFor(() => expect(upload).toHaveBeenCalledWith(file));
     const avatar = await screen.findByAltText("typist profile picture");
-    expect(avatar.getAttribute("src")).toBe("/api/users/typist/avatar?v=1");
+    expect(avatar.getAttribute("src")).toBe("https://www.eyertype.com/api/users/typist/avatar?v=1");
     expect(useAuthStore.getState().user?.avatar_url).toBe(
       "/api/users/typist/avatar?v=1",
     );
+  });
+
+  it("updates and immediately reflects the display name without changing the username", async () => {
+    const updatedUser = { ...user, display_name: "Speed Typist" };
+    const update = vi.spyOn(usersApi, "updateDisplayName").mockResolvedValue(updatedUser);
+    renderProfile();
+
+    await screen.findByText("Personal bests");
+    fireEvent.click(screen.getByRole("button", { name: "Change name" }));
+    const input = screen.getByRole("textbox", { name: "Display name" });
+    fireEvent.change(input, { target: { value: "  Speed Typist  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(update).toHaveBeenCalledWith("Speed Typist"));
+    expect(await screen.findByRole("heading", { name: "Speed Typist" })).toBeInTheDocument();
+    expect(screen.getByText("@typist")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Display name updated.");
+    expect(useAuthStore.getState().user?.username).toBe("typist");
+    expect(useAuthStore.getState().user?.display_name).toBe("Speed Typist");
   });
 });

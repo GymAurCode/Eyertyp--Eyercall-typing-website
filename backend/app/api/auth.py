@@ -8,7 +8,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_authenticated_user
 from app.config import get_settings
 from app.database import get_db
 from app.models import (
@@ -23,6 +23,7 @@ from app.schemas.auth import (
     ChangeEmailRequest,
     EmailVerificationStatus,
     GoogleAuthRequest,
+    GoogleVerificationRequired,
     LoginRequest,
     MessageResponse,
     PasswordResetConfirm,
@@ -254,9 +255,13 @@ def _google_username(db: Session, email: str) -> str:
     raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Could not create an account right now")
 
 
-@router.post("/google", response_model=TokenResponse)
+@router.post(
+    "/google",
+    response_model=TokenResponse | GoogleVerificationRequired,
+)
 def google_auth(body: GoogleAuthRequest, request: Request, db: Session = Depends(get_db)):
     _rate_limit(request, "google")
+    _require_captcha(request, body.turnstile_token, "google")
     client_id = settings.GOOGLE_CLIENT_ID.strip()
     if not client_id:
         raise HTTPException(
@@ -280,8 +285,6 @@ def google_auth(body: GoogleAuthRequest, request: Request, db: Session = Depends
             if user.google_subject and user.google_subject != subject:
                 raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This email is linked to a different Google account")
             user.google_subject = subject
-            user.is_email_verified = True
-            user.email_verified_at = datetime.now(timezone.utc)
         else:
             user = User(
                 username=_google_username(db, email),
@@ -290,8 +293,7 @@ def google_auth(body: GoogleAuthRequest, request: Request, db: Session = Depends
                 google_subject=subject,
                 role="user",
                 is_active=True,
-                is_email_verified=True,
-                email_verified_at=datetime.now(timezone.utc),
+                is_email_verified=False,
             )
             db.add(user)
 
@@ -303,14 +305,47 @@ def google_auth(body: GoogleAuthRequest, request: Request, db: Session = Depends
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Google account is already linked")
-    return _issue_tokens(db, user, request)
+    if user.is_email_verified:
+        return _issue_tokens(db, user, request)
+
+    db.commit()
+    cooldown = resend_cooldown_seconds(db, user)
+    if cooldown <= 0:
+        limiter = get_rate_limiter()
+        allowed, _ = limiter.allow(
+            f"verify-resend:{user.id}",
+            settings.RATE_LIMIT_VERIFICATION_RESEND_PER_HOUR,
+            3600,
+        )
+        if not allowed:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many verification emails. Please try again later.",
+            )
+        try:
+            cooldown = _deliver_verification(db, user, request)
+        except email_service.EmailNotConfigured:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Email delivery is temporarily unavailable",
+            )
+        except email_service.EmailDeliveryError:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Could not send the verification email. Please try again.",
+            )
+    return GoogleVerificationRequired(
+        message="Check your email to verify your EyerType account.",
+        email=user.email,
+        resend_available_seconds=cooldown,
+    )
 
 
 @router.post("/send-verification", response_model=SendVerificationResponse)
 def send_verification(
     body: SendVerificationRequest,
     request: Request,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_authenticated_user),
     db: Session = Depends(get_db),
 ):
     if user.is_email_verified:
@@ -380,7 +415,7 @@ def verify_email(
             detail="Too many attempts. Please try again shortly.",
         )
 
-    outcome, _user = consume_verification_token(db, token)
+    outcome, user = consume_verification_token(db, token)
     if outcome != VerificationOutcome.VALID:
         # One message for invalid/expired/used so the endpoint cannot be used
         # to probe which tokens existed.
@@ -388,15 +423,24 @@ def verify_email(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This verification link is invalid or has expired.",
         )
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This verification link is invalid or has expired.",
+        )
+    session = _issue_tokens(db, user, request)
     return VerifyEmailResponse(
         message="Email verified successfully",
         is_email_verified=True,
+        access_token=session.access_token,
+        refresh_token=session.refresh_token,
+        user=session.user,
     )
 
 
 @router.get("/email-verification-status", response_model=EmailVerificationStatus)
 def email_verification_status(
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_authenticated_user),
     db: Session = Depends(get_db),
 ):
     return EmailVerificationStatus(
@@ -413,7 +457,7 @@ def email_verification_status(
 def change_email(
     body: ChangeEmailRequest,
     request: Request,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_authenticated_user),
     db: Session = Depends(get_db),
 ):
     _require_captcha(request, body.turnstile_token, "change_email")
@@ -560,6 +604,11 @@ def refresh(body: RefreshRequest, request: Request, db: Session = Depends(get_db
     user = db.get(User, session.user_id)
     if user is None or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    if not user.is_email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Verify your email address before refreshing your session.",
+        )
 
     session.revoked_at = datetime.now(timezone.utc)
     db.commit()
@@ -567,7 +616,7 @@ def refresh(body: RefreshRequest, request: Request, db: Session = Depends(get_db
 
 
 @router.post("/logout", response_model=MessageResponse)
-def logout(body: RefreshRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def logout(body: RefreshRequest, user: User = Depends(get_authenticated_user), db: Session = Depends(get_db)):
     token_hash = sha256(body.refresh_token)
     session = db.query(RefreshSession).filter(RefreshSession.token_hash == token_hash).first()
     if session is not None and session.user_id == user.id:
@@ -577,5 +626,5 @@ def logout(body: RefreshRequest, user: User = Depends(get_current_user), db: Ses
 
 
 @router.get("/me", response_model=UserOut)
-def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def me(user: User = Depends(get_authenticated_user), db: Session = Depends(get_db)):
     return _user_out(db, user)

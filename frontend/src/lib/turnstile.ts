@@ -6,6 +6,8 @@ function readSiteKey(): string {
 }
 
 export const isTurnstileEnabled = readSiteKey().length > 0;
+export const isTurnstileRequired =
+  import.meta.env.PROD || isTurnstileEnabled;
 
 interface TurnstileApi {
   render: (

@@ -653,6 +653,7 @@ def seed_competitive_user(
                 password_hash=hash_password(payload.password),
                 role="user",
                 is_active=True,
+                is_email_verified=True,
             )
             db.add(user)
             db.flush()

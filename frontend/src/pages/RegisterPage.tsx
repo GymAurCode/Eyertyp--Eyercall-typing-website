@@ -10,7 +10,7 @@ import {
   PasswordInput,
 } from "../components/ui";
 import { TurnstileWidget } from "../components/auth/TurnstileWidget";
-import { isTurnstileEnabled } from "../lib/turnstile";
+import { isTurnstileRequired } from "../lib/turnstile";
 import { authReturnTo } from "../lib/authNavigation";
 import { GoogleAuthButton } from "../components/auth/GoogleAuthButton";
 import { AuthSuccessAnimation } from "../components/auth/AuthSuccessAnimation";
@@ -60,14 +60,30 @@ export default function RegisterPage() {
     if (submittingGoogle) return;
     setLocalError(null);
     setSubmittingGoogle(true);
-    const ok = await googleLogin(credential);
+    if (isTurnstileRequired && !turnstileToken) {
+      setSubmittingGoogle(false);
+      setLocalError("Complete the security check before continuing with Google.");
+      return;
+    }
+    const result = await googleLogin(credential, turnstileToken);
     setSubmittingGoogle(false);
-    if (ok) {
+    setResetSignal((value) => value + 1);
+    if (result && "access_token" in result) {
       setSuccessMessage("Your verified Google account is ready. Welcome to EyerType.");
+    } else if (result?.status === "verification_required") {
+      navigate("/verify-email", {
+        state: {
+          email: result.email,
+          returnTo,
+          googleVerification: true,
+          resendAvailableSeconds: result.resend_available_seconds,
+          googleCredential: credential,
+        },
+      });
     } else {
       setLocalError(useAuthStore.getState().error ?? "Google sign-up could not be completed.");
     }
-  }, [googleLogin, submittingGoogle]);
+  }, [googleLogin, submittingGoogle, turnstileToken, navigate, returnTo]);
 
   const strength = useMemo(() => scorePassword(password), [password]);
   const confirmError =
@@ -89,7 +105,7 @@ export default function RegisterPage() {
       setLocalError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;
     }
-    if (isTurnstileEnabled && !turnstileToken) {
+    if (isTurnstileRequired && !turnstileToken) {
       setLocalError("Please complete the security check first.");
       return;
     }
@@ -237,7 +253,7 @@ export default function RegisterPage() {
           {submitting ? "Creating account…" : "Sign up"}
         </Button>
         <div className="auth-divider" aria-hidden="true"><span>or sign up with</span></div>
-        <GoogleAuthButton onCredential={handleGoogleCredential} />
+        <GoogleAuthButton onCredential={handleGoogleCredential} busy={submittingGoogle} />
         {submittingGoogle && <span className="auth-google-status" role="status">Confirming your Google account…</span>}
       </form>
     </AuthShell>

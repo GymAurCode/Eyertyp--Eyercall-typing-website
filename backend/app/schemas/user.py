@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from datetime import datetime
+import unicodedata
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.title import TitleVisualOut
 
@@ -24,7 +25,22 @@ class PersonalBestOut(BaseModel):
 class UserSummary(BaseModel):
     id: str
     username: str
+    display_name: str | None = None
     avatar_url: str | None = None
+
+
+class DisplayNameUpdate(BaseModel):
+    display_name: str = Field(min_length=1, max_length=50)
+
+    @field_validator("display_name", mode="before")
+    @classmethod
+    def normalize_display_name(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        normalized = value.strip()
+        if any(unicodedata.category(character) in {"Cc", "Cs"} for character in normalized):
+            raise ValueError("Display name cannot contain control characters.")
+        return normalized
 
 
 class ProfileStats(BaseModel):

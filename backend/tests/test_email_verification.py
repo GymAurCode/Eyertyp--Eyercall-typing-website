@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.config import get_settings
-from app.models import EmailVerificationToken, LeaderboardEntry, User
+from app.models import EmailVerificationToken, LeaderboardEntry, TestResult as TypingTestResult, User
 from app.services import email as email_service
 from app.services import turnstile as turnstile_service
 
@@ -62,6 +62,22 @@ def test_new_registration_is_unverified_and_sends_one_email(client, db):
     assert "EyerType" in message["html"]
     assert "Verify Email Address" in message["html"]
     assert "24 hours" in message["text"]
+
+
+def test_unverified_session_cannot_access_protected_apis_or_refresh(client):
+    registration = _register(client)
+    headers = _auth(registration["access_token"])
+
+    protected = client.get("/api/stats/analytics", headers=headers)
+    assert protected.status_code == 403
+    refreshed = client.post(
+        "/api/auth/refresh",
+        json={"refresh_token": registration["refresh_token"]},
+    )
+    assert refreshed.status_code == 403
+    # Account self-service needed to complete verification remains available.
+    assert client.get("/api/users/me", headers=headers).status_code == 200
+    assert client.get("/api/auth/email-verification-status", headers=headers).status_code == 200
 
 
 def test_verification_email_can_be_resent_after_cooldown(client, db):
@@ -293,14 +309,20 @@ def _complete_run(client, headers, wpm=100):
     return res.json()
 
 
-def test_unverified_user_results_are_saved_but_not_ranked(client, db):
+def test_unverified_user_cannot_submit_protected_test_results(client, db):
     data = _register(client)
     headers = _auth(data["access_token"])
 
-    body = _complete_run(client, headers)
-    assert body["result"]["result_status"] == "valid"
-    assert body["rank"] is None
-    assert body["new_achievements"] == []
+    session = start_test(client, headers)
+    events = perfect_run(session["text"], wpm=100)
+    response = client.post(
+        f"/api/tests/{session['session_id']}/complete",
+        json={"keystrokes": events},
+        headers=headers,
+    )
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Log in to save your test result"
+    assert db.query(TypingTestResult).count() == 0
     assert db.query(LeaderboardEntry).count() == 0
 
 
@@ -319,22 +341,37 @@ def test_verified_user_submission_enters_the_leaderboard(client, db):
 
 def test_verification_preserves_id_password_results_and_sessions(client, db):
     data = _register(client)
-    headers = _auth(data["access_token"])
+    first_token = _latest_token("bob@example.com")
+    first_verify = client.get(f"/api/auth/verify-email?token={first_token}")
+    assert first_verify.status_code == 200
+    headers = _auth(first_verify.json()["access_token"])
+
     user = db.query(User).filter(User.username == "bob").one()
     original_id = user.id
     original_hash = user.password_hash
-
     _complete_run(client, headers)
-    assert db.query(LeaderboardEntry).count() == 0
+    result_count = db.query(TypingTestResult).filter(TypingTestResult.user_id == user.id).count()
+    assert result_count == 1
 
-    token = _latest_token("bob@example.com")
-    assert client.get(f"/api/auth/verify-email?token={token}").status_code == 200
+    changed = client.post(
+        "/api/auth/change-email",
+        json={"email": "bob-new@example.com", "password": "password123"},
+        headers=headers,
+    )
+    assert changed.status_code == 200, changed.text
+    db.expire_all()
+    assert db.query(User).filter(User.id == original_id).one().is_email_verified is False
+    next_token = _latest_token("bob-new@example.com")
+    next_verify = client.get(f"/api/auth/verify-email?token={next_token}")
+    assert next_verify.status_code == 200, next_verify.text
 
     db.expire_all()
     user = db.query(User).filter(User.username == "bob").one()
     assert user.id == original_id
     assert user.password_hash == original_hash
     assert user.is_email_verified is True
+    assert user.email == "bob-new@example.com"
+    assert db.query(TypingTestResult).filter(TypingTestResult.user_id == original_id).count() == result_count
 
     # The refresh token issued at registration is still valid; no session reset.
     refreshed = client.post(

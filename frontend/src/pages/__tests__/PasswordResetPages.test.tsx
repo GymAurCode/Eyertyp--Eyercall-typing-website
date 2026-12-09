@@ -7,6 +7,7 @@ import ResetPasswordPage from "../ResetPasswordPage";
 
 vi.mock("../../lib/turnstile", () => ({
   isTurnstileEnabled: false,
+  isTurnstileRequired: false,
   loadTurnstileScript: vi.fn(),
   turnstileSiteKey: vi.fn(),
   turnstileTheme: vi.fn(),

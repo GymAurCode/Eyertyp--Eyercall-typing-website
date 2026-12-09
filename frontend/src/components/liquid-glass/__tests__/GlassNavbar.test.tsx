@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import GlassNavbar from "../GlassNavbar";
+import GlassNavbar, { NAV_ITEMS } from "../GlassNavbar";
 import { useAuthStore } from "../../../stores/authStore";
 import { useSettingsStore } from "../../../stores/settingsStore";
 import type { User } from "../../../lib/types";
@@ -79,5 +79,20 @@ describe("GlassNavbar theme picker", () => {
     expect(screen.getByRole("menuitem", { name: /theme/i })).toBeInTheDocument();
     // Theme options stay collapsed until the theme row is opened.
     expect(screen.queryByRole("menuitemradio")).not.toBeInTheDocument();
+  });
+
+  it("does not show What's New in desktop or mobile navigation", () => {
+    useAuthStore.setState({ user });
+    render(
+      <MemoryRouter>
+        <GlassNavbar />
+      </MemoryRouter>,
+    );
+
+    expect(NAV_ITEMS.some((item) => item.label === "What's New")).toBe(false);
+    expect(screen.queryByRole("link", { name: "What's New" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(screen.getByRole("navigation", { name: "Mobile" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "What's New" })).not.toBeInTheDocument();
   });
 });

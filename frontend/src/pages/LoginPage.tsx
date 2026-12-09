@@ -10,7 +10,7 @@ import {
   PasswordInput,
 } from "../components/ui";
 import { TurnstileWidget } from "../components/auth/TurnstileWidget";
-import { isTurnstileEnabled } from "../lib/turnstile";
+import { isTurnstileRequired } from "../lib/turnstile";
 import { authReturnTo } from "../lib/authNavigation";
 import { GoogleAuthButton } from "../components/auth/GoogleAuthButton";
 import { AuthSuccessAnimation } from "../components/auth/AuthSuccessAnimation";
@@ -41,14 +41,31 @@ export default function LoginPage() {
     if (submitting) return;
     setLocalError(null);
     setSubmitting(true);
-    const ok = await googleLogin(credential);
+    if (isTurnstileRequired && !turnstileToken) {
+      setSubmitting(false);
+      setLocalError("Complete the security check before continuing with Google.");
+      return;
+    }
+    const result = await googleLogin(credential, turnstileToken);
     setSubmitting(false);
-    if (ok) {
+    setResetSignal((value) => value + 1);
+    if (result && "access_token" in result) {
       setSuccessTitle("You're All Set!");
       setSuccessMessage("Your Google account is securely connected. You’re ready to continue.");
+    } else if (result?.status === "verification_required") {
+      navigate("/verify-email", {
+        state: {
+          email: result.email,
+          returnTo,
+          googleVerification: true,
+          resendAvailableSeconds: result.resend_available_seconds,
+          googleCredential: credential,
+        },
+      });
+    } else {
+      setLocalError(useAuthStore.getState().error ?? "Google sign-in could not be completed.");
     }
-    else setLocalError(useAuthStore.getState().error ?? "Google sign-in could not be completed.");
-  }, [googleLogin, submitting]);
+  }, [googleLogin, submitting, turnstileToken, navigate, returnTo]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -57,7 +74,7 @@ export default function LoginPage() {
       setLocalError("Enter your username or email and password.");
       return;
     }
-    if (isTurnstileEnabled && !turnstileToken) {
+    if (isTurnstileRequired && !turnstileToken) {
       setLocalError("Please complete the security check first.");
       return;
     }
@@ -148,7 +165,7 @@ export default function LoginPage() {
           {submitting ? "Signing in…" : "Log in"}
         </Button>
         <div className="auth-divider" aria-hidden="true"><span>or continue with</span></div>
-        <GoogleAuthButton onCredential={handleGoogleCredential} />
+        <GoogleAuthButton onCredential={handleGoogleCredential} busy={submitting} />
       </form>
     </AuthShell>
   );

@@ -508,6 +508,7 @@ def test_real_uvicorn_access_log_never_prints_the_verification_token(tmp_path):
     env["DATABASE_URL"] = f"sqlite:///{database.as_posix()}"
     env["ENVIRONMENT"] = "test"
     env["JWT_SECRET"] = "test-only-signing-secret-5f3a9c1e7b2d48a6c0e9f2b7d4a1c8e5"
+    env["TURNSTILE_SECRET_KEY"] = ""
     env.pop("RESEND_API_KEY", None)
 
     proc = subprocess.Popen(

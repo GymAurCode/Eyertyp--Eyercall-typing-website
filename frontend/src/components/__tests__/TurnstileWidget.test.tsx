@@ -24,6 +24,7 @@ describe("TurnstileWidget", () => {
     // The widget renders only when a site key is configured; the key itself is
     // read from the build env, so stub the module contract instead.
     vi.spyOn(turnstileLib, "isTurnstileEnabled", "get").mockReturnValue(true);
+    vi.spyOn(turnstileLib, "isTurnstileRequired", "get").mockReturnValue(true);
     vi.spyOn(turnstileLib, "turnstileSiteKey").mockReturnValue("1x00000000000000000000AA");
     vi.spyOn(turnstileLib, "loadTurnstileScript").mockResolvedValue(undefined);
     delete (window as unknown as { turnstile?: unknown }).turnstile;
@@ -108,7 +109,16 @@ describe("TurnstileWidget", () => {
 
   it("renders nothing when no site key is configured", () => {
     vi.spyOn(turnstileLib, "isTurnstileEnabled", "get").mockReturnValue(false);
+    vi.spyOn(turnstileLib, "isTurnstileRequired", "get").mockReturnValue(false);
     const { container } = render(<TurnstileWidget action="login" onToken={() => {}} />);
     expect(container.querySelector(".turnstile")).toBeNull();
+  });
+
+  it("fails closed with an error when the production site key is missing", async () => {
+    vi.spyOn(turnstileLib, "isTurnstileEnabled", "get").mockReturnValue(false);
+    vi.spyOn(turnstileLib, "isTurnstileRequired", "get").mockReturnValue(true);
+    render(<TurnstileWidget action="login" onToken={() => {}} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/not configured/i);
+    expect(screen.getByRole("button", { name: /retry/i })).toBeEnabled();
   });
 });

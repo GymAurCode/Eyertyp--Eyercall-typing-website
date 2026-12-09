@@ -31,7 +31,7 @@ def get_user_from_token(token: str) -> User | None:
     db = SessionLocal()
     try:
         user = db.get(User, payload["sub"])
-        if user and user.is_active:
+        if user and user.is_active and user.is_email_verified:
             # Detach from session to avoid lazy load issues
             db.expunge(user)
             return user

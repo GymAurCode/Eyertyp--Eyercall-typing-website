@@ -1,6 +1,7 @@
 export interface User {
   id: string;
   username: string;
+  display_name?: string | null;
   email: string;
   role: string;
   avatar_url: string | null;
@@ -12,6 +13,7 @@ export interface User {
 
 export interface PublicPlayerProfile {
   username: string;
+  display_name?: string | null;
   avatar_url: string | null;
   is_private: boolean;
   created_at: string | null;
@@ -355,7 +357,12 @@ export interface AchievementListResponse {
 }
 
 export interface ProfileResponse {
-  user: { id: string; username: string; avatar_url: string | null };
+  user: {
+    id: string;
+    username: string;
+    display_name?: string | null;
+    avatar_url: string | null;
+  };
   stats: StatSummary;
   personal_bests: PersonalBestInfo[];
   title?: TitleVisualInfo | null;
@@ -607,6 +614,7 @@ export interface LearningStats {
 
 export interface AnalyticsProfile {
   username: string;
+  display_name?: string | null;
   avatar_url: string | null;
   created_at: string | null;
   total_tests: number;

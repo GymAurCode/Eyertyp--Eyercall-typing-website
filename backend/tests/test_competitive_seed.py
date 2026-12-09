@@ -80,6 +80,7 @@ def test_seed_is_idempotent_and_title_is_equipable(client, db, season_one):
     assert report["status"] == "seeded"
     assert report["user_status"] == "created"
     assert report["results_created"] == 30
+    assert db.get(User, report["user_id"]).is_email_verified is True
     assert report["counts"] == {"10 Words": 10, "30 Seconds": 10, "1 Minute": 10}
     assert db.query(User).filter(User.username == "1umermughal").count() == 1
     assert db.query(TypingResult).filter(TypingResult.synthetic_batch_id == SEED_BATCH_ID).count() == 30

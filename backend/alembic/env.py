@@ -48,6 +48,11 @@ _E5_PREDECESSOR_SCHEMA_OMISSIONS = {
     # runs after the pre-e5 stamp.
     "missing column users.is_email_verified",
     "missing column users.email_verified_at",
+    # Added by the Google identity migration after the pre-e5 stamp.
+    "missing column users.google_subject",
+    "missing index ix_users_google_subject on users",
+    # Added by the display-name migration after the pre-e5 stamp.
+    "missing column users.display_name",
 }
 
 

@@ -4,7 +4,7 @@ import { authApi, type SendVerificationResult } from "../../api/endpoints";
 import { useAuthStore } from "../../stores/authStore";
 import { Button, FormError, Input, Modal } from "../ui";
 import { TurnstileWidget } from "./TurnstileWidget";
-import { isTurnstileEnabled } from "../../lib/turnstile";
+import { isTurnstileRequired } from "../../lib/turnstile";
 
 function formatCountdown(seconds: number): string {
   const safe = Math.max(0, seconds);
@@ -111,7 +111,7 @@ export function VerifyEmailModal({ open, onClose }: VerifyEmailModalProps) {
   };
 
   const send = async () => {
-    if (isTurnstileEnabled && !turnstileToken) {
+    if (isTurnstileRequired && !turnstileToken) {
       setError("Please complete the security check first.");
       return;
     }
@@ -134,7 +134,7 @@ export function VerifyEmailModal({ open, onClose }: VerifyEmailModalProps) {
       setChangeError("Enter the email address you want to use.");
       return;
     }
-    if (isTurnstileEnabled && !changeToken) {
+    if (isTurnstileRequired && !changeToken) {
       setChangeError("Please complete the security check first.");
       return;
     }

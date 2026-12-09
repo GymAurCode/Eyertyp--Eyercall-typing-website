@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // down and rebuild the challenge in a loop.
 import {
   isTurnstileEnabled,
+  isTurnstileRequired,
   loadTurnstileScript,
   turnstileSiteKey,
   turnstileTheme,
@@ -36,6 +37,7 @@ export function TurnstileWidget({
   const widgetRef = useRef<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [loading, setLoading] = useState(isTurnstileEnabled);
 
   // Keep the parent callback in a ref so the effect below depends on the
   // action (what actually changes the challenge), not on function identity.
@@ -49,35 +51,62 @@ export function TurnstileWidget({
   useEffect(() => {
     if (!isTurnstileEnabled) {
       clearToken();
+      setLoading(false);
+      setError(
+        isTurnstileRequired
+          ? "Security verification is not configured. Please contact support."
+          : null,
+      );
       return;
     }
 
     let cancelled = false;
     setError(null);
+    setLoading(true);
 
     loadTurnstileScript()
       .then(() => {
-        if (cancelled || !containerRef.current || !window.turnstile) return;
-        containerRef.current.innerHTML = "";
-        widgetRef.current = window.turnstile.render(containerRef.current, {
-          sitekey: turnstileSiteKey(),
-          action,
-          theme: turnstileTheme(),
-          size: "flexible",
-          callback: (token: string) => onTokenRef.current(token),
-          "expired-callback": () => {
-            clearToken();
-            setError("The security check expired. Please complete it again.");
-          },
-          "error-callback": () => {
-            clearToken();
-            setError("The security check failed to load.");
-            return true;
-          },
-        });
+        if (cancelled) return;
+        if (!containerRef.current || !window.turnstile) {
+          clearToken();
+          setLoading(false);
+          setError("The security check could not be initialized.");
+          return;
+        }
+        try {
+          containerRef.current.innerHTML = "";
+          widgetRef.current = window.turnstile.render(containerRef.current, {
+            sitekey: turnstileSiteKey(),
+            action,
+            theme: turnstileTheme(),
+            size: "flexible",
+            callback: (token: string) => {
+              setError(null);
+              onTokenRef.current(token);
+            },
+            "expired-callback": () => {
+              clearToken();
+              setError("The security check expired. Please complete it again.");
+            },
+            "error-callback": () => {
+              clearToken();
+              setError("The security check failed to load.");
+              return true;
+            },
+          });
+          setLoading(false);
+        } catch {
+          clearToken();
+          setLoading(false);
+          setError("The security check could not be displayed.");
+        }
       })
       .catch(() => {
-        if (!cancelled) setError("The security check could not be loaded.");
+        if (!cancelled) {
+          clearToken();
+          setLoading(false);
+          setError("The security check could not be loaded.");
+        }
       });
 
     return () => {
@@ -105,11 +134,12 @@ export function TurnstileWidget({
     onTokenRef.current(null);
   }, [resetSignal]);
 
-  if (!isTurnstileEnabled) return null;
+  if (!isTurnstileRequired) return null;
 
   return (
     <div className={className ? `turnstile ${className}` : "turnstile"}>
       <div ref={containerRef} className="turnstile__widget" />
+      {loading && <p className="turnstile__status" role="status">Loading security check…</p>}
       {error && (
         <div className="turnstile__error" role="alert">
           <span>{error}</span>

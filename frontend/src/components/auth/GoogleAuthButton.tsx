@@ -11,7 +11,13 @@ type GoogleIdentity = {
       }) => void;
       renderButton: (
         element: HTMLElement,
-        options: { theme: "filled_black"; size: "large"; text: "continue_with"; shape: "rectangular"; width: number },
+        options: {
+          theme: "outline" | "filled_black";
+          size: "large";
+          text: "continue_with";
+          shape: "pill" | "rectangular";
+          width: number;
+        },
       ) => void;
     };
   };
@@ -32,8 +38,10 @@ export function isGoogleAuthConfigured(): boolean {
 
 export function GoogleAuthButton({
   onCredential,
+  busy = false,
 }: {
   onCredential: (credential: string) => void;
+  busy?: boolean;
 }) {
   const mountRef = useRef<HTMLDivElement>(null);
   const onCredentialRef = useRef(onCredential);
@@ -63,10 +71,10 @@ export function GoogleAuthButton({
           },
         });
         window.google.accounts.id.renderButton(mount, {
-          theme: "filled_black",
+          theme: "outline",
           size: "large",
           text: "continue_with",
-          shape: "rectangular",
+          shape: "pill",
           width: Math.min(400, Math.max(120, mount.clientWidth)),
         });
       } catch {
@@ -107,9 +115,11 @@ export function GoogleAuthButton({
 
   return (
     <div className="google-auth">
-      {unavailable || !clientId ? (
+      {busy ? (
+        <p className="google-auth__unavailable" role="status">Signing in securely…</p>
+      ) : unavailable || !clientId ? (
         <p className="google-auth__unavailable" role="status">
-          Google sign-in is currently unavailable.
+          Google sign-in is not configured. Please use email and password or contact support.
         </p>
       ) : loading ? (
         <p className="google-auth__unavailable" role="status">Loading Google sign-in…</p>
@@ -117,7 +127,7 @@ export function GoogleAuthButton({
       <div
         ref={mountRef}
         className="google-auth__button"
-        style={{ visibility: unavailable || loading || !clientId ? "hidden" : undefined }}
+        style={{ visibility: busy || unavailable || loading || !clientId ? "hidden" : undefined }}
       />
     </div>
   );

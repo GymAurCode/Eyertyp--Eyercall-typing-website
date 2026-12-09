@@ -70,7 +70,7 @@ def test_ai_migration_repairs_a_startup_created_bot_table(tmp_path: Path):
 
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "d8e9f0a1b2c3",
+            "f1a2b3c4d5e",
         )
         leaderboard_columns = {
             row[1] for row in connection.execute("PRAGMA table_info(leaderboard_entries)")
@@ -114,7 +114,7 @@ def test_upgrade_adopts_complete_create_all_schema_without_replaying_ddl(
 
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "d8e9f0a1b2c3",
+            "f1a2b3c4d5e",
         )
         assert connection.execute(
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'users'"
@@ -131,21 +131,25 @@ def test_release_migration_preserves_tables_and_rows_created_during_startup(
         [
             "-c",
             (
-                "from app.database import SessionLocal\n"
-                "from app.models import ReleaseUpdate, ReleaseUpdateEntry, User\n"
-                "db = SessionLocal()\n"
-                "admin = User(username='release-migration-admin', "
-                "email='release-migration@example.com', password_hash='test-hash', "
-                "role='admin')\n"
-                "db.add(admin)\n"
-                "db.flush()\n"
-                "release = ReleaseUpdate(title='Keep this release', version='1.0.0', "
-                "created_by=admin.id)\n"
-                "release.entries = [ReleaseUpdateEntry(category='Bug Fix', "
+                "import uuid\n"
+                "from app.database import engine\n"
+                "from app.models import ReleaseUpdate, ReleaseUpdateEntry\n"
+                "from sqlalchemy.orm import Session\n"
+                "admin_id = str(uuid.uuid4())\n"
+                "with engine.begin() as connection:\n"
+                "    connection.exec_driver_sql(\n"
+                "        'INSERT INTO users (id, username, email, password_hash, role, is_active) '\n"
+                "        'VALUES (?, ?, ?, ?, ?, ?)',\n"
+                "        (admin_id, 'release-migration-admin', "
+                "'release-migration@example.com', 'test-hash', 'admin', 1),\n"
+                "    )\n"
+                "with Session(engine) as db:\n"
+                "    release = ReleaseUpdate(title='Keep this release', version='1.0.0', "
+                "created_by=admin_id)\n"
+                "    release.entries = [ReleaseUpdateEntry(category='Bug Fix', "
                 "description='Keep this entry', display_order=0)]\n"
-                "db.add(release)\n"
-                "db.commit()\n"
-                "db.close()\n"
+                "    db.add(release)\n"
+                "    db.commit()\n"
             ),
         ],
         database,
@@ -155,7 +159,7 @@ def test_release_migration_preserves_tables_and_rows_created_during_startup(
 
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "d8e9f0a1b2c3",
+            "f1a2b3c4d5e",
         )
         assert connection.execute(
             "SELECT title FROM release_updates WHERE version = '1.0.0'"
@@ -228,7 +232,7 @@ def test_upgrade_adopts_pre_e5_schema_then_applies_e5_without_losing_bot_data(
 
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "d8e9f0a1b2c3",
+            "f1a2b3c4d5e",
         )
         assert connection.execute(
             "SELECT username FROM bot_profiles WHERE username = 'preserve-me'"
@@ -238,7 +242,7 @@ def test_upgrade_adopts_pre_e5_schema_then_applies_e5_without_losing_bot_data(
         }
         assert {"is_synthetic", "synthetic_batch_id"} <= test_columns
         user_columns = {row[1] for row in connection.execute("PRAGMA table_info(users)")}
-        assert {"is_email_verified", "email_verified_at"} <= user_columns
+        assert {"is_email_verified", "email_verified_at", "display_name"} <= user_columns
         assert connection.execute(
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
             "AND name = 'email_verification_tokens'"

@@ -4,7 +4,7 @@ import { CheckCircle2 } from "lucide-react";
 import { authApi } from "../api/endpoints";
 import { TurnstileWidget } from "../components/auth/TurnstileWidget";
 import { AuthShell, Button, FormError, Input } from "../components/ui";
-import { isTurnstileEnabled } from "../lib/turnstile";
+import { isTurnstileRequired } from "../lib/turnstile";
 import { authReturnTo } from "../lib/authNavigation";
 
 export default function ForgotPasswordPage() {
@@ -24,7 +24,7 @@ export default function ForgotPasswordPage() {
       setError("Enter a valid email address.");
       return;
     }
-    if (isTurnstileEnabled && !turnstileToken) {
+    if (isTurnstileRequired && !turnstileToken) {
       setError("Please complete the security check first.");
       return;
     }

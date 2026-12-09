@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { authApi } from "../api/endpoints";
+import { authApi, type GoogleAuthResult } from "../api/endpoints";
+import { clearTokens } from "../api/client";
 import type { User } from "../lib/types";
 
 interface AuthState {
@@ -8,7 +9,10 @@ interface AuthState {
   initialized: boolean;
   error: string | null;
   login: (identifier: string, password: string, turnstileToken?: string | null) => Promise<boolean>;
-  googleLogin: (credential: string) => Promise<boolean>;
+  googleLogin: (
+    credential: string,
+    turnstileToken?: string | null,
+  ) => Promise<GoogleAuthResult | null>;
   register: (
     username: string,
     email: string,
@@ -45,15 +49,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  googleLogin: async (credential) => {
+  googleLogin: async (credential, turnstileToken) => {
     set({ loading: true, error: null });
     try {
-      const token = await authApi.googleLogin(credential);
-      set({ user: token.user, loading: false, initialized: true });
-      return true;
+      const result = await authApi.googleLogin(credential, turnstileToken);
+      if ("access_token" in result) {
+        set({ user: result.user, loading: false, initialized: true });
+      } else {
+        clearTokens();
+        set({ user: null, loading: false, initialized: true });
+      }
+      return result;
     } catch (e) {
       set({ error: (e as Error).message, loading: false });
-      return false;
+      return null;
     }
   },
 

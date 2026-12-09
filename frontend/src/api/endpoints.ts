@@ -15,6 +15,15 @@ export interface SendVerificationResult {
   resend_available_seconds: number;
 }
 
+export interface GoogleVerificationRequired {
+  status: "verification_required";
+  message: string;
+  email: string;
+  resend_available_seconds: number;
+}
+
+export type GoogleAuthResult = TokenResponse | GoogleVerificationRequired;
+
 export const authApi = {
   register: (data: {
     username: string;
@@ -35,10 +44,15 @@ export const authApi = {
       setTokens(t.access_token, t.refresh_token);
       return t;
     }),
-  googleLogin: (credential: string) =>
-    api.post<TokenResponse>("/api/auth/google", { credential }).then((t) => {
-      setTokens(t.access_token, t.refresh_token);
-      return t;
+  googleLogin: (credential: string, turnstileToken?: string | null) =>
+    api.post<GoogleAuthResult>("/api/auth/google", {
+      credential,
+      turnstile_token: turnstileToken ?? null,
+    }).then((result) => {
+      if ("access_token" in result) {
+        setTokens(result.access_token, result.refresh_token);
+      }
+      return result;
     }),
   sendVerification: (turnstileToken?: string | null) =>
     api.post<SendVerificationResult>("/api/auth/send-verification", {
@@ -50,10 +64,21 @@ export const authApi = {
    * this into a 401 -> refresh -> retry dance.
    */
   verifyEmail: (token: string, signal?: AbortSignal) =>
-    api.get<{ message: string; is_email_verified: boolean }>(
+    api.get<{
+      message: string;
+      is_email_verified: boolean;
+      access_token?: string;
+      refresh_token?: string;
+      user?: User;
+    }>(
       `/api/auth/verify-email?token=${encodeURIComponent(token)}`,
       { auth: false, signal },
-    ),
+    ).then((result) => {
+      if (result.access_token && result.refresh_token) {
+        setTokens(result.access_token, result.refresh_token);
+      }
+      return result;
+    }),
   verificationStatus: () =>
     api.get<EmailVerificationStatus>("/api/auth/email-verification-status"),
   changeEmail: (data: {
@@ -182,6 +207,8 @@ export const statsApi = {
 // --- users / profile ---
 export const usersApi = {
   profile: (username: string) => api.get<ProfileResponse>(`/api/users/${encodeURIComponent(username)}`),
+  updateDisplayName: (display_name: string) =>
+    api.patch<User>("/api/users/me/display-name", { display_name }),
   uploadAvatar: (file: File) => {
     const body = new FormData();
     body.append("file", file);

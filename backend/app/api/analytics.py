@@ -152,6 +152,7 @@ def _profile_stats(stat: TypingStatistic | None, user: User, title: dict | None 
     if stat is None:
         return {
             "username": user.username,
+            "display_name": user.display_name,
             "avatar_url": user.avatar_url,
             "created_at": user.created_at.isoformat() if user.created_at else None,
             "total_tests": 0,
@@ -171,6 +172,7 @@ def _profile_stats(stat: TypingStatistic | None, user: User, title: dict | None 
     avg_acc = stat.accuracy_sum / stat.total_tests if stat.total_tests else 0.0
     return {
         "username": user.username,
+        "display_name": user.display_name,
         "avatar_url": user.avatar_url,
         "created_at": user.created_at.isoformat() if user.created_at else None,
         "total_tests": stat.total_tests,

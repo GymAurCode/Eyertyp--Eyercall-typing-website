@@ -13,11 +13,11 @@ a manual action in a dashboard.
 | --- | --- |
 | New accounts | Created unverified, immediately mailed a single-use 24 h link. The UI lands on **Check your inbox**. |
 | Existing accounts | Untouched: same id, password hash, profile, history, achievements. `is_email_verified` starts `false` and is granted only by a working link (or a manual SQL update, see §7). |
-| Sessions | JWTs are unchanged, so current sessions keep working. Verification never re-issues or revokes tokens. |
+| Sessions | Existing JWT format is unchanged. Unverified users can access only account self-service routes; protected application APIs check the user's current database verification state. A successful verification link issues an EyerType session. |
 | Verified account | Everything behaves exactly as before. |
-| Unverified account | Sign-in, settings, history and progress stay available. Leaderboard submission, ranks, achievements and multiplayer races are blocked (server-side and in the UI). |
+| Unverified account | Can view account details and complete/resend verification only. Protected application APIs, refresh-token exchange, and multiplayer WebSocket access are blocked server-side. |
 | Tokens | 32-byte random, HMAC-SHA256 digest stored, plaintext only in the email. Single use, 24 h TTL, previous links invalidated on resend, 60 s resend cooldown and 5 sends per hour per account. |
-| Turnstile | Required on register, login, resend and change-email. Verified through Cloudflare Siteverify with hostname, action and freshness (`<=300 s` token age) checks. |
+| Turnstile | Required on register, login, Google sign-in, password reset, resend and change-email. Verified through Cloudflare Siteverify with hostname, action and freshness (`<=300 s` token age) checks. |
 | Hardening | HTTPS enforcement in production, strict CORS allowlist, login brute-force lockout, security headers, 8 MiB body cap, generic verification errors (no email enumeration). |
 
 ### Endpoints
@@ -28,6 +28,7 @@ a manual action in a dashboard.
 | `GET` | `/api/auth/verify-email?token=...` | none | Consume the link. `200` on success, `400` for invalid/expired/used tokens (one generic message). |
 | `GET` | `/api/auth/email-verification-status` | Bearer | `is_email_verified`, `email_verified_at` and `resend_available_seconds`. |
 | `POST` | `/api/auth/change-email` | Bearer + password | Change the address, reset verification, mail the new one. |
+| `POST` | `/api/auth/google` | Google ID token + Turnstile | Verified Google accounts receive a session; unverified accounts receive a verification email and no session. |
 
 `POST /api/auth/register` and `POST /api/auth/login` now accept an optional
 `turnstile_token` field and return `user.is_email_verified` /
@@ -74,9 +75,10 @@ VITE_API_URL=https://your-backend.up.railway.app
 VITE_TURNSTILE_SITE_KEY=0x4AAA...                 # public site key
 ```
 
-Leaving `VITE_TURNSTILE_SITE_KEY` empty hides the widget. That is fine locally,
-but the backend will reject production sign-ups, so set it in Vercel before
-deploying the frontend.
+Leaving `VITE_TURNSTILE_SITE_KEY` empty is fine locally. Production builds
+display a configuration error and block authentication submissions without
+the public key; the backend independently rejects requests without a valid
+Siteverify result.
 
 ## 3. Database migration
 
@@ -96,6 +98,19 @@ checks so it can be re-run safely. It never rewrites or removes a row:
 Railway runs the release command before boot; make sure it includes
 `alembic upgrade head` (`backend/Procfile` / start command) so the API never
 serves a database without the new columns.
+
+The current additive follow-up migration is `f1a2b3c4d5e`, after
+`f0a1b2c3d4e5`. It adds nullable `users.display_name` (`VARCHAR(50)`) without
+changing usernames, email addresses, Google subjects, leaderboard rows, or
+typing history. Google verification requires the preceding
+`f0a1b2c3d4e5` migration for the nullable unique `users.google_subject` field.
+Neither migration has been applied to production by this repository change.
+
+For Google sign-in, set the same public Web OAuth client ID in backend
+`GOOGLE_CLIENT_ID` and frontend `VITE_GOOGLE_CLIENT_ID`. No Google client secret
+is used by this ID-token flow. New and existing unverified accounts receive an
+EyerType verification email; Google identity verification alone does not grant
+an application session.
 
 ## 4. Resend setup
 

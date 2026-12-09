@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   LineChart,
@@ -23,6 +23,8 @@ import {
   ChevronRight,
   Calendar,
   Camera,
+  Check,
+  Pencil,
   Trash2,
   Trophy,
   Sparkles,
@@ -41,6 +43,7 @@ import type {
   HistoryItem,
   HistoryResponse,
   TitleVisualInfo,
+  User as UserData,
 } from "../lib/types";
 
 // ---------------------------------------------------------------------------
@@ -113,14 +116,27 @@ function ProfileHeader({
   profile,
   avatarUrl,
   onAvatarChange,
+  onDisplayNameChange,
 }: {
   profile: AnalyticsResponse["profile"];
   avatarUrl: string | null;
   onAvatarChange: (url: string | null) => void;
+  onDisplayNameChange: (name: string, user: UserData) => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState(false);
+  const [displayName, setDisplayName] = useState(
+    profile.display_name?.trim() || profile.username,
+  );
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [nameSaved, setNameSaved] = useState(false);
+
+  useEffect(() => {
+    setDisplayName(profile.display_name?.trim() || profile.username);
+  }, [profile.display_name, profile.username]);
 
   const pick = () => fileRef.current?.click();
 
@@ -159,6 +175,35 @@ function ProfileHeader({
     }
   };
 
+  const saveDisplayName = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = displayName.trim();
+    if (!name || name.length > 50 || /[\u0000-\u001f\u007f]/.test(name)) {
+      setNameError("Use a display name of 1–50 characters without control characters.");
+      return;
+    }
+    setSavingName(true);
+    setNameError(null);
+    setNameSaved(false);
+    try {
+      const updated = await usersApi.updateDisplayName(name);
+      setDisplayName(updated.display_name?.trim() || updated.username);
+      setEditingName(false);
+      setNameSaved(true);
+      onDisplayNameChange(updated.display_name ?? name, updated);
+    } catch (reason) {
+      setNameError((reason as Error).message || "Unable to update your display name.");
+    } finally {
+      setSavingName(false);
+    }
+  };
+
+  const cancelNameEdit = () => {
+    setDisplayName(profile.display_name?.trim() || profile.username);
+    setNameError(null);
+    setEditingName(false);
+  };
+
   const src = apiAssetUrl(avatarUrl);
 
   return (
@@ -169,7 +214,7 @@ function ProfileHeader({
           <div className="profile-avatar">
             <div className="profile-avatar__frame" style={{ background: "var(--gradient)" }}>
               {src ? (
-                <img src={src} alt={`${profile.username} profile picture`} className="profile-avatar__img" />
+                <img src={src} alt={`${displayName} profile picture`} className="profile-avatar__img" />
               ) : (
                 <User size={19} className="text-white" aria-hidden="true" />
               )}
@@ -197,11 +242,59 @@ function ProfileHeader({
           </div>
           <div className="min-w-0">
             <div className="profile-name-row">
-              <h1 className="truncate text-lg font-bold leading-tight" style={{ color: "var(--main)" }}>
-                {profile.username}
-              </h1>
-              {profile.title && <TitleBadge title={profile.title} size="xs" />}
+              {editingName ? (
+                <form className="profile-name-edit" onSubmit={(event) => void saveDisplayName(event)}>
+                  <label className="sr-only" htmlFor="profile-display-name">Display name</label>
+                  <input
+                    id="profile-display-name"
+                    aria-label="Display name"
+                    value={displayName}
+                    maxLength={50}
+                    autoComplete="nickname"
+                    onChange={(event) => setDisplayName(event.target.value)}
+                    disabled={savingName}
+                    autoFocus
+                  />
+                  <button type="submit" className="profile-avatar__action" disabled={savingName}>
+                    <Check size={12} aria-hidden="true" />
+                    {savingName ? "Saving…" : "Save"}
+                  </button>
+                  <button
+                    type="button"
+                    className="profile-avatar__action"
+                    onClick={cancelNameEdit}
+                    disabled={savingName}
+                  >
+                    Cancel
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <h1 className="truncate text-lg font-bold leading-tight" style={{ color: "var(--main)" }}>
+                    {displayName}
+                  </h1>
+                  {profile.display_name && profile.display_name !== profile.username && (
+                    <span className="profile-name-handle">@{profile.username}</span>
+                  )}
+                  <button
+                    type="button"
+                    className="profile-avatar__action profile-name-edit-trigger"
+                    onClick={() => {
+                      setNameSaved(false);
+                      setNameError(null);
+                      setEditingName(true);
+                    }}
+                    aria-label="Change name"
+                  >
+                    <Pencil size={11} aria-hidden="true" />
+                    Change name
+                  </button>
+                  {profile.title && <TitleBadge title={profile.title} size="xs" />}
+                </>
+              )}
             </div>
+            {nameError && <p className="profile-avatar__error" role="alert">{nameError}</p>}
+            {nameSaved && <p className="profile-name-saved" role="status">Display name updated.</p>}
             {profile.created_at && (
               <p className="text-[11px] leading-tight" style={{ color: "var(--sub)" }}>
                 Joined {fmtDate(profile.created_at)}
@@ -915,6 +1008,22 @@ export default function ProfilePage() {
     if (current) useAuthStore.getState().setUser({ ...current, avatar_url: url });
   }, []);
 
+  const changeDisplayName = useCallback((name: string, updatedUser: UserData) => {
+    setAnalytics((prev) =>
+      prev ? { ...prev, profile: { ...prev.profile, display_name: name } } : prev,
+    );
+    const current = useAuthStore.getState().user;
+    if (current) {
+      useAuthStore.getState().setUser({
+        ...current,
+        display_name: name,
+        username: updatedUser.username,
+        email: updatedUser.email,
+        avatar_url: updatedUser.avatar_url,
+      });
+    }
+  }, []);
+
   useEffect(() => {
     if (analytics) setAvatarUrl(analytics.profile.avatar_url);
   }, [analytics]);
@@ -962,6 +1071,15 @@ export default function ProfilePage() {
         </div>
       )}
 
+      {!analyticsLoading && !analyticsError && analytics && (
+        <ProfileHeader
+          profile={analytics.profile}
+          avatarUrl={avatarUrl}
+          onAvatarChange={changeAvatar}
+          onDisplayNameChange={changeDisplayName}
+        />
+      )}
+
       {/* Title and achievements are the two profile options; the activity
           heatmap that used to live here duplicated the history table. */}
       <div className="profile-customize">
@@ -983,11 +1101,6 @@ export default function ProfilePage() {
       {/* Dashboard */}
       {!analyticsLoading && !analyticsError && analytics && analytics.profile.total_tests > 0 && (
         <>
-          <ProfileHeader
-            profile={analytics.profile}
-            avatarUrl={avatarUrl}
-            onAvatarChange={changeAvatar}
-          />
           <PersonalBests
             ranks={analytics.leaderboard_ranks}
             bests={analytics.mode_bests}

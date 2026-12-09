@@ -1092,6 +1092,11 @@ html[data-themed] .test-wrap > .card {
   max-width: 100%;
   overflow: hidden;
 }
+.turnstile__status {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
 .turnstile__error {
   display: flex;
   align-items: center;
@@ -1103,6 +1108,75 @@ html[data-themed] .test-wrap > .card {
   background: color-mix(in srgb, var(--incorrect) 8%, transparent);
   color: var(--text-muted);
   font-size: var(--text-sm);
+}
+.google-auth {
+  position: relative;
+  display: flex;
+  min-height: 48px;
+  width: 100%;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.18);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.google-auth:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+.google-auth:active {
+  transform: translateY(0) scale(0.99);
+}
+.google-auth__button {
+  display: flex;
+  min-height: 46px;
+  width: 100%;
+  justify-content: center;
+  overflow: hidden;
+}
+.google-auth__unavailable {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 4px 12px;
+  background: #fff;
+  color: #242424;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+}
+.profile-name-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.profile-name-edit input {
+  min-width: 150px;
+  max-width: 220px;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--main);
+  font: inherit;
+}
+.profile-name-edit-trigger {
+  margin-left: 4px;
+}
+.profile-name-handle {
+  color: var(--sub);
+  font-size: 11px;
+}
+.profile-name-saved {
+  color: var(--correct);
+  font-size: 11px;
 }
 .verify-email {
   display: flex;
