@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import ThemeLogo from "../ThemeLogo";
+import { Field } from "./Input";
 
 /**
- * Shared chrome for the sign-in / sign-up screens. Keeps both forms on the same
- * width, spacing and heading hierarchy.
+ * Focused, viewport-sized chrome shared by every authentication screen.
  */
 export function AuthShell({
   title,
@@ -18,54 +19,72 @@ export function AuthShell({
   footer?: ReactNode;
 }) {
   return (
-    <div className="auth-page">
-      <div className="auth-frame">
-        <section className="auth-showcase" aria-label="About EyerType">
-          <Link to="/" className="auth-brand" aria-label="EyerType home">
-            <span
-              className="auth-brand-mark"
-              aria-hidden="true"
-            >
-              <ThemeLogo alt="" className="h-full w-full object-contain" variant="light" />
-            </span>
-            <span>EyerType</span>
-          </Link>
+    <main className="auth-page">
+      <div className="auth-atmosphere" aria-hidden="true">
+        <div className="auth-orbit auth-orbit--one" />
+        <div className="auth-orbit auth-orbit--two" />
+      </div>
+      <header className="auth-topbar">
+        <Link to="/" className="auth-brand" aria-label="EyerType home">
+          <span className="auth-brand-mark" aria-hidden="true">
+            <ThemeLogo alt="" className="h-full w-full object-contain" variant="light" />
+          </span>
+          <span>EyerType</span>
+        </Link>
+        <Link to="/dashboard" className="auth-back-link">Back to dashboard</Link>
+      </header>
 
-          <div className="auth-showcase-copy">
-            <span className="auth-eyebrow">YOUR NEXT PERSONAL BEST</span>
-            <h2>Make every<br />keystroke count.</h2>
-            <p>Build your rhythm, measure your progress, and find your flow.</p>
-          </div>
-
-          <div className="auth-preview" aria-hidden="true">
-            <div className="auth-preview-top">
-              <span>YOUR TYPING JOURNEY</span>
-              <span className="auth-live-dot" />
-            </div>
-            <div className="auth-preview-stat">
-              <strong>01</strong>
-              <span><b>Find your pace</b><small>One focused session at a time</small></span>
-            </div>
-            <div className="auth-preview-track"><span /></div>
-            <div className="auth-preview-bottom"><span>Practice</span><span>Progress</span><span>Personal bests</span></div>
-          </div>
-
-          <p className="auth-showcase-note">A calmer way to get faster.</p>
-        </section>
-
-        <section className="auth-content">
+      <section className="auth-content" aria-labelledby="auth-title">
+        <div className="auth-panel">
           <div className="auth-heading">
-            <span className="auth-eyebrow">WELCOME TO EYERTYPE</span>
-            <h1>{title}</h1>
+            <span className="auth-eyebrow">EYERTYPE ACCOUNT</span>
+            <h1 id="auth-title">{title}</h1>
             {subtitle && <p>{subtitle}</p>}
           </div>
 
           <div className="auth-card">{children}</div>
 
           {footer && <p className="auth-footer">{footer}</p>}
-        </section>
-      </div>
-    </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export interface PasswordInputProps
+  extends Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "type"> {
+  label: string;
+  hint?: ReactNode;
+  error?: ReactNode;
+}
+
+export function PasswordInput({ label, hint, error, ...props }: PasswordInputProps) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <Field label={label} hint={hint} error={error}>
+      {({ id, describedBy, invalid }) => (
+        <span className="auth-password-control">
+          <input
+            {...props}
+            id={id}
+            type={visible ? "text" : "password"}
+            className="input"
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
+          />
+          <button
+            type="button"
+            className="auth-password-toggle"
+            aria-label={visible ? "Hide password" : "Show password"}
+            aria-pressed={visible}
+            onClick={() => setVisible((current) => !current)}
+          >
+            {visible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+          </button>
+        </span>
+      )}
+    </Field>
   );
 }
 
@@ -84,15 +103,17 @@ export function AuthSwitch({
   prefix,
   to,
   linkLabel,
+  state,
 }: {
   prefix: string;
   to: string;
   linkLabel: string;
+  state?: { returnTo: string };
 }) {
   return (
     <>
       {prefix}{" "}
-      <Link to={to} className="font-medium text-[var(--accent)] hover:underline">
+      <Link to={to} state={state} className="font-medium text-[var(--accent)] hover:underline">
         {linkLabel}
       </Link>
     </>

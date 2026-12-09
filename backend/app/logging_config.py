@@ -1,11 +1,11 @@
 """Redact credentials from every log record before it is formatted.
 
-Verification links carry a single-use token in the query string, for example
-``/api/auth/verify-email?token=<secret>``. Uvicorn's access log writes the full
-request target, so a link a real user opens would land in Railway's log stream,
-where anyone with dashboard access can read it for the whole retention window.
-The token is short lived and single use, but leaking it still hands over the
-ability to verify an account.
+Verification and password-reset links carry a single-use token in the query
+string, for example ``/api/auth/verify-email?token=<secret>``. Uvicorn's access
+log writes the full request target, so a link a real user opens would land in
+Railway's log stream, where anyone with dashboard access can read it for the
+whole retention window. The token is short lived and single use, but leaking it
+still hands over the ability to verify an account or reset its password.
 
 Rather than switching access logs off (which loses the most useful production
 signal there is), the sensitive query parameters are rewritten in place before

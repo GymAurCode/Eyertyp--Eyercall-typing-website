@@ -30,6 +30,10 @@ class LoginRequest(BaseModel):
     turnstile_token: str | None = Field(default=None, max_length=4096)
 
 
+class GoogleAuthRequest(BaseModel):
+    credential: str = Field(min_length=1, max_length=8192)
+
+
 class TokenResponse(BaseModel):
     access_token: str
     refresh_token: str
@@ -85,6 +89,23 @@ class ChangeEmailRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
     turnstile_token: str | None = Field(default=None, max_length=4096)
+
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+    turnstile_token: str | None = Field(default=None, max_length=4096)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip().lower()
+        return value
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(min_length=1, max_length=256)
+    password: str = Field(min_length=8, max_length=128)
 
 
 UserOut.model_rebuild()

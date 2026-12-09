@@ -35,6 +35,11 @@ export const authApi = {
       setTokens(t.access_token, t.refresh_token);
       return t;
     }),
+  googleLogin: (credential: string) =>
+    api.post<TokenResponse>("/api/auth/google", { credential }).then((t) => {
+      setTokens(t.access_token, t.refresh_token);
+      return t;
+    }),
   sendVerification: (turnstileToken?: string | null) =>
     api.post<SendVerificationResult>("/api/auth/send-verification", {
       turnstile_token: turnstileToken ?? null,
@@ -56,6 +61,12 @@ export const authApi = {
     password: string;
     turnstile_token?: string | null;
   }) => api.post<SendVerificationResult>("/api/auth/change-email", data),
+  requestPasswordReset: (data: {
+    email: string;
+    turnstile_token?: string | null;
+  }) => api.post<{ message: string }>("/api/auth/password-reset/request", data),
+  resetPassword: (data: { token: string; password: string }) =>
+    api.post<{ message: string }>("/api/auth/password-reset/confirm", data),
   logout: async () => {
     const refresh = getRefreshToken();
     if (refresh) {

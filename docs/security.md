@@ -182,5 +182,21 @@ is the check that matters and should be set in production.
 An unverified account still receives a session: it can type, save results, and
 keep personal bests and statistics. Until the address is verified it is left out
 of the leaderboard and gets no ranks, prestige or achievements
-(`app/services/results.py`). The verification link is the only path to
-`is_email_verified = true`; nothing else sets that column.
+(`app/services/results.py`). The single-use verification link or a Google ID
+token whose signature, audience, issuer, expiration, and verified-email claim
+have been checked can set `is_email_verified = true`.
+
+## 10. Google sign-in
+
+Google sign-in is opt-in. Create a Google OAuth 2.0 **Web application** client
+and set its client ID as both backend `GOOGLE_CLIENT_ID` and frontend
+`VITE_GOOGLE_CLIENT_ID`. Configure the frontend's deployed origin in the
+client's authorized JavaScript origins. Keep the two IDs identical; the API
+returns a clear 503 and the frontend displays an unavailable state if either
+side is not configured. No client secret is needed or accepted by this flow.
+
+The browser obtains a short-lived Google ID token using Google Identity
+Services. The API verifies Google's signature and all identity claims before
+linking the verified email to an existing account or creating a new one. The
+ID token is only sent in the request body and is never stored; the site issues
+its regular access and rotating refresh-session tokens after verification.

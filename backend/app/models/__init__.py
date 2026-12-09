@@ -1,6 +1,6 @@
 from app.models.bot import BotProfile
 from app.models.admin import AdminAuditLog
-from app.models.user import EmailVerificationToken, User, RefreshSession
+from app.models.user import EmailVerificationToken, PasswordResetToken, User, RefreshSession
 from app.models.test import (
     TestSession,
     TestResult,
@@ -50,6 +50,7 @@ __all__ = [
     "User",
     "RefreshSession",
     "EmailVerificationToken",
+    "PasswordResetToken",
     "TestSession",
     "TestResult",
     "PersonalBest",

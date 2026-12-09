@@ -17,6 +17,8 @@ import SettingsPage from "./pages/SettingsPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import { VerifyEmailGate } from "./components/auth/VerifyEmailGate";
 import AboutPage from "./pages/AboutPage";
 import ContactPage from "./pages/ContactPage";
@@ -160,7 +162,14 @@ export default function App() {
 function AppShell() {
   const { pathname } = useLocation();
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  const isAuthRoute = ["/login", "/register", "/verify-email"].includes(normalized);
+  const isAuthRoute = [
+    "/login",
+    "/register",
+    "/verify-email",
+    "/resend-verification",
+    "/forgot-password",
+    "/reset-password",
+  ].includes(normalized);
   const isPublic =
     normalized === "/" ||
     normalized === "/about" ||
@@ -180,6 +189,19 @@ function AppShell() {
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/whats-new" element={<ReleaseHistoryPage />} />
         </Route>
+      </Routes>
+    );
+  }
+
+  if (isAuthRoute) {
+    return (
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/resend-verification" element={<VerifyEmailPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Routes>
     );
   }
@@ -220,9 +242,6 @@ function AppShell() {
             <Route path="room/:roomId" element={<MultiplayerRoomPage />} />
           </Route>
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route
             path="/learn"
             element={

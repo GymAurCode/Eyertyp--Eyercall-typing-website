@@ -8,6 +8,7 @@ interface AuthState {
   initialized: boolean;
   error: string | null;
   login: (identifier: string, password: string, turnstileToken?: string | null) => Promise<boolean>;
+  googleLogin: (credential: string) => Promise<boolean>;
   register: (
     username: string,
     email: string,
@@ -36,6 +37,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         password,
         turnstile_token: turnstileToken ?? null,
       });
+      set({ user: token.user, loading: false, initialized: true });
+      return true;
+    } catch (e) {
+      set({ error: (e as Error).message, loading: false });
+      return false;
+    }
+  },
+
+  googleLogin: async (credential) => {
+    set({ loading: true, error: null });
+    try {
+      const token = await authApi.googleLogin(credential);
       set({ user: token.user, loading: false, initialized: true });
       return true;
     } catch (e) {

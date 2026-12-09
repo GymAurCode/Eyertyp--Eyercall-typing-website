@@ -60,6 +60,23 @@ afterEach(() => {
 });
 
 describe("DashboardPage", () => {
+  it("keeps the dashboard available to guests with login and signup choices", () => {
+    useAuthStore.setState({ user: null });
+    const history = vi.spyOn(statsApi, "history");
+
+    renderDashboard();
+
+    expect(screen.getByText("Sign in to view your dashboard")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+    expect(
+      screen.getByRole("link", { name: "Create an account" }),
+    ).toHaveAttribute("href", "/register");
+    expect(history).not.toHaveBeenCalled();
+  });
+
   it("uses saved account statistics and shows the annual activity tooltip", async () => {
     const today = new Date().toISOString().slice(0, 10);
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000)

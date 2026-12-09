@@ -92,4 +92,17 @@ describe("VerifyEmailGate", () => {
 
     expect(screen.queryByText("Verify Your Email Address")).toBeNull();
   });
+
+  it.each([
+    "/login",
+    "/register",
+    "/resend-verification",
+    "/forgot-password",
+    "/reset-password",
+  ])("does not cover the standalone auth route %s", (path) => {
+    useAuthStore.setState({ user: baseUser });
+    renderGate(path);
+
+    expect(screen.queryByText("Verify Your Email Address")).toBeNull();
+  });
 });

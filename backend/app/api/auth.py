@@ -1,19 +1,32 @@
 from datetime import datetime, timedelta, timezone
+import logging
+import re
+import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.config import get_settings
 from app.database import get_db
-from app.models import BotProfile, EmailVerificationToken, RefreshSession, User
+from app.models import (
+    BotProfile,
+    EmailVerificationToken,
+    PasswordResetToken,
+    RefreshSession,
+    User,
+)
 from app.rate_limit import client_key, get_rate_limiter
 from app.schemas.auth import (
     ChangeEmailRequest,
     EmailVerificationStatus,
+    GoogleAuthRequest,
     LoginRequest,
     MessageResponse,
+    PasswordResetConfirm,
+    PasswordResetRequest,
     RefreshRequest,
     RegisterRequest,
     SendVerificationRequest,
@@ -24,6 +37,13 @@ from app.schemas.auth import (
 )
 from app.schemas.title import TitleVisualOut
 from app.services import email as email_service
+from app.services.password_reset import (
+    PasswordResetOutcome,
+    consume_password_reset_token,
+    issue_password_reset_token,
+    password_reset_cooldown_seconds,
+    password_reset_url,
+)
 from app.services.titles import active_equipped_titles
 from app.services.turnstile import (
     TurnstileError,
@@ -37,6 +57,7 @@ from app.services.verification import (
     resend_cooldown_seconds,
     verification_url,
 )
+from app.services.google_auth import GoogleAuthError, verify_google_identity
 from app.security import (
     create_access_token,
     create_refresh_token,
@@ -47,6 +68,7 @@ from app.security import (
 
 settings = get_settings()
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+logger = logging.getLogger("typeforge.auth")
 
 
 def _rate_limit(request: Request, identifier: str) -> None:
@@ -217,6 +239,73 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
     return _issue_tokens(db, user, request)
 
 
+def _google_username(db: Session, email: str) -> str:
+    local = email.split("@", 1)[0].lower()
+    base = re.sub(r"[^a-z0-9_]", "_", local).strip("_") or "typist"
+    if len(base) < 3:
+        base = f"{base}_user"
+    base = base[:24]
+    for suffix in range(1000):
+        candidate = base if suffix == 0 else f"{base[: max(1, 31 - len(str(suffix)))]}_{suffix}"
+        user_taken = db.query(User.id).filter(func.lower(User.username) == candidate.lower()).first()
+        bot_taken = db.query(BotProfile.id).filter(func.lower(BotProfile.username) == candidate.lower()).first()
+        if user_taken is None and bot_taken is None:
+            return candidate[:32]
+    raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Could not create an account right now")
+
+
+@router.post("/google", response_model=TokenResponse)
+def google_auth(body: GoogleAuthRequest, request: Request, db: Session = Depends(get_db)):
+    _rate_limit(request, "google")
+    client_id = settings.GOOGLE_CLIENT_ID.strip()
+    if not client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google sign-in is not configured",
+        )
+    try:
+        identity = verify_google_identity(body.credential, client_id)
+    except GoogleAuthError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Google credential is invalid")
+
+    subject = identity["sub"]
+    email = identity["email"].strip().lower()
+    user = db.query(User).filter(User.google_subject == subject).first()
+    if user is not None:
+        if (user.email or "").lower() != email:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Google account details conflict with this account")
+    else:
+        user = db.query(User).filter(func.lower(User.email) == email).first()
+        if user is not None:
+            if user.google_subject and user.google_subject != subject:
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This email is linked to a different Google account")
+            user.google_subject = subject
+            user.is_email_verified = True
+            user.email_verified_at = datetime.now(timezone.utc)
+        else:
+            user = User(
+                username=_google_username(db, email),
+                email=email,
+                password_hash=hash_password(secrets.token_urlsafe(32)),
+                google_subject=subject,
+                role="user",
+                is_active=True,
+                is_email_verified=True,
+                email_verified_at=datetime.now(timezone.utc),
+            )
+            db.add(user)
+
+    if not user.is_active:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account disabled")
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Google account is already linked")
+    return _issue_tokens(db, user, request)
+
+
 @router.post("/send-verification", response_model=SendVerificationResponse)
 def send_verification(
     body: SendVerificationRequest,
@@ -364,6 +453,97 @@ def change_email(
         email=user.email,
         resend_available_seconds=next_allowed,
     )
+
+
+@router.post("/password-reset/request", response_model=MessageResponse)
+def request_password_reset(body: PasswordResetRequest, request: Request, db: Session = Depends(get_db)):
+    _rate_limit(request, "password-reset-request")
+    _require_captcha(request, body.turnstile_token, "password_reset_request")
+
+    generic_message = (
+        "If an account matches that email, a password reset link will be sent shortly."
+    )
+    email = str(body.email).strip().lower()
+    limiter = get_rate_limiter()
+    allowed, _ = limiter.allow(
+        f"password-reset-email:{sha256(email)}",
+        settings.RATE_LIMIT_PASSWORD_RESET_EMAILS_PER_HOUR,
+        3600,
+    )
+    if not allowed:
+        return MessageResponse(message=generic_message)
+
+    user = db.query(User).filter(func.lower(User.email) == email).first()
+    if user is None or not user.is_active:
+        return MessageResponse(message=generic_message)
+    if password_reset_cooldown_seconds(db, user) > 0:
+        return MessageResponse(message=generic_message)
+
+    raw_token = issue_password_reset_token(db, user, request_ip=client_key(request))
+    try:
+        email_service.send_password_reset_email(
+            to=user.email,
+            username=user.username,
+            reset_url=password_reset_url(raw_token),
+            expires_minutes=settings.PASSWORD_RESET_TTL_MINUTES,
+        )
+    except (email_service.EmailNotConfigured, email_service.EmailDeliveryError) as exc:
+        db.query(PasswordResetToken).filter(
+            PasswordResetToken.user_id == user.id,
+            PasswordResetToken.used_at.is_(None),
+        ).update(
+            {PasswordResetToken.used_at: datetime.now(timezone.utc)},
+            synchronize_session=False,
+        )
+        db.commit()
+        logger.warning("Password reset email was not delivered (%s)", type(exc).__name__)
+
+    return MessageResponse(message=generic_message)
+
+
+@router.post("/password-reset/confirm", response_model=MessageResponse)
+def confirm_password_reset(
+    body: PasswordResetConfirm,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    limiter = get_rate_limiter()
+    allowed, _ = limiter.allow(
+        f"password-reset-attempt:{client_key(request)}",
+        settings.RATE_LIMIT_PASSWORD_RESET_ATTEMPTS_PER_MINUTE,
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many reset attempts. Please try again shortly.",
+        )
+
+    outcome, token, user = consume_password_reset_token(db, body.token)
+    if outcome != PasswordResetOutcome.VALID or token is None or user is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This password reset link is invalid or has expired.",
+        )
+
+    now = datetime.now(timezone.utc)
+    token.used_at = now
+    user.password_hash = hash_password(body.password)
+    db.query(PasswordResetToken).filter(
+        PasswordResetToken.user_id == user.id,
+        PasswordResetToken.used_at.is_(None),
+    ).update(
+        {PasswordResetToken.used_at: now},
+        synchronize_session=False,
+    )
+    db.query(RefreshSession).filter(
+        RefreshSession.user_id == user.id,
+        RefreshSession.revoked_at.is_(None),
+    ).update(
+        {RefreshSession.revoked_at: now},
+        synchronize_session=False,
+    )
+    db.commit()
+    return MessageResponse(message="Password updated")
 
 
 @router.post("/refresh", response_model=TokenResponse)

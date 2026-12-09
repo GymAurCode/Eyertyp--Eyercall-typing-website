@@ -16,7 +16,8 @@ export type { SwitchRowProps, ToggleProps } from "./Toggle";
 export { Modal } from "./Modal";
 export type { ModalProps } from "./Modal";
 
-export { AuthShell, AuthSwitch, FormError } from "./AuthLayout";
+export { AuthShell, AuthSwitch, FormError, PasswordInput } from "./AuthLayout";
+export type { PasswordInputProps } from "./AuthLayout";
 
 export {
   ErrorNotice,

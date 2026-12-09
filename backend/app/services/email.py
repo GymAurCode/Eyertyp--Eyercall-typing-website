@@ -168,6 +168,53 @@ def verification_email(*, username: str, verify_url: str, expires_hours: int) ->
     )
 
 
+def password_reset_email(
+    *, username: str, reset_url: str, expires_minutes: int
+) -> EmailMessage:
+    """Render a password reset email without logging or exposing its token."""
+    safe_name = html.escape(username)
+    safe_url = html.escape(reset_url, quote=True)
+    subject = "Reset your password — EyerType"
+    body_html = f"""<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>{subject}</title>
+  </head>
+  <body style="margin:0;padding:0;background:#070d14;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#070d14;padding:32px 12px;">
+      <tr><td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#0d1621;border:1px solid #1c2c3a;border-radius:18px;overflow:hidden;">
+          {_brand_block()}
+          <tr><td style="padding:28px 40px 0;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:26px;line-height:1.25;font-weight:700;color:#f2f8fb;">Reset your password</td></tr>
+          <tr><td style="padding:14px 40px 0;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.7;color:#a9c0cc;">Hi {safe_name}, use the secure link below to choose a new password for your EyerType account.</td></tr>
+          <tr><td style="padding:26px 40px 0;"><a href="{safe_url}" style="display:inline-block;background:#e8e8ec;color:#101014;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;font-weight:700;text-decoration:none;padding:14px 26px;border-radius:10px;">Reset Password</a></td></tr>
+          <tr><td style="padding:22px 40px 0;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.7;color:#7f97a4;">This link expires in {expires_minutes} minutes and can only be used once. If you did not request a reset, you can ignore this message.</td></tr>
+          <tr><td style="padding:20px 40px 34px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.7;color:#61798a;">EyerType · account security</td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>"""
+    text = (
+        "EyerType\n=======\n\n"
+        f"Hi {username},\n\n"
+        "Use this secure link to reset your password:\n"
+        f"{reset_url}\n\n"
+        f"The link expires in {expires_minutes} minutes and can only be used once. "
+        "If you did not request this, ignore this message.\n"
+    )
+    return EmailMessage(
+        to="",
+        subject=subject,
+        html=body_html,
+        text=text,
+        headers={"X-Entity-Ref-ID": "eyertype-password-reset"},
+    )
+
+
 def _provider_from_header() -> str:
     return settings.EMAIL_FROM.strip()
 
@@ -199,7 +246,7 @@ def _post_to_resend(message: EmailMessage) -> None:
         )
     except httpx.HTTPError as exc:
         logger.warning(
-            "Resend transport failure (%s); verification email not sent",
+            "Resend transport failure (%s); account email not sent",
             type(exc).__name__,
         )
         raise EmailDeliveryError("Email provider is unreachable") from exc
@@ -241,7 +288,7 @@ def send_email(message: EmailMessage) -> None:
                 "text": message.text,
             }
         )
-        logger.info("Captured verification email locally (no Resend key configured)")
+        logger.info("Captured account email locally (no Resend key configured)")
         return
 
     _post_to_resend(message)
@@ -252,6 +299,18 @@ def send_verification_email(
 ) -> None:
     message = verification_email(
         username=username, verify_url=verify_url, expires_hours=expires_hours
+    )
+    message.to = to
+    send_email(message)
+
+
+def send_password_reset_email(
+    *, to: str, username: str, reset_url: str, expires_minutes: int
+) -> None:
+    message = password_reset_email(
+        username=username,
+        reset_url=reset_url,
+        expires_minutes=expires_minutes,
     )
     message.to = to
     send_email(message)

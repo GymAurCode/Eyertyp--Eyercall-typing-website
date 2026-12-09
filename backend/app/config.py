@@ -115,6 +115,16 @@ class Settings(BaseSettings):
     RATE_LIMIT_VERIFICATION_ATTEMPTS_PER_MINUTE: int = 20
     EMAIL_VERIFICATION_BASE_PATH: str = "/verify-email"
 
+    # Google Identity Services OAuth ID-token audience. Empty disables Google
+    # sign-in; credentials are still verified against Google's signing keys.
+    GOOGLE_CLIENT_ID: str = ""
+
+    # --- Password reset ---
+    PASSWORD_RESET_TTL_MINUTES: int = 60
+    PASSWORD_RESET_RESEND_COOLDOWN_SECONDS: int = 60
+    RATE_LIMIT_PASSWORD_RESET_EMAILS_PER_HOUR: int = 3
+    RATE_LIMIT_PASSWORD_RESET_ATTEMPTS_PER_MINUTE: int = 20
+
     # --- Cloudflare Turnstile ---
     TURNSTILE_SECRET_KEY: str = ""
     TURNSTILE_SITEVERIFY_URL: str = (

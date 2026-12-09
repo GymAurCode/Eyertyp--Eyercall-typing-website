@@ -115,10 +115,10 @@ export default function DashboardPage() {
           body="Your typing analytics are based on tests saved to your account."
           action={
             <div className="mt-4 flex items-center justify-center gap-2">
-              <Link to="/login" className="btn btn-primary btn-sm">
+              <Link to="/login" state={{ returnTo: "/dashboard" }} className="btn btn-primary btn-sm">
                 Log in
               </Link>
-              <Link to="/register" className="btn btn-secondary btn-sm">
+              <Link to="/register" state={{ returnTo: "/dashboard" }} className="btn btn-secondary btn-sm">
                 Create an account
               </Link>
             </div>

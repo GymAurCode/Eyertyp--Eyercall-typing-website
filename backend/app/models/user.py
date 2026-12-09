@@ -23,6 +23,9 @@ class User(Base, TimestampMixin):
     username: Mapped[str] = mapped_column(String(32), unique=True, index=True, nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    google_subject: Mapped[str | None] = mapped_column(
+        String(255), unique=True, index=True, nullable=True
+    )
     role: Mapped[str] = mapped_column(String(16), default="user", nullable=False)
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # Uploaded profile picture. The bytes live in the database so the image
@@ -68,6 +71,27 @@ class EmailVerificationToken(Base, TimestampMixin):
     id: Mapped[str] = mapped_column(CHAR(36), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(CHAR(36), nullable=False)
     # Address the token was issued for. A later email change cannot consume it.
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    request_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class PasswordResetToken(Base, TimestampMixin):
+    """Single-use password reset token. Only the HMAC digest is stored."""
+
+    __tablename__ = "password_reset_tokens"
+    __table_args__ = (
+        Index("ix_password_reset_tokens_user_id", "user_id"),
+        Index("ix_password_reset_tokens_token_hash", "token_hash", unique=True),
+    )
+
+    id: Mapped[str] = mapped_column(CHAR(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(CHAR(36), nullable=False)
     email: Mapped[str] = mapped_column(String(255), nullable=False)
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)

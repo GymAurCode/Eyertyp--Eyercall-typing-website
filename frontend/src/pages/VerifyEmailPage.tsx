@@ -1,17 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCircle2, Clock, MailCheck, XCircle } from "lucide-react";
+import { Clock, MailCheck, XCircle } from "lucide-react";
 import { authApi } from "../api/endpoints";
 import { useAuthStore } from "../stores/authStore";
 import { AuthShell, Button, FormError } from "../components/ui";
 import { TurnstileWidget } from "../components/auth/TurnstileWidget";
 import { isTurnstileEnabled } from "../lib/turnstile";
+import { authReturnTo } from "../lib/authNavigation";
+import { AuthSuccessAnimation } from "../components/auth/AuthSuccessAnimation";
 
 type LinkState = "checking" | "success" | "error";
 
 function formatCountdown(seconds: number): string {
   const safe = Math.max(0, seconds);
   return `${Math.floor(safe / 60)}:${(safe % 60).toString().padStart(2, "0")}`;
+}
+
+function maskEmail(value: string): string {
+  const [local = "", domain = ""] = value.split("@");
+  if (!local || !domain) return value || "your email address";
+  const visibleLocal = local.length > 2
+    ? `${local[0]}${"•".repeat(Math.min(local.length - 2, 5))}${local[local.length - 1]}`
+    : `${local[0]}•`;
+  return `${visibleLocal}@${domain}`;
 }
 
 /**
@@ -25,12 +36,20 @@ export default function VerifyEmailPage() {
   const token = params.get("token") ?? "";
   const location = useLocation();
   const navigate = useNavigate();
+  const returnTo = authReturnTo(location.state, location.search);
   const user = useAuthStore((state) => state.user);
   const refreshUser = useAuthStore((state) => state.refreshUser);
+  const setUser = useAuthStore((state) => state.setUser);
 
   const [linkState, setLinkState] = useState<LinkState>(token ? "checking" : "success");
   const [linkMessage, setLinkMessage] = useState("");
   const checkedRef = useRef("");
+  const redirectedRef = useRef(false);
+  const finishVerification = useCallback(() => {
+    if (redirectedRef.current) return;
+    redirectedRef.current = true;
+    navigate(returnTo, { replace: true });
+  }, [navigate, returnTo]);
 
   const [email, setEmail] = useState(
     (location.state as { email?: string } | null)?.email ?? user?.email ?? "",
@@ -55,22 +74,21 @@ export default function VerifyEmailPage() {
     authApi
       .verifyEmail(token)
       .then(async (result) => {
-        setLinkState("success");
-        setLinkMessage(result.message);
-        // Best effort: the exchange above already succeeded server-side.
-        if (user) {
-          try {
-            await refreshUser();
-          } catch {
-            /* keep the success screen */
-          }
+        if (!result.is_email_verified) {
+          throw new Error("Email verification could not be confirmed.");
         }
+        setLinkMessage(result.message);
+        if (user) {
+          const updated = await refreshUser();
+          if (!updated?.is_email_verified) setUser({ ...user, is_email_verified: true });
+        }
+        setLinkState("success");
       })
       .catch((e: Error) => {
         setLinkState("error");
         setLinkMessage(e.message);
       });
-  }, [token, user, refreshUser]);
+  }, [token, user, refreshUser, setUser]);
 
   useEffect(() => {
     if (user?.email) setEmail((current) => current || user.email);
@@ -101,7 +119,7 @@ export default function VerifyEmailPage() {
 
   const resend = async () => {
     if (!user) {
-      navigate("/login");
+      navigate("/login", { state: { returnTo } });
       return;
     }
     if (isTurnstileEnabled && !turnstileToken) {
@@ -113,7 +131,7 @@ export default function VerifyEmailPage() {
     setSent(null);
     try {
       const result = await authApi.sendVerification(turnstileToken);
-      setSent(`Verification email sent to ${result.email}`);
+      setSent(`Verification email sent to ${maskEmail(result.email)}`);
       setEmail(result.email);
       setCooldown(result.resend_available_seconds || 60);
       setResetSignal((value) => value + 1);
@@ -141,7 +159,7 @@ export default function VerifyEmailPage() {
       <AuthShell
         title="Verification link problem"
         subtitle="The link may have expired, already been used, or belonged to a different address."
-        footer={<Link to="/login">Back to log in</Link>}
+        footer={<Link to="/login" state={{ returnTo }}>Back to log in</Link>}
       >
         <div className="verify-email-page">
           <p className="verify-email-page__status is-error" role="alert">
@@ -151,7 +169,12 @@ export default function VerifyEmailPage() {
           <p className="verify-email__note">
             Sign in and request a new verification email from the account prompt.
           </p>
-          <Button variant="primary" size="lg" block onClick={() => navigate("/login")}>
+          <Button
+            variant="primary"
+            size="lg"
+            block
+            onClick={() => navigate("/login", { state: { returnTo } })}
+          >
             Go to login
           </Button>
         </div>
@@ -159,25 +182,26 @@ export default function VerifyEmailPage() {
     );
   }
 
+  if (token && linkState === "success") {
+    return (
+      <AuthShell title="Email verified">
+        <AuthSuccessAnimation
+          title="Email Verified!"
+          message="Your email address is confirmed. Your EyerType account is ready."
+          onComplete={finishVerification}
+        />
+      </AuthShell>
+    );
+  }
+
   if (user?.is_email_verified) {
     return (
-      <AuthShell
-        title="Email verified"
-        subtitle="Your account is fully unlocked - leaderboards, races and achievements are available."
-      >
+      <AuthShell title="Email verified" subtitle="Your email is confirmed. Your account is ready to use.">
         <div className="verify-email-page">
           <p className="verify-email-page__status is-success" role="status">
-            <CheckCircle2 size={18} aria-hidden="true" />
-            {linkMessage || "Your email address is verified."}
+            Your email address is verified.
           </p>
-          <Button
-            variant="primary"
-            size="lg"
-            block
-            onClick={() => navigate("/dashboard")}
-          >
-            Continue to dashboard
-          </Button>
+          <Button variant="primary" size="lg" block onClick={finishVerification}>Continue</Button>
         </div>
       </AuthShell>
     );
@@ -189,10 +213,10 @@ export default function VerifyEmailPage() {
       subtitle="We sent you a verification link. Click it to secure your account and unlock all features."
       footer={
         user ? (
-          <Link to="/dashboard">Skip for now</Link>
+          <Link to={returnTo}>Skip for now</Link>
         ) : (
           <>
-            Already verified? <Link to="/login">Log in</Link>
+            Already verified? <Link to="/login" state={{ returnTo }}>Log in</Link>
           </>
         )
       }
@@ -200,7 +224,7 @@ export default function VerifyEmailPage() {
       <div className="verify-email-page">
         <div className="verify-email__address">
           <MailCheck size={16} aria-hidden="true" />
-          <span>{email || "your email address"}</span>
+          <span className="auth-email">{maskEmail(email)}</span>
         </div>
 
         {sent && (

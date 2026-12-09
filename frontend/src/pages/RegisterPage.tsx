@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../stores/authStore";
 import {
   AuthShell,
@@ -7,9 +7,13 @@ import {
   Button,
   FormError,
   Input,
+  PasswordInput,
 } from "../components/ui";
 import { TurnstileWidget } from "../components/auth/TurnstileWidget";
 import { isTurnstileEnabled } from "../lib/turnstile";
+import { authReturnTo } from "../lib/authNavigation";
+import { GoogleAuthButton } from "../components/auth/GoogleAuthButton";
+import { AuthSuccessAnimation } from "../components/auth/AuthSuccessAnimation";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -29,8 +33,10 @@ function scorePassword(value: string): { score: 0 | 1 | 2 | 3; label: string } {
 const STRENGTH_TONE = ["", "incorrect", "warning", "correct"] as const;
 
 export default function RegisterPage() {
-  const { register, error, clearError } = useAuthStore();
+  const { register, googleLogin, error, clearError } = useAuthStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = authReturnTo(location.state, location.search);
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,17 +45,42 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
+  const [submittingGoogle, setSubmittingGoogle] = useState(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const redirectedRef = useRef(false);
 
   const handleToken = useCallback((token: string | null) => setTurnstileToken(token), []);
+  const finishGoogleSignup = useCallback(() => {
+    if (redirectedRef.current) return;
+    redirectedRef.current = true;
+    navigate(returnTo, { replace: true });
+  }, [navigate, returnTo]);
+
+  const handleGoogleCredential = useCallback(async (credential: string) => {
+    if (submittingGoogle) return;
+    setLocalError(null);
+    setSubmittingGoogle(true);
+    const ok = await googleLogin(credential);
+    setSubmittingGoogle(false);
+    if (ok) {
+      setSuccessMessage("Your verified Google account is ready. Welcome to EyerType.");
+    } else {
+      setLocalError(useAuthStore.getState().error ?? "Google sign-up could not be completed.");
+    }
+  }, [googleLogin, submittingGoogle]);
 
   const strength = useMemo(() => scorePassword(password), [password]);
   const confirmError =
     confirm && confirm !== password ? "Passwords do not match." : null;
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLocalError(null);
 
+    if (!e.currentTarget.checkValidity()) {
+      setLocalError("Check your username and email address, then try again.");
+      return;
+    }
     if (password !== confirm) {
       setLocalError("Passwords do not match.");
       return;
@@ -68,19 +99,38 @@ export default function RegisterPage() {
     setSubmitting(false);
     if (ok) {
       // The account exists but is unverified; the inbox screen can resend.
-      navigate("/verify-email", { state: { email: email.trim() } });
+      navigate("/verify-email", { state: { email: email.trim(), returnTo } });
     } else {
       setResetSignal((value) => value + 1);
     }
   };
 
+  if (successMessage) {
+    return (
+      <AuthShell title="Creating your account">
+        <AuthSuccessAnimation
+          title="You're All Set!"
+          message={successMessage}
+          onComplete={finishGoogleSignup}
+        />
+      </AuthShell>
+    );
+  }
+
   return (
     <AuthShell
       title="Create your account"
       subtitle="Save your tests, climb the leaderboard and earn achievements."
-      footer={<AuthSwitch prefix="Already registered?" to="/login" linkLabel="Log in" />}
+      footer={
+        <AuthSwitch
+          prefix="Already registered?"
+          to="/login"
+          linkLabel="Log in"
+          state={{ returnTo }}
+        />
+      }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="auth-form flex flex-col" noValidate>
         <FormError message={error ?? localError} />
 
         <Input
@@ -89,11 +139,11 @@ export default function RegisterPage() {
           onChange={(e) => {
             setUsername(e.target.value);
             clearError();
+            setLocalError(null);
           }}
           required
           minLength={3}
           maxLength={32}
-          autoFocus
           autoComplete="username"
           name="username"
           hint="3–32 characters."
@@ -106,6 +156,7 @@ export default function RegisterPage() {
           onChange={(e) => {
             setEmail(e.target.value);
             clearError();
+            setLocalError(null);
           }}
           required
           autoComplete="email"
@@ -113,13 +164,13 @@ export default function RegisterPage() {
         />
 
         <div>
-          <Input
+          <PasswordInput
             label="Password"
-            type="password"
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
               clearError();
+              setLocalError(null);
             }}
             required
             minLength={MIN_PASSWORD_LENGTH}
@@ -155,13 +206,13 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <Input
+        <PasswordInput
           label="Confirm password"
-          type="password"
           value={confirm}
           onChange={(e) => {
             setConfirm(e.target.value);
             clearError();
+            setLocalError(null);
           }}
           required
           autoComplete="new-password"
@@ -185,6 +236,9 @@ export default function RegisterPage() {
         >
           {submitting ? "Creating account…" : "Sign up"}
         </Button>
+        <div className="auth-divider" aria-hidden="true"><span>or sign up with</span></div>
+        <GoogleAuthButton onCredential={handleGoogleCredential} />
+        {submittingGoogle && <span className="auth-google-status" role="status">Confirming your Google account…</span>}
       </form>
     </AuthShell>
   );

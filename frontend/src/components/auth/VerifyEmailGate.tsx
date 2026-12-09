@@ -5,7 +5,14 @@ import { useVerificationPromptStore } from "../../stores/verificationPrompt";
 import { VerifyEmailModal } from "./VerifyEmailModal";
 
 /** Routes that must not sit behind the verification prompt. */
-const EXEMPT_PATHS = new Set(["/verify-email", "/login", "/register"]);
+const EXEMPT_PATHS = new Set([
+  "/verify-email",
+  "/resend-verification",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+]);
 
 /**
  * Mounts the unverified-account prompt for the whole app.
