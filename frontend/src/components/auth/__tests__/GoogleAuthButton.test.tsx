@@ -41,3 +41,21 @@ it("uses the configured client ID and Google's branded Continue with Google butt
     }),
   );
 });
+
+it("does not submit a credential when the Google prompt is cancelled", async () => {
+  vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "public-web-client-id");
+  vi.resetModules();
+  const initialize = vi.fn();
+  const onCredential = vi.fn();
+  window.google = {
+    accounts: {
+      id: { initialize, renderButton: vi.fn() },
+    },
+  };
+  const { GoogleAuthButton: ConfiguredGoogleAuthButton } = await import("../GoogleAuthButton");
+  render(<ConfiguredGoogleAuthButton onCredential={onCredential} />);
+
+  await waitFor(() => expect(initialize).toHaveBeenCalledTimes(1));
+  initialize.mock.calls[0][0].callback({});
+  expect(onCredential).not.toHaveBeenCalled();
+});

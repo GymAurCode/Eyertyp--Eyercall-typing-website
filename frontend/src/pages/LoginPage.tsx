@@ -14,6 +14,7 @@ import { isTurnstileRequired } from "../lib/turnstile";
 import { authReturnTo } from "../lib/authNavigation";
 import { GoogleAuthButton } from "../components/auth/GoogleAuthButton";
 import { AuthSuccessAnimation } from "../components/auth/AuthSuccessAnimation";
+import { useTurnstileToken } from "../hooks/useTurnstileToken";
 
 export default function LoginPage() {
   const { login, googleLogin, error, clearError } = useAuthStore();
@@ -24,13 +25,17 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [resetSignal, setResetSignal] = useState(0);
+  const {
+    token: turnstileToken,
+    resetSignal,
+    onToken: handleToken,
+    reset: resetTurnstile,
+    getFreshToken,
+  } = useTurnstileToken();
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [successTitle, setSuccessTitle] = useState("Welcome Back!");
   const redirectedRef = useRef(false);
 
-  const handleToken = useCallback((token: string | null) => setTurnstileToken(token), []);
   const finishLogin = useCallback(() => {
     if (redirectedRef.current) return;
     redirectedRef.current = true;
@@ -46,9 +51,19 @@ export default function LoginPage() {
       setLocalError("Complete the security check before continuing with Google.");
       return;
     }
-    const result = await googleLogin(credential, turnstileToken);
+    let freshToken = turnstileToken;
+    if (isTurnstileRequired) {
+      try {
+        freshToken = await getFreshToken();
+      } catch {
+        setSubmitting(false);
+        setLocalError("The security check could not be refreshed. Please try again.");
+        return;
+      }
+    }
+    const result = await googleLogin(credential, freshToken);
     setSubmitting(false);
-    setResetSignal((value) => value + 1);
+    resetTurnstile();
     if (result && "access_token" in result) {
       setSuccessTitle("You're All Set!");
       setSuccessMessage("Your Google account is securely connected. You’re ready to continue.");
@@ -65,7 +80,7 @@ export default function LoginPage() {
     } else {
       setLocalError(useAuthStore.getState().error ?? "Google sign-in could not be completed.");
     }
-  }, [googleLogin, submitting, turnstileToken, navigate, returnTo]);
+  }, [googleLogin, submitting, turnstileToken, getFreshToken, resetTurnstile, navigate, returnTo]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -87,7 +102,7 @@ export default function LoginPage() {
     } else {
       setLocalError(useAuthStore.getState().error ?? "Unable to log in. Please check your credentials and try again.");
       // A Turnstile token is single-use, so a failed attempt needs a new one.
-      setResetSignal((value) => value + 1);
+      resetTurnstile();
     }
   };
 

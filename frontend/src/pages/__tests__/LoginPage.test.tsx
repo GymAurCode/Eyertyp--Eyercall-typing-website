@@ -4,9 +4,13 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { useAuthStore } from "../../stores/authStore";
 import LoginPage from "../LoginPage";
 
+const turnstileMock = vi.hoisted(() => ({ required: false }));
+
 vi.mock("../../lib/turnstile", () => ({
   isTurnstileEnabled: false,
-  isTurnstileRequired: false,
+  get isTurnstileRequired() {
+    return turnstileMock.required;
+  },
   loadTurnstileScript: vi.fn(),
   turnstileSiteKey: vi.fn(),
   turnstileTheme: vi.fn(),
@@ -34,6 +38,7 @@ vi.mock("../../components/auth/TurnstileWidget", () => ({
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  turnstileMock.required = false;
   useAuthStore.setState({ user: null, error: null });
 });
 
@@ -126,6 +131,30 @@ it("shows Google-auth success only after the backend action confirms the session
   expect(screen.queryByRole("heading", { name: "Dashboard" })).not.toBeInTheDocument();
   expect(await screen.findByRole("heading", { name: "Dashboard" }, { timeout: 3500 })).toBeInTheDocument();
   expect(manualLogin).not.toHaveBeenCalled();
+});
+
+it("waits for a fresh Turnstile token before posting Google login", async () => {
+  turnstileMock.required = true;
+  const googleLogin = vi.spyOn(useAuthStore.getState(), "googleLogin").mockResolvedValue(null);
+  render(
+    <MemoryRouter initialEntries={["/login"]}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Complete security check" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+  expect(googleLogin).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Complete security check" }));
+  await vi.waitFor(() =>
+    expect(googleLogin).toHaveBeenCalledWith(
+      "google-id-token",
+      "turnstile-token",
+    ),
+  );
 });
 
 it("keeps Google authentication failures on the login form without success animation", async () => {

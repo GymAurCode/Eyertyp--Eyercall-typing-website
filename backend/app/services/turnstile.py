@@ -75,7 +75,11 @@ def _token_is_fresh(challenge_ts: str | None) -> bool:
 
 
 def verify_turnstile_token(
-    *, token: str | None, remote_ip: str | None = None, action: str | None = None
+    *,
+    token: str | None,
+    remote_ip: str | None = None,
+    action: str | None = None,
+    allowed_actions: set[str] | None = None,
 ) -> None:
     """Raise TurnstileError unless Cloudflare accepts this token.
 
@@ -102,14 +106,35 @@ def verify_turnstile_token(
 
     expected_hostname = settings.TURNSTILE_EXPECTED_HOSTNAME.strip().lower()
     hostname = str(body.get("hostname") or "").strip().lower()
-    if expected_hostname and hostname and hostname != expected_hostname:
+    if expected_hostname and hostname != expected_hostname:
+        logger.warning(
+            "Turnstile verification hostname mismatch: expected=%s received=%s",
+            expected_hostname,
+            hostname or "[missing]",
+        )
         raise TurnstileError("verification hostname mismatch")
 
     expected_action = settings.TURNSTILE_EXPECTED_ACTION.strip()
     received_action = str(body.get("action") or "").strip()
-    if action and received_action and received_action != action:
+    if action and received_action != action:
+        logger.warning(
+            "Turnstile verification action mismatch: expected=%s received=%s",
+            action,
+            received_action or "[missing]",
+        )
         raise TurnstileError("verification action mismatch")
-    if expected_action and received_action and received_action != expected_action:
+    if allowed_actions is not None and received_action not in allowed_actions:
+        logger.warning(
+            "Turnstile verification action not allowed: received=%s",
+            received_action or "[missing]",
+        )
+        raise TurnstileError("verification action mismatch")
+    if expected_action and received_action != expected_action:
+        logger.warning(
+            "Turnstile configured action mismatch: expected=%s received=%s",
+            expected_action,
+            received_action or "[missing]",
+        )
         raise TurnstileError("verification action mismatch")
 
     if not _token_is_fresh(body.get("challenge_ts")):

@@ -72,6 +72,7 @@ def _mock_identity(monkeypatch, *, subject="google-subject-1", email="new.person
 def test_google_endpoint_fails_closed_when_unconfigured_or_token_invalid(client, monkeypatch):
     from app.api import auth
 
+    monkeypatch.setattr(auth.settings, "TURNSTILE_SECRET_KEY", "")
     monkeypatch.setattr(auth.settings, "GOOGLE_CLIENT_ID", "")
     unavailable = client.post("/api/auth/google", json={"credential": "anything"})
     assert unavailable.status_code == 503
@@ -92,8 +93,10 @@ def test_google_auth_requires_server_verified_turnstile_token_when_configured(cl
 
     _mock_identity(monkeypatch)
     monkeypatch.setattr(auth.settings, "TURNSTILE_SECRET_KEY", "configured-secret")
+    verified_action_sets = []
 
-    def reject_invalid(token, **_kwargs):
+    def reject_invalid(token, **kwargs):
+        verified_action_sets.append(kwargs["allowed_actions"])
         if token != "real-token":
             raise TurnstileError("invalid")
 
@@ -104,16 +107,156 @@ def test_google_auth_requires_server_verified_turnstile_token_when_configured(cl
 
     invalid = client.post(
         "/api/auth/google",
-        json={"credential": "valid-google-id-token", "turnstile_token": "fake-token"},
+        json={
+            "credential": "valid-google-id-token",
+            "turnstile_token": "fake-token",
+        },
     )
     assert invalid.status_code == 400
 
     valid_token = client.post(
         "/api/auth/google",
-        json={"credential": "valid-google-id-token", "turnstile_token": "real-token"},
+        json={
+            "credential": "valid-google-id-token",
+            "turnstile_token": "real-token",
+        },
     )
     assert valid_token.status_code == 200
     assert valid_token.json()["status"] == "verification_required"
+    assert verified_action_sets == [
+        {"login", "register", "google"},
+        {"login", "register", "google"},
+        {"login", "register", "google"},
+    ]
+
+
+@pytest.mark.parametrize("page_action", ["login", "register"])
+def test_google_auth_matches_siteverify_action_to_the_widget(client, db, monkeypatch, page_action):
+    from app.api import auth
+    from app.services import turnstile
+
+    _mock_identity(monkeypatch)
+    monkeypatch.setattr(auth.settings, "TURNSTILE_SECRET_KEY", "configured-secret")
+    monkeypatch.setattr(auth.settings, "TURNSTILE_EXPECTED_HOSTNAME", "eyertype.com")
+    monkeypatch.setattr(auth.settings, "TURNSTILE_EXPECTED_ACTION", "")
+    siteverify_payloads = []
+
+    def accept_siteverify(payload):
+        siteverify_payloads.append(payload)
+        return {
+            "success": True,
+            "hostname": "eyertype.com",
+            "action": page_action,
+            "challenge_ts": datetime.now(timezone.utc).isoformat(),
+        }
+
+    monkeypatch.setattr(turnstile, "_post_siteverify", accept_siteverify)
+
+    if page_action == "login":
+        db.add(
+            User(
+                username="googleuser",
+                email="new.person@example.com",
+                password_hash="unused",
+                google_subject="google-subject-1",
+                is_active=True,
+                is_email_verified=True,
+            )
+        )
+        db.commit()
+
+    response = client.post(
+        "/api/auth/google",
+        json={
+            "credential": "valid-google-id-token",
+            "turnstile_token": "fresh-token",
+        },
+    )
+    assert response.status_code == 200, response.text
+    if page_action == "login":
+        assert response.json()["access_token"]
+    else:
+        assert response.json()["status"] == "verification_required"
+    assert siteverify_payloads == [
+        {
+            "secret": "configured-secret",
+            "response": "fresh-token",
+            "remoteip": "testclient",
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    "error_code",
+    ["invalid-input-response", "timeout-or-duplicate"],
+)
+def test_google_auth_rejects_invalid_expired_and_reused_turnstile_tokens(
+    client, monkeypatch, error_code
+):
+    from app.api import auth
+    from app.services import turnstile
+
+    _mock_identity(monkeypatch)
+    monkeypatch.setattr(auth.settings, "TURNSTILE_SECRET_KEY", "configured-secret")
+    monkeypatch.setattr(
+        turnstile,
+        "_post_siteverify",
+        lambda _payload: {"success": False, "error-codes": [error_code]},
+    )
+
+    response = client.post(
+        "/api/auth/google",
+        json={
+            "credential": "valid-google-id-token",
+            "turnstile_token": "single-use-token",
+        },
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "Security check failed. Please complete the challenge and try again."
+    )
+
+
+@pytest.mark.parametrize(
+    ("hostname", "action"),
+    [
+        ("attacker.example", "login"),
+        ("eyertype.com", "send_verification"),
+        ("eyertype.com", ""),
+    ],
+)
+def test_google_auth_rejects_siteverify_metadata_mismatch(
+    client, monkeypatch, hostname, action
+):
+    from app.api import auth
+    from app.services import turnstile
+
+    _mock_identity(monkeypatch)
+    monkeypatch.setattr(auth.settings, "TURNSTILE_SECRET_KEY", "configured-secret")
+    monkeypatch.setattr(auth.settings, "TURNSTILE_EXPECTED_HOSTNAME", "eyertype.com")
+    monkeypatch.setattr(auth.settings, "TURNSTILE_EXPECTED_ACTION", "")
+    monkeypatch.setattr(
+        turnstile,
+        "_post_siteverify",
+        lambda _payload: {
+            "success": True,
+            "hostname": hostname,
+            "action": action,
+            "challenge_ts": datetime.now(timezone.utc).isoformat(),
+        },
+    )
+
+    response = client.post(
+        "/api/auth/google",
+        json={
+            "credential": "valid-google-id-token",
+            "turnstile_token": "fresh-token",
+        },
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "Security check failed. Please complete the challenge and try again."
+    )
 
 
 def test_new_google_account_requires_eyertype_verification_before_session(client, db, monkeypatch):

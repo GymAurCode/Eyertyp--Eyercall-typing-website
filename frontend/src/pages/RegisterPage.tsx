@@ -14,6 +14,7 @@ import { isTurnstileRequired } from "../lib/turnstile";
 import { authReturnTo } from "../lib/authNavigation";
 import { GoogleAuthButton } from "../components/auth/GoogleAuthButton";
 import { AuthSuccessAnimation } from "../components/auth/AuthSuccessAnimation";
+import { useTurnstileToken } from "../hooks/useTurnstileToken";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -43,13 +44,17 @@ export default function RegisterPage() {
   const [confirm, setConfirm] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [resetSignal, setResetSignal] = useState(0);
+  const {
+    token: turnstileToken,
+    resetSignal,
+    onToken: handleToken,
+    reset: resetTurnstile,
+    getFreshToken,
+  } = useTurnstileToken();
   const [submittingGoogle, setSubmittingGoogle] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const redirectedRef = useRef(false);
 
-  const handleToken = useCallback((token: string | null) => setTurnstileToken(token), []);
   const finishGoogleSignup = useCallback(() => {
     if (redirectedRef.current) return;
     redirectedRef.current = true;
@@ -65,9 +70,19 @@ export default function RegisterPage() {
       setLocalError("Complete the security check before continuing with Google.");
       return;
     }
-    const result = await googleLogin(credential, turnstileToken);
+    let freshToken = turnstileToken;
+    if (isTurnstileRequired) {
+      try {
+        freshToken = await getFreshToken();
+      } catch {
+        setSubmittingGoogle(false);
+        setLocalError("The security check could not be refreshed. Please try again.");
+        return;
+      }
+    }
+    const result = await googleLogin(credential, freshToken);
     setSubmittingGoogle(false);
-    setResetSignal((value) => value + 1);
+    resetTurnstile();
     if (result && "access_token" in result) {
       setSuccessMessage("Your verified Google account is ready. Welcome to EyerType.");
     } else if (result?.status === "verification_required") {
@@ -83,7 +98,7 @@ export default function RegisterPage() {
     } else {
       setLocalError(useAuthStore.getState().error ?? "Google sign-up could not be completed.");
     }
-  }, [googleLogin, submittingGoogle, turnstileToken, navigate, returnTo]);
+  }, [googleLogin, submittingGoogle, turnstileToken, getFreshToken, resetTurnstile, navigate, returnTo]);
 
   const strength = useMemo(() => scorePassword(password), [password]);
   const confirmError =
@@ -117,7 +132,7 @@ export default function RegisterPage() {
       // The account exists but is unverified; the inbox screen can resend.
       navigate("/verify-email", { state: { email: email.trim(), returnTo } });
     } else {
-      setResetSignal((value) => value + 1);
+      resetTurnstile();
     }
   };
 

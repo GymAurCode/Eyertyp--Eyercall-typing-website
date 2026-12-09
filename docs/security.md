@@ -168,14 +168,15 @@ delivered. Only the HTTP status and the provider request id are logged.
 
 ## 8. Turnstile action binding
 
-The widget declares a per-form action (`register`, `login`, `send_verification`,
-`change_email`) and the API passes the action it expects to Siteverify.
-`TURNSTILE_EXPECTED_ACTION` pins one action for every form, so with more than
-one form on the site it can never match all of them and must stay empty.
-The action check is therefore advisory: Cloudflare already binds the token to
-the action the *widget* declared, and the token is single-use, so a token
-harvested from one form cannot be replayed on another. `TURNSTILE_EXPECTED_HOSTNAME`
-is the check that matters and should be set in production.
+The widget declares a per-form action (`register`, `login`, `google`,
+`send_verification`, `change_email`) and the API checks Siteverify's returned
+hostname and action against that widget action. The Google endpoint is shared
+by the login and registration pages, so it accepts only the corresponding
+server-allow-listed widget actions (`login`, `register`, or `google` for
+verification-email resends); it never trusts an action claimed by the browser.
+Leave `TURNSTILE_EXPECTED_ACTION` empty: it pins one action globally and cannot
+match all forms. Set `TURNSTILE_EXPECTED_HOSTNAME` to the production hostname
+for additional hardening.
 
 ## 9. Email verification is not an access gate
 

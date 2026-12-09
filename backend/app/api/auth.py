@@ -80,7 +80,13 @@ def _rate_limit(request: Request, identifier: str) -> None:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many attempts, slow down")
 
 
-def _require_captcha(request: Request, token: str | None, action: str) -> None:
+def _require_captcha(
+    request: Request,
+    token: str | None,
+    action: str | None,
+    *,
+    allowed_actions: set[str] | None = None,
+) -> None:
     """Validate a Turnstile token independently of the browser.
 
     Production always requires it. A deployment with a secret configured also
@@ -95,7 +101,10 @@ def _require_captcha(request: Request, token: str | None, action: str) -> None:
         )
     try:
         verify_turnstile_token(
-            token=token, remote_ip=client_key(request), action=action
+            token=token,
+            remote_ip=client_key(request),
+            action=action,
+            allowed_actions=allowed_actions,
         )
     except TurnstileUnavailable:
         # Never tell an unauthenticated caller that our bot protection is down
@@ -261,7 +270,12 @@ def _google_username(db: Session, email: str) -> str:
 )
 def google_auth(body: GoogleAuthRequest, request: Request, db: Session = Depends(get_db)):
     _rate_limit(request, "google")
-    _require_captcha(request, body.turnstile_token, "google")
+    _require_captcha(
+        request,
+        body.turnstile_token,
+        None,
+        allowed_actions={"login", "register", "google"},
+    )
     client_id = settings.GOOGLE_CLIENT_ID.strip()
     if not client_id:
         raise HTTPException(

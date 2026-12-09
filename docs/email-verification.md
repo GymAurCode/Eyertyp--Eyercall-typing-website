@@ -80,6 +80,12 @@ display a configuration error and block authentication submissions without
 the public key; the backend independently rejects requests without a valid
 Siteverify result.
 
+Google sign-in uses the same Turnstile widget as the login or registration
+page and requests a fresh token before posting its Google ID token. Configure
+the public site key in Vercel and the matching `TURNSTILE_SECRET_KEY` in the
+backend environment. Keep `TURNSTILE_EXPECTED_ACTION` empty; the API verifies
+the individual widget action returned by Siteverify.
+
 ## 3. Database migration
 
 ```bash

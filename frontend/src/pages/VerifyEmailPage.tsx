@@ -6,6 +6,7 @@ import { useAuthStore } from "../stores/authStore";
 import { AuthShell, Button, FormError } from "../components/ui";
 import { TurnstileWidget } from "../components/auth/TurnstileWidget";
 import { isTurnstileRequired } from "../lib/turnstile";
+import { useTurnstileToken } from "../hooks/useTurnstileToken";
 import { authReturnTo } from "../lib/authNavigation";
 import { AuthSuccessAnimation } from "../components/auth/AuthSuccessAnimation";
 
@@ -67,10 +68,13 @@ export default function VerifyEmailPage() {
   const [sent, setSent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(routeState?.resendAvailableSeconds ?? 0);
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [resetSignal, setResetSignal] = useState(0);
-
-  const handleToken = useCallback((value: string | null) => setTurnstileToken(value), []);
+  const {
+    token: turnstileToken,
+    resetSignal,
+    onToken: handleToken,
+    reset: resetTurnstile,
+    getFreshToken,
+  } = useTurnstileToken();
 
   // Exchange the link token exactly once (StrictMode re-runs effects in
   // development). There is deliberately no cleanup that drops the result: the
@@ -142,7 +146,10 @@ export default function VerifyEmailPage() {
       setError(null);
       setSent(null);
       try {
-        const result = await googleLogin(routeState.googleCredential, turnstileToken);
+        const freshToken = isTurnstileRequired
+          ? await getFreshToken()
+          : turnstileToken;
+        const result = await googleLogin(routeState.googleCredential, freshToken);
         if (!result) {
           setError(useAuthStore.getState().error ?? "Google sign-in could not be completed.");
         } else if ("access_token" in result) {
@@ -156,7 +163,7 @@ export default function VerifyEmailPage() {
         setError((reason as Error).message);
       } finally {
         setSending(false);
-        setResetSignal((value) => value + 1);
+        resetTurnstile();
       }
       return;
     }
@@ -176,10 +183,10 @@ export default function VerifyEmailPage() {
       setSent(`Verification email sent to ${maskEmail(result.email)}`);
       setEmail(result.email);
       setCooldown(result.resend_available_seconds || 60);
-      setResetSignal((value) => value + 1);
+      resetTurnstile();
     } catch (e) {
       setError((e as Error).message);
-      setResetSignal((value) => value + 1);
+      resetTurnstile();
     } finally {
       setSending(false);
     }
